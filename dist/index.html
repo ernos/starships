@@ -6583,9 +6583,9 @@ void main() {
         for (var gi = 0; gi < eng.length; gi++) {
           if (eng[gi].material && eng[gi].material.color) eng[gi].material.color.copy(tint);
         }
-        addNameplate(node, s.name, tint);
+        addNameplate(node, (s.isBot ? 'BOT ' : '') + (s.name || 'PILOT'), tint);
         e = {
-          type: 'player', name: s.name || 'PILOT', node: node,
+          type: 'player', name: s.name || 'PILOT', isBot: !!s.isBot, node: node,
           pos: new THREE.Vector3(), quat: new THREE.Quaternion(),
           hp: 100, maxHp: 100, radius: 2.6, accent: tint.getHex(),
           warp: 0, dead: false, speed: 0, strobe: null
@@ -6594,6 +6594,17 @@ void main() {
         netRemote[key] = e;
       }
       e.name = s.name || e.name;
+      if (e.isBot !== !!s.isBot) {
+        e.isBot = !!s.isBot;
+        var oldPlate = e.node.userData.nameplate;
+        if (oldPlate) {
+          e.node.remove(oldPlate);
+          if (oldPlate.material.map) oldPlate.material.map.dispose();
+          oldPlate.material.dispose();
+          e.node.userData.nameplate = null;
+        }
+        addNameplate(e.node, (s.isBot ? 'BOT ' : '') + e.name, new THREE.Color(e.accent));
+      }
       e.pos.set(s.pos[0], s.pos[1], s.pos[2]);
       e.quat.set(s.quat[0], s.quat[1], s.quat[2], s.quat[3]);
       e.speed = s.speed || 0;

@@ -1,6 +1,6 @@
 # Void Lance — Online Multiplayer Plan
 
-**Status:** M0–M3 implemented (studio version 30); M4+ not started.
+**Status:** M0–M4 implemented (studio version 31); M5+ not started.
 **Scope:** one authoritative server, round-based free-for-all, bot fill, 15-second refit freeze (all-ready skip), last ship alive wins.
 
 ---
@@ -647,7 +647,7 @@ docker compose up -d                  # production
 | M1 ✅ | Shared flight model, input/snapshot protocol, prediction, remote interpolation, arena + random spawns | At 100ms simulated latency, own ship is responsive and remote ships move smoothly; no drift | done |
 | M2 ✅ | Server-authoritative lasers/missiles, hit events, hull, death, spectate, last-alive win, next round | Two players can kill each other; loser spectates; winner banner; round restarts cleanly | done |
 | M3 ✅ | Freeze state machine, locked controls, freeze shop, wallet, rewards, server-validated purchases | 15s freeze / ready skip works; buy only with money; upgrades affect the round; wallet and upgrades carry | done |
-| M4 | Bots: fill, fight, buy, takeover, labels | Solo player gets 7 bots; bots kill and get killed; disconnect → bot keeps ship alive | 3–5d |
+| M4 ✅ | Bots: fill, fight, buy, takeover, labels | Solo player gets 7 bots; bots kill and get killed; disconnect → bot keeps ship alive | done |
 | M5 | TAB leaderboard, kill feed, HUD, round-over board, reconnect, touch parity | TAB holds/releases correctly; board matches server; reconnect restores control; phone playable | 3–4d |
 | M6 | Hardening, soak test, Docker/Caddy deploy, logs/metrics, persistence, balance pass | 12-client 30-minute soak clean; deployed over WSS; restart recovers; no leaks | 2–4d |
 

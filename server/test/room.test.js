@@ -15,7 +15,7 @@ function fakeWs() {
 }
 
 function makeConfig(overrides) {
-  return loadConfig(Object.assign({ freezeSeconds: 1, tickRate: 60, snapshotRate: 30 }, overrides));
+  return loadConfig(Object.assign({ freezeSeconds: 1, tickRate: 60, snapshotRate: 30, botFill: 0 }, overrides));
 }
 
 test('room spawns two pilots apart and freezes them', () => {

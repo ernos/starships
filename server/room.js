@@ -1,6 +1,7 @@
 'use strict';
 
 const Flight = require('../shared/flight.js');
+const Bots = require('./bots');
 
 const OPEN = 1;
 
@@ -41,6 +42,7 @@ class Room {
     this.draw = false;
     this.roundStartedWith = 0;
     this.profiles = new Map();
+    this.botSerial = 0;
     this.onPlayerCount = this.options.onPlayerCount || null;
   }
 
@@ -94,12 +96,16 @@ class Room {
     if (this.phase === 'live') {
       for (const player of this.players.values()) {
         if (!player.alive || player.spectator) continue;
-        // Consume one input per tick. The client sends at the same rate, so
-        // this keeps the ack sequence aligned with the movement it predicts.
-        const cmd = player.inputQueue.length ? player.inputQueue.shift() : null;
-        if (cmd) {
-          player.input = cmd.input;
-          player.inputSeq = cmd.seq;
+        if (player.isBot) {
+          Bots.think(this, player, dt, now);
+        } else {
+          // Consume one input per tick. The client sends at the same rate, so
+          // this keeps the ack sequence aligned with the movement it predicts.
+          const cmd = player.inputQueue.length ? player.inputQueue.shift() : null;
+          if (cmd) {
+            player.input = cmd.input;
+            player.inputSeq = cmd.seq;
+          }
         }
         Flight.stepShip(player.state, player.input, dt, this.flightStatsFor(player));
         this.keepInsideArena(player);
@@ -127,20 +133,18 @@ class Room {
 
   /* -------------------------------------------------------------- join/leave */
 
-  addPlayer(ws, rawName, token) {
-    if (this.players.size >= this.config.maxPlayers) return null;
-    const id = this.nextId++;
-    const name = sanitizeName(rawName, 'Pilot-' + String(id).padStart(2, '0'));
-    const profile = token ? this.profiles.get(token) : null;
+  makePlayer(id, name, ws, token, profile, isBot) {
     const upgrades = profile && profile.upgrades
       ? Object.assign({ speed: 0, damage: 0, recharge: 0, missiles: 0, maxHealth: 0 }, profile.upgrades)
       : { speed: 0, damage: 0, recharge: 0, missiles: 0, maxHealth: 0 };
-    const player = {
+    return {
       id: id,
       token: token || '',
       name: name,
       ws: ws,
-      isBot: false,
+      isBot: !!isBot,
+      takeover: false,
+      ai: null,
       connected: true,
       ready: false,
       spectator: false,
@@ -183,13 +187,135 @@ class Room {
       upgrades: upgrades
     };
 
+  }
+
+  humanCount() {
+    let n = 0;
+    for (const player of this.players.values()) if (!player.isBot && player.connected) n += 1;
+    return n;
+  }
+
+  botCount() {
+    let n = 0;
+    for (const player of this.players.values()) if (player.isBot) n += 1;
+    return n;
+  }
+
+  addBot() {
+    if (this.players.size >= this.config.maxPlayers) return null;
+    const id = this.nextId++;
+    const name = Bots.BOT_NAMES[this.botSerial % Bots.BOT_NAMES.length];
+    this.botSerial += 1;
+    const wallet = this.config.startingCredits + Math.max(0, (this.round - 1) * 80);
+    const bot = this.makePlayer(id, name, null, '', {
+      wallet: wallet,
+      upgrades: { speed: 0, damage: 0, recharge: 0, missiles: 0, maxHealth: 0 },
+      wins: 0
+    }, true);
+    bot.connected = true;
+    this.players.set(id, bot);
+    return bot;
+  }
+
+  removeBot(id) {
+    const bot = this.players.get(id);
+    if (!bot || !bot.isBot) return false;
+    this.players.delete(id);
+    if (this.onPlayerCount) this.onPlayerCount(this.players.size);
+    return true;
+  }
+
+  fillBots() {
+    const humans = this.humanCount();
+    if (humans === 0) {
+      for (const player of [...this.players.values()]) {
+        if (player.isBot) this.players.delete(player.id);
+      }
+      return;
+    }
+    const targetTotal = Math.min(this.config.maxPlayers, Math.max(humans, this.config.botFill));
+    const targetBots = Math.max(0, targetTotal - humans);
+    let bots = this.botCount();
+    while (bots > targetBots) {
+      let victim = null;
+      for (const player of this.players.values()) {
+        if (!player.isBot) continue;
+        if (!victim || (!player.takeover && victim.takeover)) victim = player;
+      }
+      if (!victim || !this.removeBot(victim.id)) break;
+      bots -= 1;
+    }
+    while (bots < targetBots && this.players.size < this.config.maxPlayers) {
+      if (!this.addBot()) break;
+      bots += 1;
+    }
+  }
+
+  /* Called when a human joins during freeze: trim/add bots without touching
+   * the current round's spawn state more than needed. */
+  balanceBots() {
+    if (this.phase !== 'freeze') return;
+    const before = new Set(this.players.keys());
+    this.fillBots();
+    for (const player of this.players.values()) {
+      if (!before.has(player.id)) {
+        this.spawnPlayer(player);
+        Bots.spend(this, player);
+      }
+    }
+    this.roundStartedWith = this.players.size;
+  }
+
+  abortIfNoHumans() {
+    if (this.humanCount() > 0) return false;
+    this.players.clear();
+    this.phase = 'idle';
+    this.phaseEndsAt = 0;
+    this.round = 0;
+    this.bolts.length = 0;
+    this.missiles.length = 0;
+    this.winnerId = null;
+    this.winnerName = '';
+    this.draw = false;
+    return true;
+  }
+
+  addPlayer(ws, rawName, token) {
+    if (token) {
+      for (const player of this.players.values()) {
+        if (!player.takeover || player.token !== token) continue;
+        if (!player.alive) {
+          this.players.delete(player.id);
+          break;
+        }
+        player.ws = ws;
+        player.isBot = false;
+        player.takeover = false;
+        player.connected = true;
+        if (rawName) player.name = sanitizeName(rawName, player.name);
+        this.send(player, this.welcomeMessage(player));
+        return player;
+      }
+    }
+    if (this.players.size >= this.config.maxPlayers) {
+      let disposable = null;
+      for (const player of this.players.values()) {
+        if (player.isBot && !player.takeover) { disposable = player; break; }
+      }
+      if (!disposable) return null;
+      this.removeBot(disposable.id);
+    }
+    const id = this.nextId++;
+    const name = sanitizeName(rawName, 'Pilot-' + String(id).padStart(2, '0'));
+    const profile = token ? this.profiles.get(token) : null;
+    const player = this.makePlayer(id, name, ws, token, profile, false);
     this.players.set(id, player);
 
     if (this.phase === 'idle') {
       this.startRound();
     } else if (this.phase === 'freeze') {
       this.spawnPlayer(player);
-      this.roundStartedWith += 1;
+      this.balanceBots();
       this.broadcastPhase();
     } else if (this.phase === 'live') {
       // M2: late joiners spawn immediately. A later milestone will queue them
@@ -216,18 +342,23 @@ class Room {
         wins: player.wins
       });
     }
-    this.players.delete(id);
-    if (this.onPlayerCount) this.onPlayerCount(this.players.size);
-    if (this.players.size === 0) {
-      this.phase = 'idle';
-      this.phaseEndsAt = 0;
-      this.round = 0;
-      this.snapAccum = 0;
+
+    // A live human ship is handed to the bot controller instead of vanishing.
+    // The token is kept so a reconnect can resume the same ship.
+    if (!player.isBot && this.phase === 'live' && player.alive) {
+      player.isBot = true;
+      player.takeover = true;
+      player.ws = null;
+      player.connected = true;
+      if (this.abortIfNoHumans()) return;
       return;
     }
-    if (this.phase === 'freeze') this.roundStartedWith = Math.max(0, this.roundStartedWith - 1);
+
+    this.players.delete(id);
+    if (this.onPlayerCount) this.onPlayerCount(this.players.size);
+    if (this.abortIfNoHumans()) return;
+    if (this.phase === 'freeze') this.balanceBots();
     if (this.phase === 'live') this.checkRoundEnd(this.now());
-    this.broadcastPhase();
   }
 
   /* -------------------------------------------------------------- round flow */
@@ -248,6 +379,7 @@ class Room {
     this.winnerId = null;
     this.winnerName = '';
     this.draw = false;
+    this.fillBots();
     this.roundStartedWith = this.players.size;
     for (const player of this.players.values()) {
       player.ready = false;
@@ -261,6 +393,9 @@ class Room {
       player.inputQueue.length = 0;
       player.lastQueuedSeq = player.inputSeq;
       this.spawnPlayer(player);
+    }
+    for (const player of this.players.values()) {
+      if (player.isBot) Bots.spend(this, player);
     }
     console.log('[room] freeze round=' + this.round + ' players=' + this.players.size + ' seconds=' + this.config.freezeSeconds);
     this.broadcastPhase();
@@ -910,6 +1045,7 @@ class Room {
       you: this.playerWire(player),
       ships: this.otherShipsWire(player),
       ready: this.readyIds(),
+      humans: this.humanCount(),
       shop: this.shopWire(player)
     };
   }
@@ -994,6 +1130,7 @@ class Room {
         draw: this.draw,
         alive: alive,
         ready: this.readyIds(),
+        humans: this.humanCount(),
         you: this.playerWire(player),
         ships: this.otherShipsWire(player),
         shop: this.shopWire(player)
@@ -1012,7 +1149,8 @@ class Room {
       winnerName: this.winnerName,
       draw: this.draw,
       serverTime: time,
-      ready: this.readyIds()
+      ready: this.readyIds(),
+      humans: this.humanCount()
     };
     for (const player of this.players.values()) this.send(player, msg);
   }
@@ -1045,6 +1183,8 @@ class Room {
       phase: this.phase,
       round: this.round,
       players: this.players.size,
+      humans: this.humanCount(),
+      bots: this.botCount(),
       alive: this.aliveCount(),
       tick: this.tickCount,
       tickRate: this.config.tickRate,

@@ -212,7 +212,7 @@
         readyBtn.textContent = label;
         readyBtn.disabled = mine;
       }
-      var count = 'READY ' + (NET.readyIds ? NET.readyIds.length : 0) + '/' + Math.max(1, NET.alive || 1);
+      var count = 'READY ' + (NET.readyIds ? NET.readyIds.length : 0) + '/' + Math.max(1, NET.humans || NET.alive || 1);
       if (count !== lastReadyCount) {
         lastReadyCount = count;
         readyCountEl.textContent = count;

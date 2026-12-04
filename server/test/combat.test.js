@@ -16,7 +16,7 @@ function fakeWs() {
 
 test('lasers damage and kill, round ends, then respawns', () => {
   let now = 1000;
-  const config = loadConfig({ freezeSeconds: 1, roundOverSeconds: 0.1, tickRate: 60, snapshotRate: 60 });
+  const config = loadConfig({ freezeSeconds: 1, roundOverSeconds: 0.1, tickRate: 60, snapshotRate: 60, botFill: 0 });
   const room = new Room(config, { now: () => now });
   const wa = fakeWs();
   const wb = fakeWs();
@@ -69,7 +69,7 @@ test('lasers damage and kill, round ends, then respawns', () => {
 
 test('missile lock fires a homing missile and damages the target', () => {
   let now = 1000;
-  const config = loadConfig({ freezeSeconds: 1, roundOverSeconds: 0.1, tickRate: 60, snapshotRate: 60 });
+  const config = loadConfig({ freezeSeconds: 1, roundOverSeconds: 0.1, tickRate: 60, snapshotRate: 60, botFill: 0 });
   const room = new Room(config, { now: () => now });
   const wa = fakeWs();
   const wb = fakeWs();

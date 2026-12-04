@@ -61,7 +61,7 @@ single-player artifact.
 
 ## Current milestone status
 
-Implemented (M0/M1/M2/M3):
+Implemented (M0/M1/M2/M3/M4):
 
 - WebSocket join, reconnect/backoff, `welcome` + snapshots
 - server-authoritative arena spawns, 15s freeze with all-ready skip, LIVE phase
@@ -77,11 +77,15 @@ Implemented (M0/M1/M2/M3):
   kill/assist rewards and a leader bounty
 - upgrade effects on speed, laser damage, fire rate/energy regen, hull and
   missile capacity
+- bots fill the room to `botFill` (8), buy refits during freeze, fight with the
+  same input/authority path, and are labelled BOT on their nameplates
+- a live human disconnect hands the ship to a bot; reconnecting with the same
+  token resumes the same ship; a room with no humans clears
 - nameplates, radar/chevron contacts, online status/vitals overlay
 - optional simulated latency and debug-only `/state`, `/debug/damage`,
   `/debug/kill` routes (`DEBUG_STATE=1`)
 
-Not yet implemented (M4+): bots, TAB leaderboard.
+Not yet implemented (M5+): TAB leaderboard/kill feed.
 
 ## Deploy notes
 

@@ -5,10 +5,10 @@
   "orientation": "landscape",
   "build": {
     "artifact": "/home/ubuntu/void-lance/dist/index.html",
-    "buildId": "daac19ce33c8",
-    "bytes": 941354,
+    "buildId": "e78d340c675e",
+    "bytes": 941846,
     "title": "Void Lance",
-    "builtAt": "2026-12-04T22:29:58.205Z"
+    "builtAt": "2026-12-04T22:40:32.214Z"
   },
   "slots": {
     "background": {
@@ -35,6 +35,12 @@
   },
   "jobs": [],
   "versions": [
+    {
+      "number": 31,
+      "note": "M4 bots: lobby fill, bot combat/refits, takeover on disconnect, bot nameplates",
+      "createdAt": "2026-12-04T22:40:32.232Z",
+      "buildId": "e78d340c675e"
+    },
     {
       "number": 30,
       "note": "Show awarded credits in the online kill toast",
@@ -118,14 +124,8 @@
       "note": "Hide the dock prompt while paused; restore it on resume",
       "createdAt": "2026-12-04T20:32:16.188Z",
       "buildId": "f3e4e5470cdf"
-    },
-    {
-      "number": 16,
-      "note": "Sector clear holds the field with a choose-to-dock prompt; raise dock prices",
-      "createdAt": "2026-12-04T20:31:01.454Z",
-      "buildId": "6be53884206d"
     }
   ],
   "share": null,
-  "updatedAt": "2026-12-04T22:29:58.245Z"
+  "updatedAt": "2026-12-04T22:40:32.251Z"
 }

@@ -53,6 +53,7 @@
     winnerName: '',
     draw: false,
     alive: 0,
+    humans: 0,
     readyIds: [],
     config: null,
     arena: null,
@@ -191,6 +192,7 @@
       NET.winnerName = msg.winnerName || '';
       NET.draw = !!msg.draw;
       NET.alive = (msg.ships ? msg.ships.length : 0) + 1;
+      NET.humans = msg.humans || 1;
       NET.config = msg.config || null;
       NET.arena = msg.arena || null;
       NET.readyIds = msg.ready || [];
@@ -216,6 +218,7 @@
       NET.winnerName = msg.winnerName || '';
       NET.draw = !!msg.draw;
       NET.alive = msg.alive;
+      NET.humans = msg.humans || NET.humans;
       NET.readyIds = msg.ready || [];
       NET.you = msg.you || null;
       NET.shop = msg.shop || NET.shop;
@@ -246,6 +249,7 @@
       NET.winnerName = msg.winnerName || '';
       NET.draw = !!msg.draw;
       NET.readyIds = msg.ready || [];
+      NET.humans = msg.humans || NET.humans;
       if (msg.serverTime) NET.serverOffset = msg.serverTime - Date.now();
       return;
     }

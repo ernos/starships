@@ -16,7 +16,7 @@ function fakeWs() {
 
 test('freeze shop charges server-side prices and rejects bad purchases', () => {
   let now = 1000;
-  const room = new Room(loadConfig({ freezeSeconds: 1, startingCredits: 1000 }), { now: () => now });
+  const room = new Room(loadConfig({ freezeSeconds: 1, startingCredits: 1000, botFill: 0 }), { now: () => now });
   const wa = fakeWs();
   const wb = fakeWs();
   const pa = room.addPlayer(wa, 'Alpha', 'ta');
@@ -51,7 +51,7 @@ test('freeze shop charges server-side prices and rejects bad purchases', () => {
 
 test('upgrades affect stats and survive a round reset', () => {
   let now = 1000;
-  const room = new Room(loadConfig({ freezeSeconds: 1 }), { now: () => now });
+  const room = new Room(loadConfig({ freezeSeconds: 1, botFill: 0 }), { now: () => now });
   const wa = fakeWs();
   const pa = room.addPlayer(wa, 'Alpha', 'ta');
 
@@ -83,7 +83,7 @@ test('upgrades affect stats and survive a round reset', () => {
 
 test('wallet and upgrades restore when the same token reconnects', () => {
   let now = 1000;
-  const room = new Room(loadConfig({ freezeSeconds: 1, startingCredits: 1000 }), { now: () => now });
+  const room = new Room(loadConfig({ freezeSeconds: 1, startingCredits: 1000, botFill: 0 }), { now: () => now });
   const ws = fakeWs();
   const pa = room.addPlayer(ws, 'Alpha', 'stable-token');
   room.handlePlayerMessage(pa, { t: 'buy', item: 'damage' });
@@ -97,7 +97,7 @@ test('wallet and upgrades restore when the same token reconnects', () => {
 });
 
 test('killing the score leader pays the bounty', () => {
-  const room = new Room(loadConfig({ freezeSeconds: 1, startingCredits: 250 }), { now: () => 1000 });
+  const room = new Room(loadConfig({ freezeSeconds: 1, startingCredits: 250, botFill: 0 }), { now: () => 1000 });
   const wa = fakeWs();
   const wb = fakeWs();
   const pa = room.addPlayer(wa, 'Alpha', 'ta');
