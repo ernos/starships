@@ -5,10 +5,10 @@
   "orientation": "landscape",
   "build": {
     "artifact": "/home/ubuntu/void-lance/dist/index.html",
-    "buildId": "c55b980b4ac2",
-    "bytes": 886284,
+    "buildId": "247c897bcbfb",
+    "bytes": 903838,
     "title": "Void Lance",
-    "builtAt": "2026-12-04T19:36:27.232Z"
+    "builtAt": "2026-12-04T20:02:41.498Z"
   },
   "slots": {
     "background": {
@@ -35,6 +35,18 @@
   },
   "jobs": [],
   "versions": [
+    {
+      "number": 14,
+      "note": "Report the dock as playing for host playtests; expose atDock instead",
+      "createdAt": "2026-12-04T20:01:49.292Z",
+      "buildId": "247c897bcbfb"
+    },
+    {
+      "number": 13,
+      "note": "Exported",
+      "createdAt": "2026-12-04T19:58:14.467Z",
+      "buildId": "9a372b67c315"
+    },
     {
       "number": 12,
       "note": "Enemy difficulty curve: softer opening sectors, stats/aim ramp per sector",
@@ -109,5 +121,5 @@
     }
   ],
   "share": null,
-  "updatedAt": "2026-12-04T19:36:27.251Z"
+  "updatedAt": "2026-12-04T20:02:41.516Z"
 }

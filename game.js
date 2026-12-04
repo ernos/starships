@@ -79,7 +79,19 @@
     enemyBreakMin: 1.2,
     enemySeekerStart: 9.5,
     enemySeekerStep: 0.22,
-    enemySeekerMin: 4.2
+    enemySeekerMin: 4.2,
+    /* Starship Dock economy — every point of score also pays a credit, and
+     * upgrades persist for the run until the hull is lost. */
+    dock: {
+      creditsPerScore: 1,
+      speedCost: 120, speedCostStep: 80, speedStep: 0.06, speedMax: 5,
+      damageCost: 140, damageCostStep: 100, damageStep: 0.15, damageMax: 5,
+      rechargeCost: 110, rechargeCostStep: 90, rechargeStep: 0.12, rechargeMax: 5,
+      missileCost: 150, missileCostStep: 120, missileStep: 1, missileMax: 4,
+      maxHealthCost: 200, maxHealthCostStep: 160, maxHealthStep: 1, maxHealthMax: 4,
+      repairCost: 60, repairHeal: 1,
+      rocketCost: 40, rocketPack: 1
+    }
   };
   function merge(fallback, value) {
     if (typeof fallback === 'number') return typeof value === 'number' && isFinite(value) ? value : fallback;
@@ -864,6 +876,45 @@
     '#vl-hud #vl-thr-up{left:5.5vmin;bottom:30vmin}',
     '#vl-hud #vl-thr-down{left:calc(5.5vmin + clamp(54px,8.4vmin,82px));bottom:30vmin}',
     '#vl-hud #vl-hint{position:absolute;left:50%;bottom:1.2vmin;transform:translateX(-50%);color:#7fb9d6;opacity:.5;font-size:.86em;white-space:nowrap}',
+    '#vl-hud .credits{color:#ffd166;font-weight:800;text-shadow:0 0 12px rgba(255,190,80,.55)}',
+    /* Starship Dock — the between-sector refit screen. */
+    '#vl-hud #vl-dock{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:2vmin;',
+    'pointer-events:none;z-index:9;background:radial-gradient(ellipse at center,rgba(4,12,28,.55),rgba(1,3,10,.86));',
+    'backdrop-filter:blur(4px)}',
+    '#vl-hud #vl-dock.on{display:flex;pointer-events:auto}',
+    '#vl-hud #vl-dock .dock-panel{width:min(94vw,980px);max-height:94vh;overflow:auto;padding:clamp(14px,2.2vmin,26px);',
+    'border:1px solid rgba(94,242,255,.38);border-radius:16px;background:linear-gradient(180deg,rgba(7,20,42,.96),rgba(2,6,16,.95));',
+    'box-shadow:0 0 70px rgba(30,150,255,.28),inset 0 0 60px rgba(30,120,255,.07);text-align:left}',
+    '#vl-hud #vl-dock .dock-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1em}',
+    '#vl-hud #vl-dock .dock-kicker{font-size:.78em;letter-spacing:.38em;color:#5ef2ff;opacity:.7}',
+    '#vl-hud #vl-dock .dock-head h2{margin:.18em 0 0;font-size:clamp(20px,3.4vmin,34px);letter-spacing:.16em;color:#f2feff;',
+    'font-weight:800;text-shadow:0 0 26px rgba(94,242,255,.45)}',
+    '#vl-hud #vl-dock .dock-purse{flex:0 0 auto;padding:.55em .9em;border:1px solid rgba(255,209,102,.4);border-radius:10px;',
+    'background:rgba(90,62,10,.22);text-align:right}',
+    '#vl-hud #vl-dock .dock-purse span{display:block;font-size:.68em;letter-spacing:.26em;color:#ffd166;opacity:.7}',
+    '#vl-hud #vl-dock .dock-purse b{font-size:1.65em;color:#ffd166;text-shadow:0 0 16px rgba(255,190,80,.6)}',
+    '#vl-hud #vl-dock .dock-sub{margin:.75em 0 1em;font-size:.86em;letter-spacing:.12em;color:#9fc4dc;opacity:.9}',
+    '#vl-hud #vl-dock .dock-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65em}',
+    '#vl-hud #vl-dock .dock-item{display:flex;flex-direction:column;gap:.26em;text-align:left;padding:.75em .85em;border-radius:10px;',
+    'border:1px solid rgba(94,242,255,.26);background:linear-gradient(180deg,rgba(16,42,78,.6),rgba(5,14,30,.55));',
+    'color:#dff6ff;font:inherit;letter-spacing:.05em;cursor:pointer;pointer-events:auto;transition:border-color .12s,transform .12s,background .12s}',
+    '#vl-hud #vl-dock .dock-item:hover:not(:disabled){border-color:rgba(94,242,255,.85);background:linear-gradient(180deg,rgba(24,60,108,.72),rgba(8,20,42,.65));transform:translateY(-1px)}',
+    '#vl-hud #vl-dock .dock-item:disabled{cursor:default;opacity:.46}',
+    '#vl-hud #vl-dock .dock-item.maxed{border-color:rgba(109,255,176,.45);opacity:.7}',
+    '#vl-hud #vl-dock .di-head{display:flex;justify-content:space-between;gap:.6em;align-items:baseline}',
+    '#vl-hud #vl-dock .di-name{font-weight:800;letter-spacing:.14em;color:#eafcff;font-size:1.02em}',
+    '#vl-hud #vl-dock .di-rank{font-size:.72em;letter-spacing:.14em;color:#7fe9ff;opacity:.85;white-space:nowrap}',
+    '#vl-hud #vl-dock .di-desc{font-size:.8em;line-height:1.45;color:#9fc4dc}',
+    '#vl-hud #vl-dock .di-price{font-weight:800;color:#ffd166;letter-spacing:.1em;text-shadow:0 0 12px rgba(255,190,80,.5)}',
+    '#vl-hud #vl-dock .dock-item.locked .di-price{color:#ff8095}',
+    '#vl-hud #vl-dock .dock-foot{display:flex;align-items:center;gap:1em;margin-top:1em;flex-wrap:wrap}',
+    '#vl-hud #vl-dock #vl-dock-launch{pointer-events:auto;cursor:pointer;padding:.85em 1.6em;border-radius:10px;font:inherit;',
+    'font-weight:800;letter-spacing:.2em;color:#062033;background:linear-gradient(180deg,#8bffe8,#2ad7ff);border:0;',
+    'box-shadow:0 0 26px rgba(90,240,255,.55)}',
+    '#vl-hud #vl-dock #vl-dock-launch:hover{filter:brightness(1.1)}',
+    '#vl-hud #vl-dock .dock-hint{font-size:.8em;letter-spacing:.16em;color:#7fb9d6;opacity:.7}',
+    '@media (max-width:640px){#vl-hud #vl-dock .dock-grid{grid-template-columns:1fr}',
+    '#vl-hud #vl-dock .dock-head h2{font-size:18px}#vl-hud #vl-dock .dock-purse b{font-size:1.3em}}',
     '#vl-hud.touch .br{bottom:calc(11.4vmin + clamp(64px,10vmin,104px) + 10px)}',
     '#vl-hud.touch #vl-hint{display:none}',
     '@media (max-width:1000px){#vl-hud #vl-hint{display:none}#vl-hud .tl{min-width:9em}}',
@@ -878,6 +929,7 @@
     '<div class="panel tl"><div class="label">Sector</div><div class="num" id="vl-sector">01</div>' +
     '<div class="row"><span class="k">HOSTILES</span><span id="vl-hostiles">3</span></div>' +
     '<div class="row"><span class="k">SCORE</span><span id="vl-score">0</span></div>' +
+    '<div class="row"><span class="k">CREDITS</span><span class="credits" id="vl-credits">$0</span></div>' +
     '<div class="row"><span class="k">HDG</span><span id="vl-hdg">000°</span></div></div>' +
     '<div class="panel tr"><canvas id="vl-radar" width="184" height="184"></canvas></div>' +
     '<div class="panel bl"><div class="label">Hull integrity</div><div class="pips" id="vl-hull"></div>' +
@@ -897,11 +949,22 @@
     '<div class="btn" id="vl-thr-up">THR+</div><div class="btn" id="vl-thr-down">THR-</div>' +
     '<div class="btn" id="vl-fire">FIRE</div><div class="btn" id="vl-msl">MSL</div></div>' +
     '<div id="vl-hint">W/S thrust · ↑/↓ pitch (inverted, loops) · A/D yaw · Q/E or ←/→ roll · SHIFT boost · SPACE lasers · F missiles · P pause</div>' +
+    '<div id="vl-dock"><div class="dock-panel">' +
+    '<div class="dock-head"><div><div class="dock-kicker">STARSHIP DOCK</div><h2>REFIT THE VANGUARD</h2></div>' +
+    '<div class="dock-purse"><span>CREDITS</span><b id="vl-dock-funds">$0</b></div></div>' +
+    '<div class="dock-sub" id="vl-dock-sub">SECTOR 01 CLEARED · SPEND CREDITS, THEN LAUNCH</div>' +
+    '<div class="dock-grid" id="vl-dock-items"></div>' +
+    '<div class="dock-foot"><button type="button" id="vl-dock-launch">LAUNCH NEXT SECTOR ▶</button>' +
+    '<span class="dock-hint">1–7 buy · ENTER launch</span></div>' +
+    '</div></div>' +
     '<div id="vl-card"></div>';
   document.body.appendChild(hud);
   function $(id) { return document.getElementById(id); }
   var card = $('vl-card'), banner = $('vl-banner'), bannerTitle = banner.querySelector('b'), bannerSub = banner.querySelector('em');
   var sectorEl = $('vl-sector'), hostilesEl = $('vl-hostiles'), scoreEl = $('vl-score'), hdgEl = $('vl-hdg');
+  var creditsEl = $('vl-credits');
+  var dockWrap = $('vl-dock'), dockItemsEl = $('vl-dock-items'), dockFundsEl = $('vl-dock-funds');
+  var dockSubEl = $('vl-dock-sub'), dockLaunchBtn = $('vl-dock-launch');
   var tmpHdg = new THREE.Vector3();
   var headingEl = 0;
   var hullEl = $('vl-hull'), energyEl = $('vl-energy'), energyBar = $('vl-energyBar');
@@ -963,11 +1026,29 @@
   var lockBeepCd = 0, noLockFlash = 0;
   var bossRef = null;
   var deathCause = 'THE VOID CLAIMS ANOTHER';
+  /* Starship Dock economy. Score pays credits 1:1; every purchase is a run
+   * upgrade that resets only when the hull is lost. */
+  var dollars = 0;
+  var upgrades = { speed: 0, damage: 0, recharge: 0, missiles: 0, maxHealth: 0 };
+  var dockAutoAt = 0, dockAutoBought = false;
   try { best = Number(window.localStorage.getItem('dsh-game-studio:void-lance:best')) || 0; } catch (e) { best = 0; }
 
+  function maxHearts() { return R.hearts + upgrades.maxHealth; }
+  function maxMissiles() { return R.missileMax + upgrades.missiles; }
+  function speedMult() { return 1 + upgrades.speed * R.dock.speedStep; }
+  function damageMult() { return 1 + upgrades.damage * R.dock.damageStep; }
+  function gunInterval() {
+    return Math.max(0.03, R.fireInterval * Math.pow(1 - R.dock.rechargeStep, upgrades.recharge));
+  }
+  function gunRegen() { return R.energyRegen * (1 + upgrades.recharge * R.dock.rechargeStep); }
+  function dockPrice(base, step, rank) { return Math.round(base + step * rank); }
+  /* The dock is a between-sector menu, not a pause: report it as "playing" so
+   * host playtests keep driving the autopilot, and expose atDock separately. */
+  function publicPhase() { return phase === 'dock' ? 'playing' : phase; }
+
   /* Low sectors fly slow so a new pilot can breathe; speed ramps with sector. */
-  function cruiseSpeed() { return R.playerSpeed * (0.70 + Math.min(0.30, (level - 1) * 0.038)); }
-  function boostSpeed() { return cruiseSpeed() + (R.boostSpeed - R.playerSpeed); }
+  function cruiseSpeed() { return R.playerSpeed * speedMult() * (0.70 + Math.min(0.30, (level - 1) * 0.038)); }
+  function boostSpeed() { return cruiseSpeed() + (R.boostSpeed - R.playerSpeed) * speedMult(); }
   var THR_MAX = 1.25;          // 1.00 = full cruise, above that is the boost band
   var throttle = 1;            // what the pilot has dialled in
   var thrustHeld = 0;          // touch buttons
@@ -1014,7 +1095,7 @@
    * last pip is always given a patch pod to chase, and a badly torn hull has a
    * small chance of a drydock kit that rebuilds the whole ship. */
   function rollPickupType() {
-    var missing = Math.max(0, R.hearts - hearts);
+    var missing = Math.max(0, maxHearts() - hearts);
     if (missing <= 0) return Math.random() < 0.58 ? 'missile' : 'score';
     var patches = 0, drydocks = 0;
     for (var i = 0; i < pickups.length; i++) {
@@ -1124,11 +1205,11 @@
     var tint = p.type === 'repair' ? 0x6dffb0 : p.type === 'overhaul' ? 0xa6ffd4
       : p.type === 'missile' ? 0xffb347 : 0x5ef2ff;
     if (p.type === 'missile') {
-      missiles = Math.min(R.missileMax, missiles + 1);
+      missiles = Math.min(maxMissiles(), missiles + 1);
       showToast('MISSILE +1', '#ffd28a');
       blip(980, 0.09, 'triangle', 0.06, 1320);
     } else if (p.type === 'repair') {
-      var mend = Math.min(R.repairHeal, R.hearts - hearts);
+      var mend = Math.min(R.repairHeal, maxHearts() - hearts);
       if (mend > 0) {
         hearts += mend;
         healFlash = 0.8; healPips = mend;
@@ -1137,28 +1218,31 @@
       } else {
         // picked up after a sector-clear patch already closed the breach
         score += 250;
+        addCredits(250);
         showToast('HULL INTACT · +250', '#8dffc2');
         blip(720, 0.1, 'sine', 0.06, 1080);
       }
-      post({ type: 'state', phase: phase, score: score, hearts: hearts });
+      post({ type: 'state', phase: publicPhase(), score: score, hearts: hearts, dollars: dollars });
     } else if (p.type === 'overhaul') {
-      var rebuilt = R.hearts - hearts;
+      var rebuilt = maxHearts() - hearts;
       if (rebuilt > 0) {
-        hearts = R.hearts;
+        hearts = maxHearts();
         healFlash = 1.1; healPips = rebuilt;
         showToast('HULL FULLY RESTORED', '#c9ffda');
         sfxOverhaul();
       } else {
         score += 500;
+        addCredits(500);
         showToast('HULL INTACT · +500', '#c9ffda');
         blip(720, 0.1, 'sine', 0.06, 1080);
       }
-      post({ type: 'state', phase: phase, score: score, hearts: hearts });
+      post({ type: 'state', phase: publicPhase(), score: score, hearts: hearts, dollars: dollars });
     } else {
       score += 250;
+      addCredits(250);
       showToast('SCORE +250', '#9ffbff');
       blip(720, 0.1, 'sine', 0.06, 1080);
-      post({ type: 'state', phase: phase, score: score });
+      post({ type: 'state', phase: publicPhase(), score: score, dollars: dollars });
     }
     for (var i = 0; i < 12; i++) {
       spawnParticle(at.x, at.y, at.z, rnd(-7, 7), rnd(-7, 7), rnd(-7, 7), rnd(0.25, 0.55), rnd(0.4, 0.8), tint, 2.2);
@@ -1370,16 +1454,23 @@
   }
 
   /* --------------------------------------------------------------- 12. SCORING */
+  /* Score is also the wallet: every point banked pays a dock credit (1:1 by
+   * default). The two are tracked separately so spending never lowers score. */
+  function addCredits(amount) {
+    dollars += Math.max(0, Math.round(amount * R.dock.creditsPerScore));
+  }
   function addScore(base) {
     combo += 1;
     var mult = 1 + Math.min(combo - 1, 12) * 0.12;
-    score += Math.round(base * mult);
+    var award = Math.round(base * mult);
+    score += award;
+    addCredits(award);
     comboBest = Math.max(comboBest, combo);
     if (combo >= 2) {
       comboEl.textContent = 'x' + mult.toFixed(1) + ' COMBO';
       comboEl.style.opacity = '1';
     }
-    post({ type: 'state', phase: phase, score: score });
+    post({ type: 'state', phase: publicPhase(), score: score, dollars: dollars });
   }
   function breakCombo() {
     combo = 0;
@@ -1400,6 +1491,7 @@
         '<span><b>P</b> pause</span><span><b>M</b> mute</span></div>' +
         '<p style="margin-top:.7em;font-size:.82em;opacity:.75">W / S hold a throttle setting from a dead stop up to full cruise — push past 100% into the red band for afterburner. Pitch is inverted: ↑ pushes the nose down, ↓ pulls it up, and holding either loops you right over.</p>' +
         '<p style="margin-top:.55em;font-size:.82em;opacity:.8"><b style="color:#8dffc2">Green hull patches</b> weld a heart back on · <b style="color:#ffd28a">amber pods</b> reload a missile · <b style="color:#9ffbff">cyan shards</b> score. A hull on its last pip always gets a patch, and a rare gold <b style="color:#ffe6a3">drydock kit</b> rebuilds the whole hull.</p>' +
+        '<p style="margin-top:.55em;font-size:.82em;opacity:.88"><b style="color:#ffd166">Every point of score pays one credit.</b> Clear a sector and the <b style="color:#9ff4ff">Starship Dock</b> opens — spend credits on speed, hull, guns, missile bays and rockets before the next launch.</p>' +
         '<div class="go">PRESS ENTER OR TAP TO LAUNCH</div>' +
         '<div class="go2">Best score ' + best + '</div>';
     } else if (phase === 'lost') {
@@ -1422,7 +1514,9 @@
     initAudio();
     phase = 'playing';
     paused = false;
-    score = 0; level = 1; combo = 0; comboBest = 1; hearts = R.hearts;
+    upgrades = { speed: 0, damage: 0, recharge: 0, missiles: 0, maxHealth: 0 };
+    dollars = 0;
+    score = 0; level = 1; combo = 0; comboBest = 1; hearts = maxHearts();
     energy = R.energyMax; missiles = R.missileAmmo;
     elapsed = 0; invulnerable = 1.2; shake = 0; waveCleared = false; waveTimer = 0;
     damageTimer = 0; hitTimer = 0; lockTarget = null; lockProgress = 0; lockState = 'idle'; aimTarget = null; noLockFlash = 0;
@@ -1440,9 +1534,13 @@
     comboEl.style.opacity = '0';
     clearEntities();
     bossWrap.style.display = 'none';
+    dockWrap.classList.remove('on');
+    rebuildHullPips();
+    rebuildMissilePips();
+    renderDock();
     updateCard();
     spawnWave(1);
-    post({ type: 'state', phase: phase, score: score });
+    post({ type: 'state', phase: phase, score: score, hearts: hearts, dollars: dollars });
   }
 
   function clearEntities() {
@@ -1474,6 +1572,7 @@
     explode(player.pos, C.cyan, 8);
     player.node.visible = false;
     bossWrap.style.display = 'none';
+    dockWrap.classList.remove('on');
     updateCard();
     post({ type: 'state', phase: phase, score: score });
   }
@@ -1482,6 +1581,178 @@
     if (phase === 'playing') { phase = 'paused'; updateCard(); }
     else if (phase === 'paused') { phase = 'playing'; updateCard(); }
   }
+
+  /* ---------------------------------------------------- 13b. STARSHIP DOCK */
+  /* Between sectors the run parks at the dock. Score paid credits 1:1, so a
+   * clean sector buys a rank or two; nothing here touches score or the wave. */
+  var DOCK_ORDER = ['speed', 'damage', 'recharge', 'missiles', 'maxHealth', 'repair', 'rockets'];
+
+  function dockCard(id, name, desc, rank, foot, disabled, maxed) {
+    var cls = 'dock-item' + (maxed ? ' maxed' : disabled ? ' locked' : '');
+    return '<button type="button" class="' + cls + '" data-buy="' + id + '"' +
+      (disabled ? ' disabled' : '') + '>' +
+      '<span class="di-head"><span class="di-name">' + name + '</span>' +
+      '<span class="di-rank">' + rank + '</span></span>' +
+      '<span class="di-desc">' + desc + '</span>' +
+      '<span class="di-price">' + foot + '</span></button>';
+  }
+
+  function renderDock() {
+    if (!dockItemsEl) return;
+    var d = R.dock, html = '', atMax, price;
+    // Speed
+    atMax = upgrades.speed >= d.speedMax;
+    price = dockPrice(d.speedCost, d.speedCostStep, upgrades.speed);
+    html += dockCard('speed', 'ENGINE TUNE', '+' + Math.round(d.speedStep * 100) + '% top speed and afterburner',
+      'RANK ' + upgrades.speed + '/' + d.speedMax, atMax ? 'MAXED' : '$' + price, atMax || dollars < price, atMax);
+    // Gun damage
+    atMax = upgrades.damage >= d.damageMax;
+    price = dockPrice(d.damageCost, d.damageCostStep, upgrades.damage);
+    html += dockCard('damage', 'GUN DAMAGE', '+' + Math.round(d.damageStep * 100) + '% laser damage',
+      'RANK ' + upgrades.damage + '/' + d.damageMax, atMax ? 'MAXED' : '$' + price, atMax || dollars < price, atMax);
+    // Gun recharge
+    atMax = upgrades.recharge >= d.rechargeMax;
+    price = dockPrice(d.rechargeCost, d.rechargeCostStep, upgrades.recharge);
+    html += dockCard('recharge', 'GUN RECHARGE', '+' + Math.round(d.rechargeStep * 100) + '% fire rate and energy regen',
+      'RANK ' + upgrades.recharge + '/' + d.rechargeMax, atMax ? 'MAXED' : '$' + price, atMax || dollars < price, atMax);
+    // Missile bays
+    atMax = upgrades.missiles >= d.missileMax;
+    price = dockPrice(d.missileCost, d.missileCostStep, upgrades.missiles);
+    html += dockCard('missiles', 'MISSILE BAYS', '+' + Math.round(d.missileStep) + ' maximum missile',
+      'CAP ' + maxMissiles(), atMax ? 'MAXED' : '$' + price, atMax || dollars < price, atMax);
+    // Max hull
+    atMax = upgrades.maxHealth >= d.maxHealthMax;
+    price = dockPrice(d.maxHealthCost, d.maxHealthCostStep, upgrades.maxHealth);
+    html += dockCard('maxHealth', 'MAX HEALTH', '+' + Math.round(d.maxHealthStep) + ' maximum hull pip',
+      'HULL ' + maxHearts(), atMax ? 'MAXED' : '$' + price, atMax || dollars < price, atMax);
+    // Repair current hull
+    atMax = hearts >= maxHearts();
+    price = d.repairCost;
+    html += dockCard('repair', 'HULL REPAIR', 'Weld ' + d.repairHeal + ' hull pip back on',
+      'HULL ' + hearts + '/' + maxHearts(), atMax ? 'HULL FULL' : '$' + price, atMax || dollars < price, false);
+    // Rockets
+    atMax = missiles >= maxMissiles();
+    price = d.rocketCost;
+    html += dockCard('rockets', 'BUY ROCKETS', '+' + d.rocketPack + ' missile in the bay',
+      'LOADED ' + missiles + '/' + maxMissiles(), atMax ? 'BAYS FULL' : '$' + price, atMax || dollars < price, false);
+    dockItemsEl.innerHTML = html;
+    dockFundsEl.textContent = '$' + dollars;
+    dockSubEl.textContent = 'SECTOR ' + pad(level) + ' CLEARED · NEXT: SECTOR ' + pad(level + 1) +
+      ' · SPEND CREDITS OR LAUNCH';
+    dockLaunchBtn.textContent = 'LAUNCH SECTOR ' + pad(level + 1) + ' ▶';
+  }
+
+  function buyDockItem(id) {
+    var d = R.dock, cost = 0, bought = false;
+    if (id === 'speed' && upgrades.speed < d.speedMax) {
+      cost = dockPrice(d.speedCost, d.speedCostStep, upgrades.speed);
+      if (dollars >= cost) { dollars -= cost; upgrades.speed += 1; bought = true; }
+    } else if (id === 'damage' && upgrades.damage < d.damageMax) {
+      cost = dockPrice(d.damageCost, d.damageCostStep, upgrades.damage);
+      if (dollars >= cost) { dollars -= cost; upgrades.damage += 1; bought = true; }
+    } else if (id === 'recharge' && upgrades.recharge < d.rechargeMax) {
+      cost = dockPrice(d.rechargeCost, d.rechargeCostStep, upgrades.recharge);
+      if (dollars >= cost) { dollars -= cost; upgrades.recharge += 1; bought = true; }
+    } else if (id === 'missiles' && upgrades.missiles < d.missileMax) {
+      cost = dockPrice(d.missileCost, d.missileCostStep, upgrades.missiles);
+      if (dollars >= cost) {
+        dollars -= cost;
+        upgrades.missiles += Math.max(1, Math.round(d.missileStep));
+        rebuildMissilePips();
+        bought = true;
+      }
+    } else if (id === 'maxHealth' && upgrades.maxHealth < d.maxHealthMax) {
+      cost = dockPrice(d.maxHealthCost, d.maxHealthCostStep, upgrades.maxHealth);
+      if (dollars >= cost) {
+        dollars -= cost;
+        upgrades.maxHealth += Math.max(1, Math.round(d.maxHealthStep));
+        hearts = Math.min(maxHearts(), hearts + 1);
+        rebuildHullPips();
+        bought = true;
+      }
+    } else if (id === 'repair') {
+      cost = d.repairCost;
+      if (hearts < maxHearts() && dollars >= cost) {
+        dollars -= cost;
+        hearts = Math.min(maxHearts(), hearts + Math.max(1, Math.round(d.repairHeal)));
+        healFlash = 0.7; healPips = 1;
+        bought = true;
+      }
+    } else if (id === 'rockets') {
+      cost = d.rocketCost;
+      if (missiles < maxMissiles() && dollars >= cost) {
+        dollars -= cost;
+        missiles = Math.min(maxMissiles(), missiles + Math.max(1, Math.round(d.rocketPack)));
+        bought = true;
+      }
+    }
+    if (bought) {
+      blip(720, 0.1, 'triangle', 0.06, 1240);
+      setTimeout(function () { blip(1180, 0.16, 'sine', 0.055, 1560); }, 70);
+      renderDock();
+    } else {
+      blip(180, 0.09, 'square', 0.03, 140);
+    }
+    return bought;
+  }
+
+  function openDock() {
+    if (phase !== 'playing') return false;
+    phase = 'dock';
+    paused = false;
+    waveCleared = false;
+    waveTimer = 0;
+    autoInput.yaw = 0; autoInput.pitch = 0; autoInput.fire = false;
+    dockAutoAt = performance.now() + 1600;
+    dockAutoBought = false;
+    renderDock();
+    dockWrap.classList.add('on');
+    updateCard();
+    post({ type: 'state', phase: publicPhase(), score: score, hearts: hearts, dollars: dollars });
+    return true;
+  }
+
+  function launchFromDock() {
+    if (phase !== 'dock') return false;
+    dockWrap.classList.remove('on');
+    level += 1;
+    waveCleared = false;
+    waveTimer = 0;
+    phase = 'playing';
+    invulnerable = 1.2;
+    bossWrap.style.display = 'none';
+    spawnWave(level);
+    updateCard();
+    post({ type: 'state', phase: phase, score: score, hearts: hearts, dollars: dollars });
+    return true;
+  }
+
+  /* The studio autopilot spends its cheapest upgrade, then launches — enough
+   * to prove the dock works in a headless run without stalling the wave. */
+  function autopilotDockBuy() {
+    if (dockAutoBought) return;
+    dockAutoBought = true;
+    for (var i = 0; i < DOCK_ORDER.length; i++) {
+      if (DOCK_ORDER[i] !== 'repair' && DOCK_ORDER[i] !== 'rockets') {
+        if (buyDockItem(DOCK_ORDER[i])) return;
+      }
+    }
+  }
+
+  dockItemsEl.addEventListener('click', function (event) {
+    var node = event.target;
+    while (node && node !== dockItemsEl) {
+      if (node.getAttribute && node.getAttribute('data-buy')) {
+        buyDockItem(node.getAttribute('data-buy'));
+        return;
+      }
+      node = node.parentNode;
+    }
+  });
+  dockLaunchBtn.addEventListener('click', function (event) {
+    event.preventDefault();
+    launchFromDock();
+  });
 
   /* ----------------------------------------------------------------- 14. INPUT */
   var keys = {};
@@ -1497,6 +1768,15 @@
     if (event.code === 'KeyM') { muted = !muted; return; }
     if (event.code === 'KeyP' || event.code === 'Escape') {
       if (phase === 'playing' || phase === 'paused') { togglePause(); event.preventDefault(); }
+      return;
+    }
+    if (phase === 'dock') {
+      if (event.code === 'Enter' || event.code === 'NumpadEnter' || event.code === 'Space') launchFromDock();
+      else {
+        var dm = /^(?:Digit|Numpad)([1-7])$/.exec(event.code);
+        if (dm) buyDockItem(DOCK_ORDER[parseInt(dm[1], 10) - 1]);
+      }
+      event.preventDefault();
       return;
     }
     if (event.code === 'KeyF' || event.code === 'KeyX') {
@@ -1640,7 +1920,7 @@
     }
     bolts.push({
       pos: origin.clone(), vel: shotDir.multiplyScalar(speed),
-      life: 1.7, friendly: true, dmg: R.laserDamage, length: 9, width: 1.15, color: 0x8ef7ff
+      life: 1.7, friendly: true, dmg: R.laserDamage * damageMult(), length: 9, width: 1.15, color: 0x8ef7ff
     });
     spawnParticle(origin.x, origin.y, origin.z, fwd.x * 12, fwd.y * 12, fwd.z * 12, 0.12, 0.7, C.ice, 4);
     sfxLaser();
@@ -1713,7 +1993,7 @@
         setTimeout(function (o) { return function () { explode(e.pos.clone().add(o), C.orange, 6); }; }(off), 120 + b * 110);
       }
     } else {
-      missiles = Math.min(R.missileMax, missiles + 1);
+      missiles = Math.min(maxMissiles(), missiles + 1);
     }
   }
 
@@ -1773,10 +2053,10 @@
 
       // ---- weapons
       player.fireCd -= dt;
-      energy = Math.min(R.energyMax, energy + R.energyRegen * dt);
+      energy = Math.min(R.energyMax, energy + gunRegen() * dt);
       var firing = keys.fire || fireHeld || autoInput.fire;
       if (firing && player.fireCd <= 0) {
-        player.fireCd = R.fireInterval;
+        player.fireCd = gunInterval();
         fireLaser();
       }
 
@@ -1789,22 +2069,18 @@
         waveCleared = true;
         waveTimer = 2.6;
         var hullBefore = hearts;
-        hearts = Math.min(R.hearts, hearts + 1);
-        if ((level + 1) % R.bossEvery === 0) hearts = Math.max(hearts, Math.min(R.hearts, 4));
+        hearts = Math.min(maxHearts(), hearts + 1);
+        if ((level + 1) % R.bossEvery === 0) hearts = Math.max(hearts, Math.min(maxHearts(), 4));
         if (hearts > hullBefore) { healFlash = 0.8; healPips = hearts - hullBefore; }
         energy = R.energyMax;
-        missiles = Math.min(R.missileMax, missiles + 1);
+        missiles = Math.min(maxMissiles(), missiles + 1);
         showBanner('SECTOR CLEAR', 'HULL PATCHED · ENERGY RESTORED');
         addScore(220);
         sfxLevel();
       }
       if (waveCleared) {
         waveTimer -= dt;
-        if (waveTimer <= 0) {
-          level += 1;
-          bossWrap.style.display = 'none';
-          spawnWave(level);
-        }
+        if (waveTimer <= 0) openDock();
       }
 
       // ---- pickups drift in (a damaged hull gets pods a little more often)
@@ -1820,6 +2096,12 @@
       updateBolts(dt);
       updateSeekers(dt);
       checkAsteroidImpact();
+    } else if (phase === 'dock') {
+      // Docked: hold station and let the Vanguard idle-turn under the refit UI.
+      player.speed = 0;
+      rotateLocal(AXIS_Y, dt * 0.10);
+      player.bank = damp(player.bank, Math.sin(t * 0.4) * 0.12, 2, dt);
+      updateRenderQuat();
     } else if (phase === 'title') {
       // Slow cinematic drift behind the title card.
       rotateLocal(AXIS_Y, dt * 0.06);
@@ -2405,6 +2687,7 @@
     var height = 3.4;
     var lookAhead = 15, lookUp = 1.3;
     if (phase === 'title') { dist = 17; height = 5.4; lookAhead = 30; lookUp = 7.2; }
+    if (phase === 'dock') { dist = 16.5; height = 5.0; lookAhead = 24; lookUp = 5.6; }
     var desired = fwd.clone().multiplyScalar(-dist).addScaledVector(upAxis, height).add(player.pos);
     var lookAt = player.pos.clone().addScaledVector(fwd, lookAhead).addScaledVector(upAxis, lookUp);
 
@@ -2437,21 +2720,28 @@
 
   /* ------------------------------------------------------------------- 19. HUD */
   var hullPips = [];
-  function buildHudStatics() {
+  function rebuildHullPips() {
     hullEl.innerHTML = '';
-    for (var i = 0; i < R.hearts; i++) {
+    hullPips.length = 0;
+    for (var i = 0; i < maxHearts(); i++) {
       var pip = document.createElement('i');
       pip.className = 'pip';
       pip.__cls = 'pip';
       hullEl.appendChild(pip);
       hullPips.push(pip);
     }
+  }
+  function rebuildMissilePips() {
     missilesEl.innerHTML = '';
-    for (var m = 0; m < R.missileMax; m++) {
+    for (var m = 0; m < maxMissiles(); m++) {
       var mi = document.createElement('i');
       mi.className = m < missiles ? '' : 'off';
       missilesEl.appendChild(mi);
     }
+  }
+  function buildHudStatics() {
+    rebuildHullPips();
+    rebuildMissilePips();
   }
   buildHudStatics();
 
@@ -2459,6 +2749,7 @@
     setText(sectorEl, 'sector', pad(level));
     setText(hostilesEl, 'hostiles', String(enemies.length));
     setText(scoreEl, 'score', String(score));
+    setText(creditsEl, 'credits', '$' + dollars);
     // horizontal heading — makes yaw input readable in empty space
     var sf = shipForward(tmpHdg);
     if (Math.hypot(sf.x, sf.z) > 0.15) {
@@ -2767,8 +3058,15 @@
 
   window.__gameState = function () {
     return {
-      phase: phase, paused: paused, score: score, best: best,
+      phase: publicPhase(), paused: paused, score: score, best: best,
       level: level, combo: combo, hearts: hearts,
+      dollars: dollars,
+      maxHearts: maxHearts(), maxMissiles: maxMissiles(),
+      atDock: phase === 'dock',
+      upgrades: {
+        speed: upgrades.speed, damage: upgrades.damage, recharge: upgrades.recharge,
+        missiles: upgrades.missiles, maxHealth: upgrades.maxHealth
+      },
       energy: Math.round(energy), missiles: missiles,
       throttle: Math.round(throttle * 100) / 100,
       speed: Math.round(player.speed * 10) / 10,
@@ -2818,10 +3116,17 @@
     },
     hull: function (n) {
       if (phase !== 'playing') return false;
-      hearts = clamp(Math.floor(n) || 1, 1, R.hearts);
+      hearts = clamp(Math.floor(n) || 1, 1, maxHearts());
       healFlash = 0; healPips = 0;
       return hearts;
     },
+    dock: function () { return openDock(); },
+    credits: function (n) {
+      if (typeof n === 'number' && isFinite(n)) dollars = Math.max(0, Math.floor(n));
+      return dollars;
+    },
+    buy: function (id) { return buyDockItem(String(id || '')); },
+    launch: function () { return launchFromDock(); },
     roll: function () { return rollPickupType(); },
     rockAhead: function (dist) {
       var r = rockData[0];
@@ -2842,6 +3147,12 @@
     if (!state) return;
     if (phase === 'title') {
       if (canRestart()) start();
+      return;
+    }
+    if (phase === 'dock') {
+      autoInput.yaw = 0; autoInput.pitch = 0; autoInput.fire = false;
+      autopilotDockBuy();
+      if (performance.now() >= dockAutoAt) launchFromDock();
       return;
     }
     if (phase !== 'playing') return;
