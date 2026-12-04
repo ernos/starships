@@ -95,6 +95,44 @@ function createApp(overrides) {
       sendJson(res, 200, { phase: room.phase, round: room.round, tick: room.tickCount, players });
       return;
     }
+    if (url.pathname === '/debug/damage' && req.method === 'POST') {
+      if (!config.debugState) {
+        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('not found');
+        return;
+      }
+      const victimId = Number(url.searchParams.get('victimId'));
+      const byId = Number(url.searchParams.get('byId') || 0);
+      const dmgRaw = Number(url.searchParams.get('dmg') || 10);
+      const dmg = isFinite(dmgRaw) && dmgRaw > 0 ? dmgRaw : 10;
+      const victim = room.players.get(victimId);
+      const by = room.players.get(byId);
+      if (!victim || !victim.alive) {
+        sendJson(res, 400, { ok: false, error: 'no such living victim' });
+        return;
+      }
+      room.damagePlayer(victim, dmg, by ? by.id : 0, victim.state.pos, 'debug', 0);
+      sendJson(res, 200, { ok: true, hull: victim.hull });
+      return;
+    }
+    if (url.pathname === '/debug/kill' && req.method === 'POST') {
+      if (!config.debugState) {
+        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('not found');
+        return;
+      }
+      const victimId = Number(url.searchParams.get('victimId'));
+      const killerId = Number(url.searchParams.get('killerId') || 0);
+      const victim = room.players.get(victimId);
+      const killer = room.players.get(killerId);
+      if (!victim || !victim.alive) {
+        sendJson(res, 400, { ok: false, error: 'no such living victim' });
+        return;
+      }
+      room.damagePlayer(victim, 9999, killer ? killer.id : 0, victim.state.pos, 'debug', 0);
+      sendJson(res, 200, { ok: true, victimId: victim.id, killerId: killer ? killer.id : null });
+      return;
+    }
     if (url.pathname === '/config') {
       sendJson(res, 200, {
         protocol: config.protocol,

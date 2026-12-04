@@ -20,6 +20,20 @@ const DEFAULTS = {
   laserDamage: 9,
   missileDamage: 40,
   energyRegen: 18,
+  energyMax: 100,
+  energyCost: 5,
+  fireInterval: 0.095,
+  missileAmmo: 3,
+  missileMax: 4,
+  boltSpeed: 400,
+  boltLife: 1.7,
+  missileSpeed: 118,
+  missileTurn: 3.6,
+  missileLife: 6,
+  lockTime: 0.5,
+  lockCone: 25,
+  lockKeepCone: 30,
+  killScore: 100,
   startingCredits: 250,
   killReward: 150,
   assistReward: 50,
@@ -73,6 +87,7 @@ function loadConfig(overrides) {
   cfg.maxPlayers = envNumber('MAX_PLAYERS', cfg.maxPlayers);
   cfg.botFill = envNumber('BOT_FILL', cfg.botFill);
   cfg.freezeSeconds = envNumber('FREEZE_SECONDS', cfg.freezeSeconds);
+  cfg.roundOverSeconds = envNumber('ROUND_OVER_SECONDS', cfg.roundOverSeconds);
   cfg.arenaRadius = envNumber('ARENA_RADIUS', cfg.arenaRadius);
   cfg.spawnMinDistance = envNumber('SPAWN_MIN_DISTANCE', cfg.spawnMinDistance);
   cfg.tickRate = envNumber('TICK_RATE', cfg.tickRate);
@@ -95,6 +110,18 @@ function loadConfig(overrides) {
     yawRate: rules.yawRate || 1.55,
     pitchRate: rules.pitchRate || 1.2
   };
+
+  // Weapon/energy values come from the top-level rules block (game.json owns
+  // them for the offline game too), while damage/hull/regen come from the
+  // online block above.
+  cfg.energyMax = Number(rules.energyMax) || 100;
+  cfg.energyCost = Number(rules.energyCost) || 5;
+  cfg.fireInterval = Number(rules.fireInterval) || 0.095;
+  cfg.missileAmmo = Number(rules.missileAmmo) || 3;
+  cfg.missileMax = Number(rules.missileMax) || 4;
+  cfg.lockTime = Number(rules.lockTime) || 0.5;
+  cfg.lockCone = Number(rules.lockCone) || 25;
+  cfg.lockKeepCone = Number(rules.lockKeepCone) || 30;
 
   return cfg;
 }

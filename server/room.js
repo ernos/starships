@@ -33,6 +33,13 @@ class Room {
     this.timer = null;
     this.flightStats = Flight.makeStats(config.flight);
     this.sendDelayMs = config.netDelayMs || 0;
+    this.bolts = [];
+    this.missiles = [];
+    this.nextShotId = 1;
+    this.winnerId = null;
+    this.winnerName = '';
+    this.draw = false;
+    this.roundStartedWith = 0;
     this.onPlayerCount = this.options.onPlayerCount || null;
   }
 
@@ -95,7 +102,18 @@ class Room {
         }
         Flight.stepShip(player.state, player.input, dt, this.flightStats);
         this.keepInsideArena(player);
+
+        player.fireCd = Math.max(0, player.fireCd - dt);
+        player.missileCd = Math.max(0, player.missileCd - dt);
+        player.energy = Math.min(this.config.energyMax, player.energy + this.config.energyRegen * dt);
+        this.updateLock(player, dt);
+        if (player.input.fire) this.fireLaser(player);
+        if (player.input.missile) this.fireMissile(player);
       }
+      this.stepProjectiles(dt);
+      this.checkRoundEnd(now);
+    } else if (this.phase === 'round_over') {
+      if (now >= this.phaseEndsAt) this.startRound();
     }
 
     this.snapAccum += dt;
@@ -135,10 +153,25 @@ class Room {
         bank: 0
       },
       input: { thrust: 0, boost: false, pitch: 0, yaw: 0, roll: 0, fire: false, missile: false },
+      hull: 0,
+      maxHull: this.config.hull,
+      energy: this.config.energyMax,
+      missiles: this.config.missileAmmo,
+      fireCd: 0,
+      missileCd: 0,
+      muzzle: 0,
+      lockTargetId: null,
+      lockProgress: 0,
+      lockState: 'idle',
       kills: 0,
       assists: 0,
+      deaths: 0,
+      wins: 0,
       damage: 0,
       score: 0,
+      lastDamagerId: 0,
+      lastDamageAt: 0,
+      deathCause: '',
       wallet: 0,
       upgrades: { speed: 0, damage: 0, recharge: 0, missiles: 0, maxHealth: 0 }
     };
@@ -149,10 +182,15 @@ class Room {
       this.startRound();
     } else if (this.phase === 'freeze') {
       this.spawnPlayer(player);
+      this.roundStartedWith += 1;
       this.broadcastPhase();
     } else if (this.phase === 'live') {
-      // M1: late joiners spawn immediately. M3 will queue them for the next
-      // freeze instead; the client already knows how to spectate.
+      // M2: late joiners spawn immediately. A later milestone will queue them
+      // for the next freeze; until then the round can still end normally.
+      this.spawnPlayer(player);
+      this.roundStartedWith = Math.max(2, this.roundStartedWith + 1);
+    } else if (this.phase === 'round_over') {
+      // They will get a fresh spawn when the next freeze starts.
       this.spawnPlayer(player);
     }
 
@@ -173,23 +211,38 @@ class Room {
       this.snapAccum = 0;
       return;
     }
-    if (this.phase === 'live') {
-      // M2 will award the round; M1 just leaves the remaining ships flying.
-    }
+    if (this.phase === 'freeze') this.roundStartedWith = Math.max(0, this.roundStartedWith - 1);
+    if (this.phase === 'live') this.checkRoundEnd(this.now());
     this.broadcastPhase();
   }
 
   /* -------------------------------------------------------------- round flow */
 
   startRound() {
+    if (this.players.size === 0) {
+      this.phase = 'idle';
+      this.phaseEndsAt = 0;
+      this.round = 0;
+      return;
+    }
     this.round += 1;
     this.phase = 'freeze';
     this.phaseEndsAt = this.now() + Math.max(0, this.config.freezeSeconds) * 1000;
     this.snapAccum = 0;
+    this.bolts.length = 0;
+    this.missiles.length = 0;
+    this.winnerId = null;
+    this.winnerName = '';
+    this.draw = false;
+    this.roundStartedWith = this.players.size;
     for (const player of this.players.values()) {
       player.ready = false;
       player.spectator = false;
       player.alive = true;
+      player.kills = 0;
+      player.deaths = 0;
+      player.damage = 0;
+      player.score = 0;
       player.input = { thrust: 0, boost: false, pitch: 0, yaw: 0, roll: 0, fire: false, missile: false };
       player.inputQueue.length = 0;
       player.lastQueuedSeq = player.inputSeq;
@@ -208,8 +261,41 @@ class Room {
       player.input = { thrust: 0, boost: false, pitch: 0, yaw: 0, roll: 0, fire: false, missile: false };
       player.inputQueue.length = 0;
       player.lastQueuedSeq = player.inputSeq;
+      player.fireCd = 0;
+      player.missileCd = 0;
+      player.lockTargetId = null;
+      player.lockProgress = 0;
+      player.lockState = 'idle';
     }
     this.broadcastPhase(now);
+  }
+
+  startRoundOver(winner, now) {
+    if (this.phase === 'round_over' || this.phase === 'idle') return;
+    if (now === undefined) now = this.now();
+    this.phase = 'round_over';
+    this.phaseEndsAt = now + Math.max(0.1, this.config.roundOverSeconds) * 1000;
+    this.winnerId = winner ? winner.id : null;
+    this.winnerName = winner ? winner.name : '';
+    this.draw = !winner;
+    if (winner) winner.wins += 1;
+    this.bolts.length = 0;
+    this.missiles.length = 0;
+    for (const player of this.players.values()) {
+      player.input = { thrust: 0, boost: false, pitch: 0, yaw: 0, roll: 0, fire: false, missile: false };
+      player.inputQueue.length = 0;
+    }
+    console.log('[room] round_over round=' + this.round + ' winner=' + (winner ? winner.name : 'draw'));
+    this.broadcastPhase(now);
+  }
+
+  checkRoundEnd(now) {
+    if (this.phase !== 'live' || this.roundStartedWith < 2) return;
+    const alive = [];
+    for (const player of this.players.values()) {
+      if (player.alive && !player.spectator) alive.push(player);
+    }
+    if (alive.length <= 1) this.startRoundOver(alive[0] || null, now === undefined ? this.now() : now);
   }
 
   allHumansReady() {
@@ -258,6 +344,19 @@ class Room {
     player.alive = true;
     player.spectator = false;
     player.ready = false;
+    player.hull = this.config.hull;
+    player.maxHull = this.config.hull;
+    player.energy = this.config.energyMax;
+    player.missiles = this.config.missileAmmo;
+    player.fireCd = 0;
+    player.missileCd = 0;
+    player.muzzle = 0;
+    player.lockTargetId = null;
+    player.lockProgress = 0;
+    player.lockState = 'idle';
+    player.lastDamagerId = 0;
+    player.lastDamageAt = 0;
+    player.deathCause = '';
   }
 
   randomSpawnPoint() {
@@ -296,6 +395,298 @@ class Room {
     }
     player.state.speed *= 0.45;
     player.state.throttle = Math.min(player.state.throttle, 0.5);
+  }
+
+  /* --------------------------------------------------------------- combat */
+
+  forwardOf(player, out) {
+    Flight.rotateVector(out, 0, 0, -1, player.state.quat);
+    return out;
+  }
+
+  rightOf(player, out) {
+    Flight.rotateVector(out, 1, 0, 0, player.state.quat);
+    return out;
+  }
+
+  aimDot(player, target) {
+    const fwd = this.forwardOf(player, { x: 0, y: 0, z: 0 });
+    const dx = target.state.pos.x - player.state.pos.x;
+    const dy = target.state.pos.y - player.state.pos.y;
+    const dz = target.state.pos.z - player.state.pos.z;
+    const d = Math.hypot(dx, dy, dz);
+    if (d < 1e-6) return 1;
+    return (dx * fwd.x + dy * fwd.y + dz * fwd.z) / d;
+  }
+
+  updateLock(player, dt) {
+    const acq = Math.cos(this.config.lockCone * Math.PI / 180);
+    const keep = Math.cos(this.config.lockKeepCone * Math.PI / 180);
+    let target = player.lockTargetId ? this.players.get(player.lockTargetId) : null;
+    let dot = -1;
+
+    if (target) {
+      if (!target.alive || target.spectator || target === player) {
+        target = null;
+      } else {
+        const dx = target.state.pos.x - player.state.pos.x;
+        const dy = target.state.pos.y - player.state.pos.y;
+        const dz = target.state.pos.z - player.state.pos.z;
+        const dist = Math.hypot(dx, dy, dz);
+        dot = this.aimDot(player, target);
+        if (dist > 480 || dot < keep) target = null;
+      }
+    }
+
+    if (!target) {
+      player.lockTargetId = null;
+      player.lockProgress = 0;
+      player.lockState = 'idle';
+      // Acquire a fresh target close to the nose.
+      let best = null;
+      let bestScore = Infinity;
+      for (const other of this.players.values()) {
+        if (other === player || !other.alive || other.spectator) continue;
+        const dx = other.state.pos.x - player.state.pos.x;
+        const dy = other.state.pos.y - player.state.pos.y;
+        const dz = other.state.pos.z - player.state.pos.z;
+        const dist = Math.hypot(dx, dy, dz);
+        if (dist > 480) continue;
+        const d = this.aimDot(player, other);
+        if (d < acq) continue;
+        const score = (1 - d) * 120 + dist * 0.02;
+        if (score < bestScore) { bestScore = score; best = other; }
+      }
+      if (best) {
+        target = best;
+        dot = this.aimDot(player, best);
+        player.lockTargetId = best.id;
+        player.lockProgress = 0;
+        player.lockState = 'tracking';
+      }
+    }
+
+    if (!target) return;
+    if (dot > acq) {
+      if (player.lockState !== 'locked') {
+        player.lockProgress = Math.min(1, player.lockProgress + dt / Math.max(0.3, this.config.lockTime));
+        player.lockState = player.lockProgress >= 1 ? 'locked' : 'tracking';
+      }
+    } else if (dot > keep) {
+      player.lockProgress = Math.max(0, player.lockProgress - dt * (player.lockState === 'locked' ? 0.45 : 0.7));
+      if (player.lockProgress <= 0) {
+        player.lockTargetId = null;
+        player.lockState = 'idle';
+      }
+    } else {
+      player.lockProgress -= dt * 1.6;
+      if (player.lockProgress <= 0) {
+        player.lockProgress = 0;
+        player.lockTargetId = null;
+        player.lockState = 'idle';
+      }
+    }
+  }
+
+  fireLaser(player) {
+    if (player.fireCd > 0 || player.energy < this.config.energyCost) return;
+    player.energy -= this.config.energyCost;
+    player.fireCd = this.config.fireInterval;
+    player.muzzle = (player.muzzle + 1) % 2;
+
+    const fwd = this.forwardOf(player, { x: 0, y: 0, z: 0 });
+    const right = this.rightOf(player, { x: 0, y: 0, z: 0 });
+    const side = player.muzzle === 0 ? -1 : 1;
+    const origin = {
+      x: player.state.pos.x + fwd.x * 2.4 + right.x * side * 1.0,
+      y: player.state.pos.y + fwd.y * 2.4 + right.y * side * 1.0,
+      z: player.state.pos.z + fwd.z * 2.4 + right.z * side * 1.0
+    };
+    let dir = { x: fwd.x, y: fwd.y, z: fwd.z };
+
+    // Gentle convergence toward the locked target, matching the offline gun.
+    const lock = player.lockTargetId ? this.players.get(player.lockTargetId) : null;
+    if (lock && lock.alive) {
+      const tx = lock.state.pos.x - origin.x;
+      const ty = lock.state.pos.y - origin.y;
+      const tz = lock.state.pos.z - origin.z;
+      const len = Math.hypot(tx, ty, tz) || 1;
+      const nx = tx / len, ny = ty / len, nz = tz / len;
+      if (nx * fwd.x + ny * fwd.y + nz * fwd.z > 0.9) {
+        dir = { x: fwd.x * 0.5 + nx * 0.5, y: fwd.y * 0.5 + ny * 0.5, z: fwd.z * 0.5 + nz * 0.5 };
+        const dl = Math.hypot(dir.x, dir.y, dir.z) || 1;
+        dir.x /= dl; dir.y /= dl; dir.z /= dl;
+      }
+    }
+
+    const id = this.nextShotId++;
+    this.bolts.push({
+      id: id,
+      ownerId: player.id,
+      pos: origin,
+      vel: { x: dir.x * this.config.boltSpeed, y: dir.y * this.config.boltSpeed, z: dir.z * this.config.boltSpeed },
+      life: this.config.boltLife,
+      dmg: this.config.laserDamage
+    });
+    this.broadcastEvent({
+      kind: 'shot', weapon: 'laser', id: id, ownerId: player.id,
+      pos: [origin.x, origin.y, origin.z], dir: [dir.x, dir.y, dir.z],
+      speed: this.config.boltSpeed
+    });
+  }
+
+  fireMissile(player) {
+    // Missile is an edge-triggered action: consume the intent even when the
+    // shot is rejected, otherwise the last input would repeat every tick.
+    if (player.input.missile) player.input.missile = false;
+    if (player.missileCd > 0 || player.missiles <= 0 || player.lockState !== 'locked') return;
+    const target = player.lockTargetId ? this.players.get(player.lockTargetId) : null;
+    if (!target || !target.alive) return;
+    player.missiles -= 1;
+    player.missileCd = 0.28;
+
+    const fwd = this.forwardOf(player, { x: 0, y: 0, z: 0 });
+    const origin = {
+      x: player.state.pos.x - fwd.x * 1.2,
+      y: player.state.pos.y - fwd.y * 1.2,
+      z: player.state.pos.z - fwd.z * 1.2
+    };
+    const id = this.nextShotId++;
+    this.missiles.push({
+      id: id,
+      ownerId: player.id,
+      targetId: target.id,
+      pos: origin,
+      vel: { x: fwd.x * this.config.missileSpeed, y: fwd.y * this.config.missileSpeed, z: fwd.z * this.config.missileSpeed },
+      speed: this.config.missileSpeed,
+      turn: this.config.missileTurn,
+      life: this.config.missileLife,
+      dmg: this.config.missileDamage
+    });
+    this.broadcastEvent({
+      kind: 'shot', weapon: 'missile', id: id, ownerId: player.id,
+      targetId: target.id, pos: [origin.x, origin.y, origin.z],
+      dir: [fwd.x, fwd.y, fwd.z], speed: this.config.missileSpeed
+    });
+  }
+
+  stepProjectiles(dt) {
+    for (let i = this.bolts.length - 1; i >= 0; i--) {
+      const b = this.bolts[i];
+      const px = b.pos.x, py = b.pos.y, pz = b.pos.z;
+      b.pos.x += b.vel.x * dt;
+      b.pos.y += b.vel.y * dt;
+      b.pos.z += b.vel.z * dt;
+      b.life -= dt;
+      if (b.life <= 0) { this.bolts.splice(i, 1); continue; }
+
+      let hit = null;
+      for (const target of this.players.values()) {
+        if (!target.alive || target.spectator || target.id === b.ownerId) continue;
+        if (segmentSphere(px, py, pz, b.pos.x, b.pos.y, b.pos.z,
+          target.state.pos.x, target.state.pos.y, target.state.pos.z, 2.6)) {
+          hit = target;
+          break;
+        }
+      }
+      if (hit) {
+        this.bolts.splice(i, 1);
+        this.damagePlayer(hit, b.dmg, b.ownerId, b.pos, 'laser', b.id);
+      }
+    }
+
+    for (let i = this.missiles.length - 1; i >= 0; i--) {
+      const m = this.missiles[i];
+      const target = this.players.get(m.targetId);
+      if (target && target.alive) {
+        const dx = target.state.pos.x - m.pos.x;
+        const dy = target.state.pos.y - m.pos.y;
+        const dz = target.state.pos.z - m.pos.z;
+        const dist = Math.hypot(dx, dy, dz);
+        if (dist > 1e-4) {
+          const speed = Math.hypot(m.vel.x, m.vel.y, m.vel.z) || m.speed;
+          let vx = m.vel.x / speed, vy = m.vel.y / speed, vz = m.vel.z / speed;
+          const desiredX = dx / dist, desiredY = dy / dist, desiredZ = dz / dist;
+          const dot = clamp(vx * desiredX + vy * desiredY + vz * desiredZ, -1, 1);
+          const angle = Math.acos(dot);
+          const maxTurn = m.turn * dt;
+          if (angle > 1e-4) {
+            const t = Math.min(1, maxTurn / angle);
+            vx += (desiredX - vx) * t;
+            vy += (desiredY - vy) * t;
+            vz += (desiredZ - vz) * t;
+            const vl = Math.hypot(vx, vy, vz) || 1;
+            vx /= vl; vy /= vl; vz /= vl;
+          }
+          m.vel.x = vx * speed;
+          m.vel.y = vy * speed;
+          m.vel.z = vz * speed;
+        }
+      }
+
+      m.pos.x += m.vel.x * dt;
+      m.pos.y += m.vel.y * dt;
+      m.pos.z += m.vel.z * dt;
+      m.life -= dt;
+
+      let hit = null;
+      if (target && target.alive) {
+        const dx = target.state.pos.x - m.pos.x;
+        const dy = target.state.pos.y - m.pos.y;
+        const dz = target.state.pos.z - m.pos.z;
+        if (dx * dx + dy * dy + dz * dz < 4.2 * 4.2) hit = target;
+      }
+      if (hit) {
+        this.missiles.splice(i, 1);
+        this.damagePlayer(hit, m.dmg, m.ownerId, m.pos, 'missile', m.id);
+      } else if (m.life <= 0) {
+        this.missiles.splice(i, 1);
+      }
+    }
+  }
+
+  damagePlayer(target, dmg, byId, at, weapon, shotId) {
+    if (!target.alive) return;
+    target.hull = Math.max(0, target.hull - dmg);
+    target.lastDamagerId = byId;
+    target.lastDamageAt = this.now();
+    const killer = this.players.get(byId);
+    if (killer && killer !== target) killer.damage += dmg;
+    this.broadcastEvent({
+      kind: 'hit', targetId: target.id, byId: byId, dmg: dmg,
+      hull: target.hull, at: [at.x, at.y, at.z], weapon: weapon, shotId: shotId
+    });
+    if (target.hull <= 0) this.killPlayer(target, byId, at);
+  }
+
+  killPlayer(victim, killerId, at) {
+    if (!victim.alive) return;
+    victim.alive = false;
+    victim.hull = 0;
+    victim.deaths += 1;
+    victim.lockTargetId = null;
+    victim.lockProgress = 0;
+    victim.lockState = 'idle';
+    const killer = this.players.get(killerId);
+    victim.deathCause = killer && killer !== victim ? killer.name : 'THE VOID';
+    if (killer && killer !== victim) {
+      killer.kills += 1;
+      killer.score += this.config.killScore;
+    }
+    this.broadcastEvent({
+      kind: 'kill',
+      killerId: killer ? killer.id : null,
+      victimId: victim.id,
+      killerName: killer ? killer.name : '',
+      victimName: victim.name,
+      at: [victim.state.pos.x, victim.state.pos.y, victim.state.pos.z],
+      score: killer ? killer.score : 0
+    });
+  }
+
+  broadcastEvent(msg) {
+    msg.t = 'event';
+    for (const player of this.players.values()) this.send(player, msg);
   }
 
   /* ----------------------------------------------------------------- messages */
@@ -342,6 +733,9 @@ class Room {
       phase: this.phase,
       round: this.round,
       endsAt: this.phaseEndsAt,
+      winnerId: this.winnerId,
+      winnerName: this.winnerName,
+      draw: this.draw,
       serverTime: this.now(),
       arena: { radius: this.config.arenaRadius, flatten: this.config.arenaFlatten },
       config: {
@@ -352,7 +746,8 @@ class Room {
         readySkip: this.config.readySkip,
         radarRange: this.config.radarRange,
         maxPlayers: this.config.maxPlayers,
-        botFill: this.config.botFill
+        botFill: this.config.botFill,
+        roundOverSeconds: this.config.roundOverSeconds
       },
       you: this.playerWire(player),
       ships: this.otherShipsWire(player),
@@ -368,22 +763,37 @@ class Room {
       quat: [round4(player.state.quat.x), round4(player.state.quat.y), round4(player.state.quat.z), round4(player.state.quat.w)],
       speed: round2(player.state.speed),
       throttle: round3(player.state.throttle),
+      hull: round2(player.hull),
+      maxHull: round2(player.maxHull),
+      energy: round2(player.energy),
+      missiles: player.missiles,
+      score: player.score,
+      kills: player.kills,
+      deaths: player.deaths,
       alive: player.alive,
       ack: player.inputSeq,
-      ready: player.ready
+      ready: player.ready,
+      lock: {
+        targetId: player.lockTargetId,
+        progress: round2(player.lockProgress),
+        state: player.lockState
+      }
     };
   }
 
   otherShipsWire(self) {
     const out = [];
     for (const player of this.players.values()) {
-      if (player === self) continue;
+      if (player === self || !player.alive || player.spectator) continue;
       out.push({
         id: player.id,
         name: player.name,
         pos: [round2(player.state.pos.x), round2(player.state.pos.y), round2(player.state.pos.z)],
         quat: [round4(player.state.quat.x), round4(player.state.quat.y), round4(player.state.quat.z), round4(player.state.quat.w)],
         speed: round2(player.state.speed),
+        hull: round2(player.hull),
+        maxHull: round2(player.maxHull),
+        kills: player.kills,
         alive: player.alive,
         isBot: player.isBot,
         ready: player.ready
@@ -409,6 +819,9 @@ class Room {
         phase: this.phase,
         round: this.round,
         endsAt: this.phaseEndsAt,
+        winnerId: this.winnerId,
+        winnerName: this.winnerName,
+        draw: this.draw,
         alive: alive,
         ready: this.readyIds(),
         you: this.playerWire(player),
@@ -424,6 +837,9 @@ class Room {
       phase: this.phase,
       round: this.round,
       endsAt: this.phaseEndsAt,
+      winnerId: this.winnerId,
+      winnerName: this.winnerName,
+      draw: this.draw,
       serverTime: time,
       ready: this.readyIds()
     };
@@ -461,9 +877,21 @@ class Room {
       alive: this.aliveCount(),
       tick: this.tickCount,
       tickRate: this.config.tickRate,
+      winnerId: this.winnerId,
       uptime: process.uptime()
     };
   }
+}
+
+function segmentSphere(px, py, pz, x, y, z, cx, cy, cz, radius) {
+  const dx = x - px, dy = y - py, dz = z - pz;
+  const len2 = dx * dx + dy * dy + dz * dz;
+  let t = 0;
+  if (len2 > 0) t = ((cx - px) * dx + (cy - py) * dy + (cz - pz) * dz) / len2;
+  t = Math.max(0, Math.min(1, t));
+  const qx = px + dx * t, qy = py + dy * t, qz = pz + dz * t;
+  const ex = cx - qx, ey = cy - qy, ez = cz - qz;
+  return ex * ex + ey * ey + ez * ez <= radius * radius;
 }
 
 function round2(n) { return Math.round(n * 100) / 100; }

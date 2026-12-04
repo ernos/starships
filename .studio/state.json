@@ -5,10 +5,10 @@
   "orientation": "landscape",
   "build": {
     "artifact": "/home/ubuntu/void-lance/dist/index.html",
-    "buildId": "f6445475cb47",
-    "bytes": 929308,
+    "buildId": "182703ff79ff",
+    "bytes": 940573,
     "title": "Void Lance",
-    "builtAt": "2026-12-04T22:02:32.430Z"
+    "builtAt": "2026-12-04T22:17:10.459Z"
   },
   "slots": {
     "background": {
@@ -35,6 +35,18 @@
   },
   "jobs": [],
   "versions": [
+    {
+      "number": 28,
+      "note": "Show the reticle hit marker for confirmed online hits",
+      "createdAt": "2026-12-04T22:17:10.477Z",
+      "buildId": "182703ff79ff"
+    },
+    {
+      "number": 27,
+      "note": "M2 combat: authoritative lasers/missiles, hull damage, kills, spectating, last-alive winner and round restart",
+      "createdAt": "2026-12-04T22:16:22.612Z",
+      "buildId": "daea7bf2406a"
+    },
     {
       "number": 26,
       "note": "Dispose remote nameplate textures on leave/reconnect",
@@ -112,20 +124,8 @@
       "note": "Report the dock as playing for host playtests; expose atDock instead",
       "createdAt": "2026-12-04T20:01:49.292Z",
       "buildId": "247c897bcbfb"
-    },
-    {
-      "number": 13,
-      "note": "Exported",
-      "createdAt": "2026-12-04T19:58:14.467Z",
-      "buildId": "9a372b67c315"
-    },
-    {
-      "number": 12,
-      "note": "Enemy difficulty curve: softer opening sectors, stats/aim ramp per sector",
-      "createdAt": "2026-12-04T19:34:36.759Z",
-      "buildId": "c55b980b4ac2"
     }
   ],
   "share": null,
-  "updatedAt": "2026-12-04T22:02:32.475Z"
+  "updatedAt": "2026-12-04T22:17:10.494Z"
 }

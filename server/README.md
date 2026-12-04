@@ -44,7 +44,8 @@ stay 0 in production.
 | `ARENA_RADIUS` | override the 900-unit arena |
 | `SPAWN_MIN_DISTANCE` | override spawn separation |
 | `NET_DELAY_MS` | test-only one-way delay |
-| `DEBUG_STATE` | `1` enables the `/state` diagnostics endpoint (off by default) |
+| `DEBUG_STATE` | `1` enables `/state`, `/debug/damage` and `/debug/kill` (off by default) |
+| `ROUND_OVER_SECONDS` | override the 10s round-over pause |
 | `MAX_PLAYERS` / `BOT_FILL` | lobby size and bot fill target |
 
 Gameplay values live in `../game.json` under `rules.online`; the client and the
@@ -60,17 +61,21 @@ single-player artifact.
 
 ## Current milestone status
 
-Implemented (M0/M1):
+Implemented (M0/M1/M2):
 
 - WebSocket join, reconnect/backoff, `welcome` + snapshots
 - server-authoritative arena spawns, 15s freeze with all-ready skip, LIVE phase
 - shared flight model used by both sides
 - client prediction, input acknowledgement/replay, remote interpolation
-- nameplates, radar/chevron contacts, online status overlay
-- optional simulated latency
+- authoritative lasers and homing missiles, energy/fire cadence, lock-on
+- hull damage, kill credit, hit/kill events, explosions
+- death -> spectator camera following the killer, alive count and winner banner
+- last-ship-alive round result, ROUND_OVER countdown, automatic respawn/restart
+- nameplates, radar/chevron contacts, online status/vitals overlay
+- optional simulated latency and debug-only `/state`, `/debug/damage`,
+  `/debug/kill` routes (`DEBUG_STATE=1`)
 
-Not yet implemented (M2+): lasers, damage, kills, spectator mode, round winner,
-freeze shop/economy, bots, TAB leaderboard.
+Not yet implemented (M3+): freeze shop/economy, bots, TAB leaderboard.
 
 ## Deploy notes
 

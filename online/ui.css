@@ -37,6 +37,12 @@
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
+#vl-online #vl-online-vitals {
+  color: #9fc4dc;
+  font-size: 0.84em;
+  letter-spacing: 0.08em;
+  opacity: 0.95;
+}
 #vl-online.waiting .vl-online-status {
   border-color: rgba(120, 180, 230, 0.22);
 }

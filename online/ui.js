@@ -10,7 +10,7 @@
   root.id = 'vl-online';
   root.innerHTML =
     '<div class="vl-online-status"><span id="vl-online-phase">CONNECTING</span>' +
-    '<span id="vl-online-timer"></span></div>' +
+    '<span id="vl-online-timer"></span><span id="vl-online-vitals"></span></div>' +
     '<div class="vl-online-center" id="vl-online-center">CONNECTING TO THE SECTOR…</div>' +
     '<div class="vl-online-ready" id="vl-online-ready">' +
     '<button type="button" id="vl-online-ready-btn">READY</button>' +
@@ -19,6 +19,7 @@
 
   var phaseEl = document.getElementById('vl-online-phase');
   var timerEl = document.getElementById('vl-online-timer');
+  var vitalsEl = document.getElementById('vl-online-vitals');
   var centerEl = document.getElementById('vl-online-center');
   var readyWrap = document.getElementById('vl-online-ready');
   var readyBtn = document.getElementById('vl-online-ready-btn');
@@ -26,6 +27,7 @@
 
   var lastPhase = '';
   var lastTimer = '';
+  var lastVitals = '';
   var lastCenter = '';
   var lastReady = '';
   var lastReadyLabel = '';
@@ -60,6 +62,7 @@
 
     var phaseText = '';
     var timerText = '';
+    var vitalsText = '';
     var centerText = '';
     var showReady = false;
 
@@ -80,14 +83,33 @@
     } else if (phase === 'live') {
       phaseText = 'ROUND ' + NET.round + ' · LIVE';
       timerText = NET.alive ? NET.alive + ' SHIP' + (NET.alive === 1 ? '' : 'S') : '';
-      centerText = '';
+      if (NET.you && NET.you.alive === false) {
+        centerText = 'SPECTATING ' + (NET.spectateName || 'THE SURVIVORS');
+      } else {
+        centerText = '';
+      }
+    } else if (phase === 'round_over') {
+      phaseText = 'ROUND ' + NET.round + ' · OVER';
+      timerText = 'NEXT ' + fmtTime(left);
+      if (NET.draw) centerText = 'DRAW — NO SURVIVOR';
+      else centerText = 'WINNER: ' + (NET.winnerName || 'UNKNOWN');
     } else {
       phaseText = 'ONLINE';
       centerText = 'WAITING FOR THE NEXT ROUND…';
     }
 
+    if (connected) {
+      var you = NET.you;
+      if (you) {
+        var hull = Math.max(0, Math.round(typeof you.hull === 'number' ? you.hull : 0));
+        var en = Math.max(0, Math.round(typeof you.energy === 'number' ? you.energy : 0));
+        vitalsText = 'HULL ' + hull + ' · EN ' + en + ' · MSL ' + (you.missiles || 0);
+      }
+    }
+
     if (phaseText !== lastPhase) { lastPhase = phaseText; setText(phaseEl, phaseText); }
     if (timerText !== lastTimer) { lastTimer = timerText; setText(timerEl, timerText); }
+    if (vitalsText !== lastVitals) { lastVitals = vitalsText; setText(vitalsEl, vitalsText); }
     if (centerText !== lastCenter) {
       lastCenter = centerText;
       centerEl.textContent = centerText;

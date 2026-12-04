@@ -1,0 +1,14 @@
+{
+  "number": 28,
+  "buildId": "182703ff79ff",
+  "createdAt": "2026-12-04T22:17:10.477Z",
+  "note": "Show the reticle hit marker for confirmed online hits",
+  "title": "Void Lance",
+  "bytes": 940573,
+  "files": {
+    "game.js": "6a8574d4b64e56d01e84b5809c08746261451c7f363f6d1ef5a524387b370270",
+    "game.json": "f07de518a2d03b6247b64ce0d554380a41caed75f5536e6c91d63913d04a4da8",
+    "assets/ASSETS.json": "c1adf57d033a9803e86f7298d489e18c1994648e7346c01da72213ba1e0ff30a",
+    "assets/background.svg": "586ab4092c842d4136ef858abdb0cee03198b65df656d75412537f517d65247f"
+  }
+}

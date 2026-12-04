@@ -5594,7 +5594,11 @@ void main() {
    * last input sequence and the unacknowledged tail is replayed. */
   var netStarted = false, netSeenVersion = 0, netSeq = 0, netLastAck = -1;
   var netAccum = 0, netPending = [], netRemote = Object.create(null), netPlayerId = 0;
-  var netLastPhase = '';
+  var netLastPhase = '', netRoundSeen = 0;
+  var netDead = false, netSpectateId = 0, netSpectateName = '';
+  var netHull = 0, netMaxHull = 100;
+  var netLockTargetId = null, netFireFxCd = 0, netMissileRequest = false;
+  var netMissiles = [];
 
   /* --------------------------------------------------------- 10b. PICKUPS */
   var pickups = [];
@@ -6112,6 +6116,7 @@ void main() {
   function startOnline() {
     netStarted = true;
     netPlayerId = NET.id;
+    netRoundSeen = NET.round;
     phase = 'playing';
     paused = false;
     level = 1;
@@ -6122,6 +6127,9 @@ void main() {
     lockTarget = null; lockProgress = 0; lockState = 'idle'; aimTarget = null; noLockFlash = 0;
     netPending.length = 0; netLastAck = -1; netAccum = 0; netSeenVersion = 0; netSeq = 0;
     netLastPhase = '';
+    netDead = false; netSpectateId = 0; netSpectateName = '';
+    netLockTargetId = null; netFireFxCd = 0; netMissileRequest = false;
+    clearNetProjectiles();
     clearRemoteShips();
     for (var i = 0; i < enemies.length; i++) {
       scene.remove(enemies[i].node);
@@ -6139,12 +6147,48 @@ void main() {
     throttle = 0;
     R.radarRange = (R.online && R.online.radarRange) || 900;
     applyNetState(NET.you, true);
+    applyNetVitals(NET.you);
     snapCameraToPlayer();
     rebuildHullPips();
     rebuildMissilePips();
     renderDock();
     updateCard();
-    post({ type: 'state', phase: 'playing', score: 0, hearts: hearts, dollars: 0 });
+    post({ type: 'state', phase: 'playing', score: score, hearts: hearts, dollars: 0 });
+  }
+
+  function applyNetVitals(you) {
+    if (!you) return;
+    if (typeof you.hull === 'number') {
+      netHull = you.hull;
+      netMaxHull = you.maxHull || netMaxHull || 100;
+      hearts = clamp(Math.ceil((netHull / Math.max(1, netMaxHull)) * maxHearts()), 0, maxHearts());
+    }
+    if (typeof you.energy === 'number') energy = you.energy;
+    if (typeof you.missiles === 'number') missiles = you.missiles;
+    if (typeof you.score === 'number') score = you.score;
+    if (you.lock && typeof you.lock === 'object') {
+      var prevLock = lockState;
+      netLockTargetId = you.lock.targetId || null;
+      lockProgress = you.lock.progress || 0;
+      lockState = you.lock.state || 'idle';
+      if (lockState === 'locked' && prevLock !== 'locked') sfxLocked();
+      else if (prevLock === 'locked' && lockState !== 'locked') sfxLockLost();
+    } else {
+      netLockTargetId = null;
+      lockProgress = 0;
+      lockState = 'idle';
+    }
+    if (you.alive === false) {
+      hearts = 0;
+      netLockTargetId = null;
+      lockProgress = 0;
+      lockState = 'idle';
+    }
+  }
+
+  function resolveNetLock() {
+    lockTarget = netLockTargetId ? netRemote[netLockTargetId] : null;
+    if (lockTarget && !lockTarget.node.visible) lockTarget = null;
   }
 
   function readOnlineInput() {
@@ -6152,6 +6196,8 @@ void main() {
     var pitch = clamp(((keys.down ? 1 : 0) - (keys.up ? 1 : 0)) - joyVec.y, -1, 1);
     var yaw = clamp(((keys.left ? 1 : 0) - (keys.right ? 1 : 0)) - joyVec.x, -1, 1);
     var roll = clamp((keys.rollLeft ? 1 : 0) - (keys.rollRight ? 1 : 0), -1, 1);
+    var missile = netMissileRequest;
+    netMissileRequest = false;
     return {
       thrust: clamp(thrust, -1, 1),
       boost: !!keys.boost,
@@ -6159,7 +6205,7 @@ void main() {
       yaw: yaw,
       roll: roll,
       fire: !!(keys.fire || fireHeld),
-      missile: false
+      missile: missile
     };
   }
 
@@ -6176,7 +6222,29 @@ void main() {
       VLFlight.stepShip(player, netPending[i].input, 1 / 60, onlineStats());
     }
     throttle = player.throttle;
+    applyNetVitals(you);
     if (Math.hypot(player.pos.x - ox, player.pos.y - oy, player.pos.z - oz) > 45) snapCameraToPlayer();
+  }
+
+  function resetOnlineRound() {
+    netDead = false;
+    netSpectateId = 0;
+    netSpectateName = '';
+    netLastAck = -1;
+    netSeenVersion = 0;
+    netPending.length = 0;
+    netAccum = 0;
+    netLastPhase = '';
+    netLockTargetId = null;
+    lockState = 'idle';
+    lockProgress = 0;
+    player.node.visible = true;
+    player.vel.set(0, 0, 0);
+    player.bank = 0;
+    clearNetProjectiles();
+    applyNetState(NET.you, true);
+    applyNetVitals(NET.you);
+    snapCameraToPlayer();
   }
 
   function updateOnline(dt, now) {
@@ -6186,53 +6254,278 @@ void main() {
       return;
     }
     if (NET.status !== 'ready') return;
+
     if (NET.id && NET.id !== netPlayerId) {
       // Reconnected as a fresh server-side player. The new ship has its own
       // input sequence, so reset reconciliation instead of waiting for an ack
       // that will never catch up to the old session.
       netPlayerId = NET.id;
-      netLastAck = -1;
-      netSeenVersion = 0;
-      netPending.length = 0;
-      netSeq = 0;
-      netAccum = 0;
-      applyNetState(NET.you, true);
-      snapCameraToPlayer();
+      netRoundSeen = NET.round;
+      resetOnlineRound();
+    }
+    if (NET.round !== netRoundSeen) {
+      netRoundSeen = NET.round;
+      resetOnlineRound();
     }
     if (NET.youVersion !== netSeenVersion) reconcileOnline();
 
+    var events = NET.drainEvents();
+    for (var ei = 0; ei < events.length; ei++) handleNetEvent(events[ei]);
+    if (NET.phase === 'live' && NET.you && NET.you.alive === false && !netDead) onLocalDeath(null);
+
+    netFireFxCd = Math.max(0, netFireFxCd - dt);
+    noLockFlash = Math.max(0, noLockFlash - dt);
+
     if (NET.phase === 'freeze') {
-      // The refit window: the server has spawned the ships but nothing moves
-      // until LIVE. Position and orientation stay server-owned.
       netAccum = 0;
       player.speed = 0;
       player.throttle = 0;
       throttle = 0;
       player.bank = VLFlight.damp(player.bank, 0, 2, dt);
     } else if (NET.phase === 'live') {
-      netAccum = Math.min(netAccum + dt, 0.2);
-      var fixed = 1 / 60;
-      var guard = 0;
-      while (netAccum >= fixed && guard < 12) {
-        var input = readOnlineInput();
-        netSeq += 1;
-        netPending.push({ seq: netSeq, input: input });
-        VLFlight.stepShip(player, input, fixed, onlineStats());
-        throttle = player.throttle;
-        NET.sendInput(netSeq, input);
-        netAccum -= fixed;
-        guard += 1;
+      if (netDead) {
+        netAccum = 0;
+      } else {
+        netAccum = Math.min(netAccum + dt, 0.2);
+        var fixed = 1 / 60;
+        var guard = 0;
+        while (netAccum >= fixed && guard < 12) {
+          var input = readOnlineInput();
+          netSeq += 1;
+          netPending.push({ seq: netSeq, input: input });
+          if (input.missile) {
+            if (lockState === 'locked') sfxMissile();
+            else { sfxNoLock(); noLockFlash = 0.7; }
+          }
+          VLFlight.stepShip(player, input, fixed, onlineStats());
+          throttle = player.throttle;
+          if (input.fire && netFireFxCd <= 0 && energy >= R.energyCost) {
+            netFireFxCd = R.fireInterval;
+            energy = Math.max(0, energy - R.energyCost);
+            sfxLaser();
+            var mf = tmpA.copy(FORWARD).applyQuaternion(player.quat);
+            spawnParticle(player.pos.x + mf.x * 2.4, player.pos.y + mf.y * 2.4, player.pos.z + mf.z * 2.4,
+              mf.x * 12, mf.y * 12, mf.z * 12, 0.12, 0.7, C.ice, 4);
+          }
+          NET.sendInput(netSeq, input);
+          netAccum -= fixed;
+          guard += 1;
+        }
+        elapsed += dt;
+        if (netPending.length > 600) netPending.splice(0, netPending.length - 600);
       }
+    } else if (NET.phase === 'round_over') {
+      netAccum = 0;
       elapsed += dt;
-      if (netPending.length > 600) netPending.splice(0, netPending.length - 600);
     }
+
+    updateNetBolts(dt);
+    updateNetMissiles(dt);
+    updateRemoteShips();
+    if (netDead) updateSpectate(dt);
+    resolveNetLock();
 
     if (NET.phase !== netLastPhase) {
       netLastPhase = NET.phase;
-      if (NET.phase === 'live') showBanner('FIGHT', 'ROUND ' + NET.round);
-      else if (NET.phase === 'freeze') showBanner('ROUND ' + NET.round, 'FREEZE');
+      if (NET.phase === 'live') {
+        if (netDead) showBanner('SPECTATING', netSpectateName || 'THE SURVIVORS');
+        else showBanner('FIGHT', 'ROUND ' + NET.round);
+      } else if (NET.phase === 'freeze') {
+        showBanner('ROUND ' + NET.round, 'FREEZE');
+      } else if (NET.phase === 'round_over') {
+        if (NET.winnerId === NET.id) showBanner('VICTORY', 'ROUND ' + NET.round);
+        else if (NET.draw) showBanner('ROUND OVER', 'DRAW');
+        else showBanner('ROUND OVER', (NET.winnerName || 'WINNER') + ' WINS');
+      }
     }
-    updateRemoteShips();
+  }
+
+  function updateSpectate(dt) {
+    if (!netDead) return;
+    var target = netRemote[netSpectateId];
+    if (!target || !target.node.visible) {
+      target = null;
+      for (var id in netRemote) {
+        if (netRemote[id].node.visible) {
+          target = netRemote[id];
+          netSpectateId = Number(id);
+          break;
+        }
+      }
+    }
+    if (!target) return;
+    player.pos.copy(target.pos);
+    player.quat.copy(target.quat);
+    player.speed = target.speed || 0;
+    player.throttle = 0;
+    throttle = 0;
+    player.bank = 0;
+    netSpectateName = target.name || 'PILOT';
+    NET.spectateName = netSpectateName;
+  }
+
+  function onLocalDeath(ev) {
+    if (netDead) return;
+    netDead = true;
+    netSpectateId = ev && ev.killerId ? ev.killerId : 0;
+    netSpectateName = ev && ev.killerName ? ev.killerName : '';
+    NET.spectateName = netSpectateName;
+    netHull = 0;
+    hearts = 0;
+    player.node.visible = false;
+    player.vel.set(0, 0, 0);
+    lockState = 'idle';
+    lockTarget = null;
+    damageTimer = 0.5;
+    shake = Math.max(shake, 1.1);
+    var at = ev && ev.at ? new THREE.Vector3(ev.at[0], ev.at[1], ev.at[2]) : player.pos.clone();
+    explode(at, C.cyan, 12);
+    sfxBoom(12);
+    showBanner('SHIP DOWN', ev && ev.killerName ? 'BY ' + ev.killerName : 'THE VOID');
+  }
+
+  function handleNetEvent(ev) {
+    if (!ev || !ev.kind) return;
+    if (ev.kind === 'shot') {
+      if (ev.weapon === 'missile') {
+        spawnNetMissile(ev);
+      } else {
+        var pos = new THREE.Vector3(ev.pos[0], ev.pos[1], ev.pos[2]);
+        var dir = new THREE.Vector3(ev.dir[0], ev.dir[1], ev.dir[2]);
+        if (dir.lengthSq() < 1e-6) dir.set(0, 0, -1);
+        dir.normalize();
+        var speed = ev.speed || 400;
+        bolts.push({
+          pos: pos, vel: dir.multiplyScalar(speed), life: 1.7,
+          friendly: ev.ownerId === NET.id, dmg: 0, length: 9, width: 1.15,
+          color: ev.ownerId === NET.id ? 0x8ef7ff : 0xff6a8a, shotId: ev.id
+        });
+      }
+      return;
+    }
+    if (ev.kind === 'hit') {
+      if (ev.at) {
+        spawnParticle(ev.at[0], ev.at[1], ev.at[2], rnd(-5, 5), rnd(-5, 5), rnd(-5, 5), 0.3, 0.5, 0xffe0a0, 2);
+      }
+      removeNetShot(ev.shotId);
+      if (ev.byId === NET.id) hitTimer = 0.18;
+      if (ev.targetId === NET.id) {
+        netHull = ev.hull;
+        netMaxHull = netMaxHull || 100;
+        hearts = clamp(Math.ceil((netHull / Math.max(1, netMaxHull)) * maxHearts()), 0, maxHearts());
+        damageTimer = 0.45;
+        shake = Math.min(1.2, shake + 0.45);
+        sfxDamage();
+      } else {
+        sfxHit();
+      }
+      return;
+    }
+    if (ev.kind === 'kill') {
+      if (ev.victimId === NET.id) {
+        onLocalDeath(ev);
+      } else {
+        if (ev.at) {
+          var at = new THREE.Vector3(ev.at[0], ev.at[1], ev.at[2]);
+          explode(at, C.magenta, 8);
+        }
+        sfxBoom(10);
+        if (netRemote[ev.victimId]) netRemote[ev.victimId].node.visible = false;
+      }
+      if (ev.killerId === NET.id) showToast('TARGET DESTROYED', '#ffd166');
+    }
+  }
+
+  function updateNetBolts(dt) {
+    for (var i = bolts.length - 1; i >= 0; i--) {
+      var b = bolts[i];
+      b.pos.addScaledVector(b.vel, dt);
+      b.life -= dt;
+      if (b.life <= 0) bolts.splice(i, 1);
+    }
+  }
+
+  function spawnNetMissile(ev) {
+    var pos = new THREE.Vector3(ev.pos[0], ev.pos[1], ev.pos[2]);
+    var dir = new THREE.Vector3(ev.dir[0], ev.dir[1], ev.dir[2]);
+    if (dir.lengthSq() < 1e-6) dir.set(0, 0, -1);
+    dir.normalize();
+    var node = new THREE.Group();
+    var body = new THREE.Mesh(new THREE.ConeGeometry(0.22, 1.5, 8), neonMat(0xfff0b0));
+    body.rotation.x = -Math.PI / 2;
+    node.add(body);
+    var glow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: GLOW_TEX, color: 0xffb352, transparent: true, opacity: 0.95,
+      depthWrite: false, blending: THREE.AdditiveBlending
+    }));
+    glow.scale.setScalar(2.4);
+    glow.position.z = 0.7;
+    node.add(glow);
+    node.position.copy(pos);
+    scene.add(node);
+    netMissiles.push({
+      id: ev.id, node: node, pos: pos,
+      vel: dir.clone().multiplyScalar(ev.speed || 118),
+      targetId: ev.targetId, life: 6, speed: ev.speed || 118, turn: 3.6, glow: glow
+    });
+  }
+
+  function updateNetMissiles(dt) {
+    for (var i = netMissiles.length - 1; i >= 0; i--) {
+      var m = netMissiles[i];
+      var target = netRemote[m.targetId];
+      if (target && target.node.visible) {
+        var dx = target.pos.x - m.pos.x, dy = target.pos.y - m.pos.y, dz = target.pos.z - m.pos.z;
+        var dist = Math.hypot(dx, dy, dz);
+        if (dist > 1e-4) {
+          var speed = m.vel.length() || m.speed;
+          var vx = m.vel.x / speed, vy = m.vel.y / speed, vz = m.vel.z / speed;
+          var desiredX = dx / dist, desiredY = dy / dist, desiredZ = dz / dist;
+          var dot = clamp(vx * desiredX + vy * desiredY + vz * desiredZ, -1, 1);
+          var angle = Math.acos(dot);
+          var maxTurn = m.turn * dt;
+          if (angle > 1e-4) {
+            var t = Math.min(1, maxTurn / angle);
+            vx += (desiredX - vx) * t; vy += (desiredY - vy) * t; vz += (desiredZ - vz) * t;
+            var vl = Math.hypot(vx, vy, vz) || 1;
+            m.vel.set(vx / vl * speed, vy / vl * speed, vz / vl * speed);
+          }
+        }
+      }
+      m.pos.addScaledVector(m.vel, dt);
+      m.life -= dt;
+      m.node.position.copy(m.pos);
+      if (m.glow) m.glow.material.opacity = 0.7 + 0.3 * Math.sin(performance.now() / 70);
+      if (m.life <= 0) {
+        scene.remove(m.node);
+        disposeTree(m.node);
+        netMissiles.splice(i, 1);
+      }
+    }
+  }
+
+  function removeNetShot(shotId) {
+    if (!shotId) return;
+    for (var i = netMissiles.length - 1; i >= 0; i--) {
+      if (netMissiles[i].id === shotId) {
+        scene.remove(netMissiles[i].node);
+        disposeTree(netMissiles[i].node);
+        netMissiles.splice(i, 1);
+        return;
+      }
+    }
+    for (var b = bolts.length - 1; b >= 0; b--) {
+      if (bolts[b].shotId === shotId) { bolts.splice(b, 1); return; }
+    }
+  }
+
+  function clearNetProjectiles() {
+    bolts.length = 0;
+    for (var i = 0; i < netMissiles.length; i++) {
+      scene.remove(netMissiles[i].node);
+      disposeTree(netMissiles[i].node);
+    }
+    netMissiles.length = 0;
   }
 
   function addNameplate(node, name, color) {
@@ -6594,7 +6887,11 @@ void main() {
       return;
     }
     if (event.code === 'KeyF' || event.code === 'KeyX') {
-      if (phase === 'playing') launchMissile();
+      if (ONLINE) {
+        if (phase === 'playing' && NET.phase === 'live' && !netDead) netMissileRequest = true;
+      } else if (phase === 'playing') {
+        launchMissile();
+      }
       return;
     }
     if (KEYMAP[event.code]) {
@@ -6669,8 +6966,13 @@ void main() {
   mslBtn.addEventListener('pointerdown', function (event) {
     event.preventDefault(); event.stopPropagation();
     initAudio();
-    if (phase === 'playing') launchMissile();
-    else if (canRestart()) start();
+    if (ONLINE) {
+      if (NET.phase === 'live' && !netDead) netMissileRequest = true;
+    } else if (phase === 'playing') {
+      launchMissile();
+    } else if (canRestart()) {
+      start();
+    }
   });
   mslBtn.addEventListener('pointerup', function (event) { event.stopPropagation(); });
   thrUpBtn.addEventListener('pointerdown', function (event) {
@@ -6937,7 +7239,7 @@ void main() {
     // ---- player node
     // keep the ship on screen while the hit-invulnerability runs; the damage
     // vignette and engine flare carry the feedback instead of blinking out
-    player.node.visible = phase !== 'lost';
+    player.node.visible = phase !== 'lost' && !(ONLINE && netDead);
     player.node.position.copy(player.pos);
     player.node.quaternion.copy(updateRenderQuat());
     var eng = player.node.userData.engines;
@@ -7926,6 +8228,26 @@ void main() {
       }),
       fps: Math.round(fps), renderer: 'webgl', heroMode: 'flight',
       online: ONLINE,
+      hull: ONLINE ? netHull : hearts,
+      maxHull: ONLINE ? netMaxHull : maxHearts(),
+      onlineDead: ONLINE ? netDead : false,
+      spectateName: ONLINE ? netSpectateName : '',
+      winnerName: ONLINE && NET ? (NET.winnerName || '') : '',
+      camera: ONLINE ? [camera.position.x, camera.position.y, camera.position.z] : null,
+      remotes: ONLINE ? (function () {
+        var out = [];
+        for (var rid in netRemote) {
+          var re = netRemote[rid];
+          var sp = re.pos.clone().project(camera);
+          out.push({
+            id: Number(rid), visible: re.node.visible, parent: !!re.node.parent,
+            pos: [re.pos.x, re.pos.y, re.pos.z],
+            node: [re.node.position.x, re.node.position.y, re.node.position.z],
+            screen: [sp.x, sp.y, sp.z]
+          });
+        }
+        return out;
+      })() : [],
       net: ONLINE && NET ? {
         status: NET.status,
         phase: NET.phase,
@@ -7933,7 +8255,11 @@ void main() {
         players: NET.alive,
         id: NET.id,
         ack: netLastAck,
-        pending: netPending.length
+        pending: netPending.length,
+        dead: netDead,
+        winnerId: NET.winnerId,
+        winnerName: NET.winnerName || '',
+        draw: !!NET.draw
       } : null,
       world: { w: R.radarRange * 2, h: R.radarRange * 2, size: R.radarRange * 2 },
       heroOnScreen: heroOnScreen()

@@ -49,6 +49,9 @@
     phase: 'idle',
     round: 0,
     endsAt: 0,
+    winnerId: null,
+    winnerName: '',
+    draw: false,
     alive: 0,
     readyIds: [],
     config: null,
@@ -61,7 +64,8 @@
     sendInput: sendInput,
     ready: sendReady,
     sampleRemote: sampleRemote,
-    serverNow: serverNow
+    serverNow: serverNow,
+    drainEvents: drainEvents
   };
 
   var ws = null;
@@ -73,6 +77,7 @@
 
   // id -> [{ t, pos:[3], quat:[4], speed, name, alive, isBot }]
   var histories = Object.create(null);
+  var events = [];
 
   // Reused by sampleRemote to keep the render path allocation-light.
   var qA = new THREE.Quaternion();
@@ -175,6 +180,9 @@
       NET.phase = msg.phase;
       NET.round = msg.round;
       NET.endsAt = msg.endsAt;
+      NET.winnerId = msg.winnerId;
+      NET.winnerName = msg.winnerName || '';
+      NET.draw = !!msg.draw;
       NET.alive = (msg.ships ? msg.ships.length : 0) + 1;
       NET.config = msg.config || null;
       NET.arena = msg.arena || null;
@@ -186,6 +194,7 @@
       NET.latestSnapAt = performance.now();
       NET.serverOffset = (msg.serverTime || Date.now()) - Date.now();
       offsetSamples = 1;
+      events.length = 0;
       seedHistories(msg.ships || [], msg.serverTime || Date.now());
       return;
     }
@@ -194,6 +203,9 @@
       NET.phase = msg.phase;
       NET.round = msg.round;
       NET.endsAt = msg.endsAt;
+      NET.winnerId = msg.winnerId;
+      NET.winnerName = msg.winnerName || '';
+      NET.draw = !!msg.draw;
       NET.alive = msg.alive;
       NET.readyIds = msg.ready || [];
       NET.you = msg.you || null;
@@ -220,6 +232,9 @@
       NET.phase = msg.phase;
       NET.round = msg.round;
       NET.endsAt = msg.endsAt;
+      NET.winnerId = msg.winnerId;
+      NET.winnerName = msg.winnerName || '';
+      NET.draw = !!msg.draw;
       NET.readyIds = msg.ready || [];
       if (msg.serverTime) NET.serverOffset = msg.serverTime - Date.now();
       return;
@@ -234,6 +249,12 @@
       } else {
         NET.serverOffset = NET.serverOffset * 0.9 + offset * 0.1;
       }
+      return;
+    }
+
+    if (msg.t === 'event') {
+      events.push(msg);
+      if (events.length > 240) events.shift();
       return;
     }
 
@@ -285,6 +306,12 @@
 
   function serverNow() {
     return Date.now() + NET.serverOffset;
+  }
+
+  function drainEvents() {
+    var out = events;
+    events = [];
+    return out;
   }
 
   function sampleRemote(nowPerf) {
