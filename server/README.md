@@ -89,13 +89,11 @@ Not yet implemented (M5+): TAB leaderboard/kill feed.
 
 ## Deploy notes
 
-Terminate TLS and proxy WebSocket at Caddy/nginx:
+The full VPS guide (nginx `sites-enabled`, Certbot, systemd, firewall, DNS and
+Cloudflare notes) is in [`../DEPLOYMENT.md`](../DEPLOYMENT.md). Example files
+live in [`../deploy`](../deploy).
 
-```
-starships.yourdev.net {
-  reverse_proxy 127.0.0.1:8080
-}
-```
-
-Caddy handles the WebSocket upgrade, so the client uses `wss://starships.yourdev.net/ws`
-automatically. Keep the Node process behind the proxy on localhost.
+The short version: run Node on `127.0.0.1:8080`, serve `server/public` from
+nginx, proxy `/ws` with `Upgrade`/`Connection` headers and a long read timeout,
+then issue TLS with `certbot --nginx -d starships.yourdev.net`. Keep the Node
+port firewalled and `DEBUG_STATE=0`.
