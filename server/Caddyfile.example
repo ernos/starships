@@ -1,0 +1,5 @@
+# Caddy terminates TLS and proxies both HTTP and the WebSocket upgrade.
+starships.yourdev.net {
+  encode zstd gzip
+  reverse_proxy 127.0.0.1:8080
+}

@@ -1,0 +1,125 @@
+/* Online-only overlay: connection, phase, freeze countdown, ready control. */
+#vl-online {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  color: #dff6ff;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "PingFang SC", monospace;
+  letter-spacing: 0.12em;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#vl-online .vl-online-status {
+  position: absolute;
+  left: 50%;
+  top: clamp(10px, 1.6vmin, 22px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: baseline;
+  gap: 0.9em;
+  padding: 0.55em 1.05em;
+  border: 1px solid rgba(94, 242, 255, 0.28);
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(8, 22, 44, 0.72), rgba(3, 8, 20, 0.5));
+  box-shadow: inset 0 0 22px rgba(40, 170, 255, 0.1), 0 4px 22px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(4px);
+  font-size: clamp(9px, 1.2vmin, 14px);
+  white-space: nowrap;
+  transition: border-color 0.2s, color 0.2s;
+}
+#vl-online .vl-online-status span:first-child {
+  color: #9ff4ff;
+  font-weight: 800;
+}
+#vl-online #vl-online-timer {
+  color: #ffd166;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+#vl-online.waiting .vl-online-status {
+  border-color: rgba(120, 180, 230, 0.22);
+}
+#vl-online.error .vl-online-status {
+  border-color: rgba(255, 90, 120, 0.65);
+  color: #ffb3c2;
+}
+#vl-online.error .vl-online-status span:first-child {
+  color: #ff6b85;
+}
+#vl-online .vl-online-center {
+  position: absolute;
+  left: 50%;
+  top: auto;
+  bottom: clamp(84px, 12.5vmin, 148px);
+  transform: translateX(-50%);
+  max-width: min(86vw, 760px);
+  text-align: center;
+  font-size: clamp(11px, 1.55vmin, 17px);
+  font-weight: 800;
+  color: #eafcff;
+  text-shadow: 0 0 18px rgba(94, 242, 255, 0.5), 0 0 50px rgba(94, 242, 255, 0.18);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+#vl-online.error .vl-online-center {
+  color: #ff9aae;
+  text-shadow: 0 0 18px rgba(255, 60, 100, 0.55);
+}
+#vl-online .vl-online-ready {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(24px, 5.2vmin, 64px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+#vl-online #vl-online-ready-btn {
+  pointer-events: auto;
+  cursor: pointer;
+  padding: 0.7em 1.5em;
+  border-radius: 999px;
+  border: 1px solid rgba(94, 242, 255, 0.65);
+  background: linear-gradient(180deg, rgba(20, 64, 112, 0.9), rgba(5, 18, 38, 0.86));
+  color: #eafcff;
+  font: inherit;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  box-shadow: 0 0 24px rgba(60, 190, 255, 0.28), inset 0 0 18px rgba(60, 190, 255, 0.08);
+}
+#vl-online #vl-online-ready-btn:hover:not(:disabled) {
+  border-color: #9ff4ff;
+  box-shadow: 0 0 34px rgba(60, 210, 255, 0.5);
+}
+#vl-online #vl-online-ready-btn:disabled {
+  cursor: default;
+  color: #8dffc2;
+  border-color: rgba(109, 255, 176, 0.5);
+  background: rgba(20, 70, 48, 0.35);
+  box-shadow: 0 0 18px rgba(80, 255, 170, 0.18);
+}
+#vl-online #vl-online-ready-count {
+  color: #9fc4dc;
+  font-size: 0.82em;
+  letter-spacing: 0.16em;
+  opacity: 0.9;
+}
+@media (max-width: 640px) {
+  #vl-online .vl-online-status {
+    top: 8px;
+    font-size: 9px;
+  }
+  #vl-online .vl-online-center {
+    font-size: 10px;
+    bottom: 76px;
+  }
+  #vl-online .vl-online-ready {
+    bottom: 18px;
+  }
+}

@@ -92,6 +92,18 @@
       repairCost: 100, repairHeal: 1,
       rocketCost: 60, rocketPack: 1
     },
+    /* Online defaults. game.json's rules.online overrides this; the client
+     * reads a few of these for HUD/ceiling values and the server reads the
+     * same block. Keep the shape in sync with game.json. */
+    online: {
+      maxPlayers: 12, botFill: 8, freezeSeconds: 15, roundOverSeconds: 10,
+      arenaRadius: 900, arenaFlatten: 0.45, spawnMinDistance: 240,
+      tickRate: 60, snapshotRate: 15, interpolationMs: 100, radarRange: 900,
+      hull: 100, maxHullStep: 20, laserDamage: 9, missileDamage: 40, energyRegen: 18,
+      startingCredits: 250, killReward: 150, assistReward: 50, leaderBounty: 100,
+      walletCap: 5000, keepWallet: true, keepUpgrades: true,
+      suddenDeathAt: 480, suddenDeathSeconds: 120, readySkip: true
+    },
     /* Visual battle-damage bands, as a fraction of maximum hull. At or below
      * these ratios the Vanguard shows scorch marks, then smoke, then fire. */
     damageFx: { damaged: 0.5, smoke: 0.4, fire: 0.3 }
@@ -109,6 +121,14 @@
   var ASSETS = GAME.assets || {};
   var TITLE = GAME.title || 'Void Lance';
   function customArt(slot) { return !!(SLOTS[slot] && SLOTS[slot].custom && ASSETS[slot]); }
+
+  /* Online mode is opt-in. The online shell loads online/net.js before this
+   * script, which sets window.VL_NET (and shared/flight.js sets VLFlight).
+   * The studio build never does, so ONLINE stays false and every branch below
+   * is skipped: the single-player game and its contracts are unchanged. */
+  var VLFlight = window.VLFlight || null;
+  var NET = window.VL_NET || null;
+  var ONLINE = !!(NET && NET.enabled && VLFlight);
 
   /* --------------------------------------------------------------- 2. RENDERER */
   var THREE = window.THREE;
@@ -1295,8 +1315,14 @@
   function publicPhase() { return phase === 'dock' ? 'playing' : phase; }
 
   /* Low sectors fly slow so a new pilot can breathe; speed ramps with sector. */
-  function cruiseSpeed() { return R.playerSpeed * speedMult() * (0.70 + Math.min(0.30, (level - 1) * 0.038)); }
-  function boostSpeed() { return cruiseSpeed() + (R.boostSpeed - R.playerSpeed) * speedMult(); }
+  function cruiseSpeed() {
+    if (ONLINE) return R.playerSpeed * speedMult();
+    return R.playerSpeed * speedMult() * (0.70 + Math.min(0.30, (level - 1) * 0.038));
+  }
+  function boostSpeed() {
+    if (ONLINE) return R.boostSpeed * speedMult();
+    return cruiseSpeed() + (R.boostSpeed - R.playerSpeed) * speedMult();
+  }
   var THR_MAX = 1.25;          // 1.00 = full cruise, above that is the boost band
   var throttle = 1;            // what the pilot has dialled in
   var thrustHeld = 0;          // touch buttons
@@ -1311,6 +1337,7 @@
     quat: new THREE.Quaternion(),
     bank: 0,          // render-only roll into turns
     speed: cruiseSpeed(),
+    throttle: 0,      // online simulation state; offline uses the throttle var
     vel: new THREE.Vector3(),
     node: null,
     radius: 2.6,
@@ -1327,6 +1354,13 @@
   var lockTarget = null;             // the ship being tracked or locked
   var lockFwd = new THREE.Vector3(), lockTo = new THREE.Vector3();
   var autoInput = { yaw: 0, pitch: 0, fire: false, missile: false };
+
+  /* Online-only state. The server owns the ship, but the local client runs the
+   * same flight step to keep input latency at zero; snapshots acknowledge the
+   * last input sequence and the unacknowledged tail is replayed. */
+  var netStarted = false, netSeenVersion = 0, netSeq = 0, netLastAck = -1;
+  var netAccum = 0, netPending = [], netRemote = Object.create(null), netPlayerId = 0;
+  var netLastPhase = '';
 
   /* --------------------------------------------------------- 10b. PICKUPS */
   var pickups = [];
@@ -1670,6 +1704,7 @@
   }
 
   function spawnWave(levelNum) {
+    if (ONLINE) return;
     var boss = levelNum % R.bossEvery === 0;
     var count;
     if (boss) {
@@ -1728,6 +1763,13 @@
 
   /* ---------------------------------------------------------------- 13. PHASES */
   function updateCard() {
+    if (ONLINE && phase === 'title') {
+      card.style.display = 'block';
+      card.innerHTML = '<h1>' + TITLE.toUpperCase() + '</h1><h2>ONLINE</h2>' +
+        '<p>Establishing a link to the sector…</p>' +
+        '<div class="go">STANDBY</div>';
+      return;
+    }
     if (phase === 'title') {
       card.style.display = 'block';
       card.innerHTML = '<h1>' + TITLE.toUpperCase() + '</h1><h2>SECTOR SIEGE</h2>' +
@@ -1760,6 +1802,7 @@
   }
 
   function start() {
+    if (ONLINE) return;
     initAudio();
     phase = 'playing';
     paused = false;
@@ -1794,6 +1837,252 @@
     post({ type: 'state', phase: phase, score: score, hearts: hearts, dollars: dollars });
   }
 
+  /* --------------------------------------------------------- ONLINE CLIENT */
+  /* The server owns the ship, but the local client steps the same shared flight
+   * model immediately and reconciles when a snapshot acknowledges input. */
+  function snapCameraToPlayer() {
+    var q = updateRenderQuat();
+    var fwd = tmpA.copy(FORWARD).applyQuaternion(q);
+    var up = tmpB.copy(UP).applyQuaternion(q);
+    camPos.copy(player.pos).addScaledVector(fwd, -13.2).addScaledVector(up, 3.4);
+    camLook.copy(player.pos).addScaledVector(fwd, 15).addScaledVector(up, 1.3);
+    camUp.copy(up);
+    camera.position.copy(camPos);
+    camera.up.copy(camUp);
+    camera.lookAt(camLook);
+  }
+
+  function onlineStats() {
+    return {
+      cruise: R.playerSpeed * speedMult(),
+      boost: R.boostSpeed * speedMult(),
+      maxThrottle: THR_MAX,
+      yawRate: R.yawRate,
+      pitchRate: R.pitchRate
+    };
+  }
+
+  function applyNetState(you, resetPrediction) {
+    if (!you || !you.pos || !you.quat) return;
+    player.pos.set(you.pos[0], you.pos[1], you.pos[2]);
+    player.quat.set(you.quat[0], you.quat[1], you.quat[2], you.quat[3]);
+    player.speed = typeof you.speed === 'number' ? you.speed : 0;
+    player.throttle = typeof you.throttle === 'number' ? you.throttle : 0;
+    throttle = player.throttle;
+    if (resetPrediction) {
+      player.vel.set(0, 0, 0);
+      netPending.length = 0;
+    }
+  }
+
+  function startOnline() {
+    netStarted = true;
+    netPlayerId = NET.id;
+    phase = 'playing';
+    paused = false;
+    level = 1;
+    score = 0; dollars = 0; hearts = maxHearts();
+    energy = R.energyMax; missiles = R.missileAmmo;
+    combo = 0; comboBest = 1; elapsed = 0; startedAt = performance.now();
+    invulnerable = 0; shake = 0; damageTimer = 0; hitTimer = 0;
+    lockTarget = null; lockProgress = 0; lockState = 'idle'; aimTarget = null; noLockFlash = 0;
+    netPending.length = 0; netLastAck = -1; netAccum = 0; netSeenVersion = 0; netSeq = 0;
+    netLastPhase = '';
+    clearRemoteShips();
+    for (var i = 0; i < enemies.length; i++) {
+      scene.remove(enemies[i].node);
+      disposeTree(enemies[i].node);
+    }
+    enemies.length = 0;
+    bossRef = null;
+    bossWrap.style.display = 'none';
+    dockWrap.classList.remove('on');
+    dockReadyWrap.classList.remove('on');
+    dockReady = false;
+    player.node.visible = true;
+    player.bank = 0;
+    player.throttle = 0;
+    throttle = 0;
+    R.radarRange = (R.online && R.online.radarRange) || 900;
+    applyNetState(NET.you, true);
+    snapCameraToPlayer();
+    rebuildHullPips();
+    rebuildMissilePips();
+    renderDock();
+    updateCard();
+    post({ type: 'state', phase: 'playing', score: 0, hearts: hearts, dollars: 0 });
+  }
+
+  function readOnlineInput() {
+    var thrust = ((keys.thrustUp ? 1 : 0) - (keys.thrustDown ? 1 : 0)) + thrustHeld;
+    var pitch = clamp(((keys.down ? 1 : 0) - (keys.up ? 1 : 0)) - joyVec.y, -1, 1);
+    var yaw = clamp(((keys.left ? 1 : 0) - (keys.right ? 1 : 0)) - joyVec.x, -1, 1);
+    var roll = clamp((keys.rollLeft ? 1 : 0) - (keys.rollRight ? 1 : 0), -1, 1);
+    return {
+      thrust: clamp(thrust, -1, 1),
+      boost: !!keys.boost,
+      pitch: pitch,
+      yaw: yaw,
+      roll: roll,
+      fire: !!(keys.fire || fireHeld),
+      missile: false
+    };
+  }
+
+  function reconcileOnline() {
+    var you = NET.you;
+    if (!you || !you.pos) return;
+    netSeenVersion = NET.youVersion;
+    if (typeof you.ack === 'number' && you.ack < netLastAck) return;
+    if (typeof you.ack === 'number') netLastAck = you.ack;
+    while (netPending.length && netPending[0].seq <= you.ack) netPending.shift();
+    var ox = player.pos.x, oy = player.pos.y, oz = player.pos.z;
+    applyNetState(you, false);
+    for (var i = 0; i < netPending.length; i++) {
+      VLFlight.stepShip(player, netPending[i].input, 1 / 60, onlineStats());
+    }
+    throttle = player.throttle;
+    if (Math.hypot(player.pos.x - ox, player.pos.y - oy, player.pos.z - oz) > 45) snapCameraToPlayer();
+  }
+
+  function updateOnline(dt, now) {
+    if (!NET) return;
+    if (!netStarted) {
+      if (NET.status === 'ready' && NET.you) startOnline();
+      return;
+    }
+    if (NET.status !== 'ready') return;
+    if (NET.id && NET.id !== netPlayerId) {
+      // Reconnected as a fresh server-side player. The new ship has its own
+      // input sequence, so reset reconciliation instead of waiting for an ack
+      // that will never catch up to the old session.
+      netPlayerId = NET.id;
+      netLastAck = -1;
+      netSeenVersion = 0;
+      netPending.length = 0;
+      netSeq = 0;
+      netAccum = 0;
+      applyNetState(NET.you, true);
+      snapCameraToPlayer();
+    }
+    if (NET.youVersion !== netSeenVersion) reconcileOnline();
+
+    if (NET.phase === 'freeze') {
+      // The refit window: the server has spawned the ships but nothing moves
+      // until LIVE. Position and orientation stay server-owned.
+      netAccum = 0;
+      player.speed = 0;
+      player.throttle = 0;
+      throttle = 0;
+      player.bank = VLFlight.damp(player.bank, 0, 2, dt);
+    } else if (NET.phase === 'live') {
+      netAccum = Math.min(netAccum + dt, 0.2);
+      var fixed = 1 / 60;
+      var guard = 0;
+      while (netAccum >= fixed && guard < 12) {
+        var input = readOnlineInput();
+        netSeq += 1;
+        netPending.push({ seq: netSeq, input: input });
+        VLFlight.stepShip(player, input, fixed, onlineStats());
+        throttle = player.throttle;
+        NET.sendInput(netSeq, input);
+        netAccum -= fixed;
+        guard += 1;
+      }
+      elapsed += dt;
+      if (netPending.length > 600) netPending.splice(0, netPending.length - 600);
+    }
+
+    if (NET.phase !== netLastPhase) {
+      netLastPhase = NET.phase;
+      if (NET.phase === 'live') showBanner('FIGHT', 'ROUND ' + NET.round);
+      else if (NET.phase === 'freeze') showBanner('ROUND ' + NET.round, 'FREEZE');
+    }
+    updateRemoteShips();
+  }
+
+  function addNameplate(node, name, color) {
+    var c = document.createElement('canvas');
+    c.width = 256; c.height = 64;
+    var g = c.getContext('2d');
+    g.clearRect(0, 0, 256, 64);
+    g.font = '700 30px ui-monospace, SFMono-Regular, Menlo, monospace';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillStyle = '#' + color.getHexString();
+    g.shadowColor = g.fillStyle;
+    g.shadowBlur = 12;
+    g.fillText(String(name || 'PILOT').slice(0, 12).toUpperCase(), 128, 34);
+    var tex = new THREE.CanvasTexture(c);
+    tex.minFilter = THREE.LinearFilter;
+    var mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
+    var sprite = new THREE.Sprite(mat);
+    sprite.position.set(0, 5.2, 0);
+    sprite.scale.set(24, 6, 1);
+    node.add(sprite);
+    node.userData.nameplate = sprite;
+    node.userData.nameplateTex = tex;
+  }
+
+  function updateRemoteShips() {
+    var states = NET.sampleRemote(performance.now());
+    var seen = {};
+    for (var key in states) {
+      var s = states[key];
+      seen[key] = true;
+      var e = netRemote[key];
+      if (!e) {
+        var node = buildPlayer();
+        scene.add(node);
+        var id = Number(key);
+        var tint = new THREE.Color().setHSL((((id * 0.37) % 1) + 1) % 1, 0.85, 0.62);
+        var eng = node.userData.engines || [];
+        for (var gi = 0; gi < eng.length; gi++) {
+          if (eng[gi].material && eng[gi].material.color) eng[gi].material.color.copy(tint);
+        }
+        addNameplate(node, s.name, tint);
+        e = {
+          type: 'player', name: s.name || 'PILOT', node: node,
+          pos: new THREE.Vector3(), quat: new THREE.Quaternion(),
+          hp: 100, maxHp: 100, radius: 2.6, accent: tint.getHex(),
+          warp: 0, dead: false, speed: 0, strobe: null
+        };
+        enemies.push(e);
+        netRemote[key] = e;
+      }
+      e.name = s.name || e.name;
+      e.pos.set(s.pos[0], s.pos[1], s.pos[2]);
+      e.quat.set(s.quat[0], s.quat[1], s.quat[2], s.quat[3]);
+      e.speed = s.speed || 0;
+      e.dead = !s.alive;
+      e.node.visible = !!s.alive;
+      var plate = e.node.userData.nameplate;
+      if (plate) {
+        var d = camera.position.distanceTo(e.pos);
+        var sc = clamp(d * 0.05, 9, 60);
+        plate.scale.set(sc, sc * 0.24, 1);
+      }
+    }
+    for (var key2 in netRemote) {
+      if (seen[key2]) continue;
+      removeRemoteShip(netRemote[key2]);
+      delete netRemote[key2];
+    }
+  }
+
+  function removeRemoteShip(e) {
+    scene.remove(e.node);
+    if (e.node.userData.nameplateTex) e.node.userData.nameplateTex.dispose();
+    disposeTree(e.node);
+    var idx = enemies.indexOf(e);
+    if (idx >= 0) enemies.splice(idx, 1);
+  }
+
+  function clearRemoteShips() {
+    for (var key in netRemote) removeRemoteShip(netRemote[key]);
+    netRemote = Object.create(null);
+  }
+
   function clearEntities() {
     for (var i = 0; i < enemies.length; i++) {
       scene.remove(enemies[i].node);
@@ -1815,6 +2104,7 @@
   }
 
   function gameOver() {
+    if (ONLINE) return;
     phase = 'lost';
     if (score > best) {
       best = score;
@@ -1831,6 +2121,7 @@
   }
 
   function togglePause() {
+    if (ONLINE) return;
     if (phase === 'playing') {
       phase = 'paused';
       dockReadyWrap.classList.remove('on');
@@ -1957,6 +2248,7 @@
   }
 
   function openDock(force) {
+    if (ONLINE) return false;
     if (phase !== 'playing') return false;
     if (!dockReady && !force) return false;
     dockReady = false;
@@ -1976,6 +2268,7 @@
   }
 
   function launchFromDock() {
+    if (ONLINE) return false;
     if (phase !== 'dock') return false;
     dockWrap.classList.remove('on');
     dockReadyWrap.classList.remove('on');
@@ -2035,6 +2328,19 @@
   };
   window.addEventListener('keydown', function (event) {
     if (event.code === 'KeyM') { muted = !muted; return; }
+    if (ONLINE) {
+      if (event.code === 'Enter' || event.code === 'NumpadEnter') {
+        if (NET.status === 'ready' && NET.phase === 'freeze') {
+          NET.ready();
+          event.preventDefault();
+          return;
+        }
+      }
+      if (event.code === 'KeyP' || event.code === 'Escape') {
+        event.preventDefault();
+        return;
+      }
+    }
     if (event.code === 'KeyP' || event.code === 'Escape') {
       if (phase === 'playing' || phase === 'paused') { togglePause(); event.preventDefault(); }
       return;
@@ -2086,6 +2392,7 @@
     try { canvas.focus(); window.focus(); } catch (e) { /* focus is best effort */ }
     if (event.pointerType !== 'mouse') beginTouchUI();
     if (phase !== 'playing') { if (canRestart()) start(); return; }
+    if (ONLINE && NET.phase !== 'live') return;
     if (event.pointerType === 'mouse') { keys.fire = true; return; }
     if (joyPointer === null && event.clientX < window.innerWidth * 0.55) {
       joyPointer = event.pointerId;
@@ -2200,6 +2507,7 @@
     sfxLaser();
   }
   function launchMissile() {
+    if (ONLINE) return;
     if (missiles <= 0 || missileCooldown > 0) return;
     missiles -= 1;
     missileCooldown = 0.28;
@@ -2292,7 +2600,9 @@
     hitTimer = Math.max(0, hitTimer - dt);
     healFlash = Math.max(0, healFlash - dt);
 
-    if (phase === 'playing' && !paused) {
+    if (ONLINE) {
+      updateOnline(dt, now);
+    } else if (phase === 'playing' && !paused) {
       elapsed += dt;
       // ---- steering
       // inverted pitch: W / ↑ pushes the nose down, S / ↓ pulls it up
@@ -3227,11 +3537,20 @@
     var flat = Math.hypot(fwdX, fwdZ);
     if (flat < 0.12) { fwdX = 0; fwdZ = -1; flat = 1; }
     fwdX /= flat; fwdZ /= flat;
-    var rightX = -fwdZ, rightZ = fwdX;
+    /* Radar left/right must agree with the screen, not with the world horizon:
+     * when the Vanguard rolls inverted, a target on the right of the view is on
+     * the ship's left, so use the camera's true right axis for the radar's u
+     * instead of deriving it from the flattened heading. v stays heading-up so
+     * contacts behind still read at the bottom of the disc. */
+    camera.updateMatrixWorld();
+    var camM = camera.matrixWorld.elements;
+    var crx = camM[0], cry = camM[1], crz = camM[2];
     for (var i = 0; i < enemies.length; i++) {
-      var dx = enemies[i].pos.x - player.pos.x, dz = enemies[i].pos.z - player.pos.z;
-      var u = (dx * rightX + dz * rightZ) / range;
-      var v = (dx * fwdX + dz * fwdZ) / range;
+      var rdx = enemies[i].pos.x - player.pos.x;
+      var rdy = enemies[i].pos.y - player.pos.y;
+      var rdz = enemies[i].pos.z - player.pos.z;
+      var u = (rdx * crx + rdy * cry + rdz * crz) / range;
+      var v = (rdx * fwdX + rdz * fwdZ) / range;
       if (u * u + v * v > 1.05) continue;
       var px = c + u * (c - 10), py = c - v * (c - 10);
       var col = enemies[i].type === 'boss' ? '#ff3b4d' : (enemies[i].type === 'ace' ? '#ffc25c' : '#ff4fa3');
@@ -3243,9 +3562,11 @@
     // supply pods: green = hull patch, amber = missile, cyan = score shard
     for (var pi = 0; pi < pickups.length; pi++) {
       var pk = pickups[pi];
-      var pdx = pk.pos.x - player.pos.x, pdz = pk.pos.z - player.pos.z;
-      var pu = (pdx * rightX + pdz * rightZ) / range;
-      var pv = (pdx * fwdX + pdz * fwdZ) / range;
+      var prdx = pk.pos.x - player.pos.x;
+      var prdy = pk.pos.y - player.pos.y;
+      var prdz = pk.pos.z - player.pos.z;
+      var pu = (prdx * crx + prdy * cry + prdz * crz) / range;
+      var pv = (prdx * fwdX + prdz * fwdZ) / range;
       if (pu * pu + pv * pv > 1.05) continue;
       var ppx = c + pu * (c - 10), ppy = c - pv * (c - 10);
       var pcol = pk.type === 'repair' ? '#6dffb0' : pk.type === 'overhaul' ? '#eafff4'
@@ -3370,6 +3691,16 @@
         return { guided: !!sk.guided, hasTarget: !!sk.target };
       }),
       fps: Math.round(fps), renderer: 'webgl', heroMode: 'flight',
+      online: ONLINE,
+      net: ONLINE && NET ? {
+        status: NET.status,
+        phase: NET.phase,
+        round: NET.round,
+        players: NET.alive,
+        id: NET.id,
+        ack: netLastAck,
+        pending: netPending.length
+      } : null,
       world: { w: R.radarRange * 2, h: R.radarRange * 2, size: R.radarRange * 2 },
       heroOnScreen: heroOnScreen()
     };
@@ -3424,7 +3755,7 @@
 
   // Studio autopilot hook: steer at the nearest hostile, hold fire when lined up.
   window.__autoplay = function (state) {
-    if (!state) return;
+    if (!state || ONLINE) return;
     if (phase === 'title') {
       if (canRestart()) start();
       return;

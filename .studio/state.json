@@ -5,10 +5,10 @@
   "orientation": "landscape",
   "build": {
     "artifact": "/home/ubuntu/void-lance/dist/index.html",
-    "buildId": "06f40919d2dc",
-    "bytes": 916490,
+    "buildId": "f6445475cb47",
+    "bytes": 929308,
     "title": "Void Lance",
-    "builtAt": "2026-12-04T20:52:46.917Z"
+    "builtAt": "2026-12-04T22:02:32.430Z"
   },
   "slots": {
     "background": {
@@ -35,6 +35,30 @@
   },
   "jobs": [],
   "versions": [
+    {
+      "number": 26,
+      "note": "Dispose remote nameplate textures on leave/reconnect",
+      "createdAt": "2026-12-04T22:02:32.457Z",
+      "buildId": "f6445475cb47"
+    },
+    {
+      "number": 25,
+      "note": "Reset online prediction state on reconnect; 15s freeze with all-ready skip; online defaults",
+      "createdAt": "2026-12-04T22:00:19.988Z",
+      "buildId": "dbb50d7f0425"
+    },
+    {
+      "number": 24,
+      "note": "Add opt-in online mode (M0/M1): websocket transport, shared flight, prediction, remote ships; offline unchanged",
+      "createdAt": "2026-12-04T21:58:21.621Z",
+      "buildId": "a1eb2013f110"
+    },
+    {
+      "number": 23,
+      "note": "Make radar left/right follow the screen so inverted flight stays aligned",
+      "createdAt": "2026-12-04T20:56:51.288Z",
+      "buildId": "ea13292d8736"
+    },
     {
       "number": 22,
       "note": "Amber/orange failing engines mark damage from the chase camera; expose damageState",
@@ -100,32 +124,8 @@
       "note": "Enemy difficulty curve: softer opening sectors, stats/aim ramp per sector",
       "createdAt": "2026-12-04T19:34:36.759Z",
       "buildId": "c55b980b4ac2"
-    },
-    {
-      "number": 11,
-      "note": "Exported",
-      "createdAt": "2026-12-04T19:22:33.671Z",
-      "buildId": "5b17e17fc949"
-    },
-    {
-      "number": 10,
-      "note": "Exported",
-      "createdAt": "2026-12-04T19:22:15.363Z",
-      "buildId": "a9dfe0ae3471"
-    },
-    {
-      "number": 9,
-      "note": "Exported",
-      "createdAt": "2026-12-04T19:21:56.034Z",
-      "buildId": "4b43a959707b"
-    },
-    {
-      "number": 8,
-      "note": "Rebuilt from the sidebar",
-      "createdAt": "2026-12-04T19:21:34.974Z",
-      "buildId": "a175d0189047"
     }
   ],
   "share": null,
-  "updatedAt": "2026-12-04T20:52:46.937Z"
+  "updatedAt": "2026-12-04T22:02:32.475Z"
 }
