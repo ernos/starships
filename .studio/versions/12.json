@@ -1,0 +1,14 @@
+{
+  "number": 12,
+  "buildId": "c55b980b4ac2",
+  "createdAt": "2026-12-04T19:34:36.759Z",
+  "note": "Enemy difficulty curve: softer opening sectors, stats/aim ramp per sector",
+  "title": "Void Lance",
+  "bytes": 886284,
+  "files": {
+    "game.js": "af2f2f837a68774e6c3441fab205645a642c21bcd08ac6d6878f70928a5714f5",
+    "game.json": "c8d7b556f8aff5f8882c820f568c279524d57de24c96ba713b7d26770c20b1a7",
+    "assets/ASSETS.json": "c1adf57d033a9803e86f7298d489e18c1994648e7346c01da72213ba1e0ff30a",
+    "assets/background.svg": "586ab4092c842d4136ef858abdb0cee03198b65df656d75412537f517d65247f"
+  }
+}

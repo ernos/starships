@@ -1,0 +1,14 @@
+{
+  "number": 7,
+  "buildId": "dbf195645bb4",
+  "createdAt": "2026-12-04T19:21:06.586Z",
+  "note": "Rebuilt from the sidebar",
+  "title": "Void Lance",
+  "bytes": 882709,
+  "files": {
+    "game.js": "95aa0bc73de8cb6dea0fa3af4db3cbf1f27af7bf72cb4ac60cc9fa6d95c45210",
+    "game.json": "fdc5414c8e34fa9ba2d8808775d9988c07fe3aaf71a2ae2177694c4b36f19325",
+    "assets/ASSETS.json": "c1adf57d033a9803e86f7298d489e18c1994648e7346c01da72213ba1e0ff30a",
+    "assets/background.svg": "586ab4092c842d4136ef858abdb0cee03198b65df656d75412537f517d65247f"
+  }
+}

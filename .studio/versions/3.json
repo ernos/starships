@@ -1,0 +1,14 @@
+{
+  "number": 3,
+  "buildId": "92bf1c8ce628",
+  "createdAt": "2026-12-04T19:17:13.148Z",
+  "note": "Drydock overhaul kit + guaranteed last-pip hull patch drops",
+  "title": "Void Lance",
+  "bytes": 882343,
+  "files": {
+    "game.js": "8dbeb77144f1042dbe7c0f0bd057130e418f8a60dda0d36f6bf081636d311a60",
+    "game.json": "aeb8090363a574d3b9d8a816682e094d1e794da304010f55b78b33f0d1f097cd",
+    "assets/ASSETS.json": "c1adf57d033a9803e86f7298d489e18c1994648e7346c01da72213ba1e0ff30a",
+    "assets/background.svg": "586ab4092c842d4136ef858abdb0cee03198b65df656d75412537f517d65247f"
+  }
+}

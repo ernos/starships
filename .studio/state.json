@@ -1,0 +1,113 @@
+{
+  "schema": 1,
+  "project": "/home/ubuntu/void-lance",
+  "title": "Void Lance",
+  "orientation": "landscape",
+  "build": {
+    "artifact": "/home/ubuntu/void-lance/dist/index.html",
+    "buildId": "c55b980b4ac2",
+    "bytes": 886284,
+    "title": "Void Lance",
+    "builtAt": "2026-12-04T19:36:27.232Z"
+  },
+  "slots": {
+    "background": {
+      "label": "Space backdrop",
+      "file": "assets/background.svg",
+      "transparent": false,
+      "record": {
+        "slot": "background",
+        "file": "assets/background.svg",
+        "source": "template",
+        "appliedAt": "2026-12-04T17:53:40.639Z",
+        "license": "MIT (bundled template art, original to dsh-game-studio)",
+        "sha256": "586ab4092c842d4136ef858abdb0cee03198b65df656d75412537f517d65247f"
+      },
+      "history": 0,
+      "candidates": []
+    }
+  },
+  "spend": {
+    "openaiImages": 0,
+    "openaiUsd": 0,
+    "codexImages": 0,
+    "codexTokens": 0
+  },
+  "jobs": [],
+  "versions": [
+    {
+      "number": 12,
+      "note": "Enemy difficulty curve: softer opening sectors, stats/aim ramp per sector",
+      "createdAt": "2026-12-04T19:34:36.759Z",
+      "buildId": "c55b980b4ac2"
+    },
+    {
+      "number": 11,
+      "note": "Exported",
+      "createdAt": "2026-12-04T19:22:33.671Z",
+      "buildId": "5b17e17fc949"
+    },
+    {
+      "number": 10,
+      "note": "Exported",
+      "createdAt": "2026-12-04T19:22:15.363Z",
+      "buildId": "a9dfe0ae3471"
+    },
+    {
+      "number": 9,
+      "note": "Exported",
+      "createdAt": "2026-12-04T19:21:56.034Z",
+      "buildId": "4b43a959707b"
+    },
+    {
+      "number": 8,
+      "note": "Rebuilt from the sidebar",
+      "createdAt": "2026-12-04T19:21:34.974Z",
+      "buildId": "a175d0189047"
+    },
+    {
+      "number": 7,
+      "note": "Rebuilt from the sidebar",
+      "createdAt": "2026-12-04T19:21:06.586Z",
+      "buildId": "dbf195645bb4"
+    },
+    {
+      "number": 6,
+      "note": "Exported",
+      "createdAt": "2026-12-04T19:19:44.112Z",
+      "buildId": "51981861204b"
+    },
+    {
+      "number": 5,
+      "note": "QA roll hook for drop-rate verification",
+      "createdAt": "2026-12-04T19:19:07.060Z",
+      "buildId": "20e5424a3159"
+    },
+    {
+      "number": 4,
+      "note": "Last-pip patch bypasses pod cap; overhaul chance scales by damage and can be disabled",
+      "createdAt": "2026-12-04T19:18:42.878Z",
+      "buildId": "08ed7c3c3a41"
+    },
+    {
+      "number": 3,
+      "note": "Drydock overhaul kit + guaranteed last-pip hull patch drops",
+      "createdAt": "2026-12-04T19:17:13.148Z",
+      "buildId": "92bf1c8ce628"
+    },
+    {
+      "number": 2,
+      "note": "Hull-repair pods: green weld-patch pickup, hull-weighted drops, heal VFX and radar contacts",
+      "createdAt": "2026-12-04T19:09:46.360Z",
+      "buildId": "1c24422a533b"
+    },
+    {
+      "number": 1,
+      "note": "Check current build state before hull-repair work",
+      "createdAt": "2026-12-04T19:08:22.021Z",
+      "buildId": "571d3f7c95f8"
+    }
+  ],
+  "share": null,
+  "updatedAt": "2026-12-04T19:36:27.251Z"
+}
