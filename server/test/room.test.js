@@ -54,7 +54,7 @@ test('ready skips the freeze and authoritative movement acknowledges inputs', ()
   room.handlePlayerMessage(pb, { t: 'ready' });
   assert.strictEqual(room.phase, 'live');
 
-  const startZ = pa.state.pos.z;
+  const start = { x: pa.state.pos.x, y: pa.state.pos.y, z: pa.state.pos.z };
   for (let i = 1; i <= 90; i++) {
     room.handlePlayerMessage(pa, {
       t: 'input', seq: i, thrust: 1, boost: true,
@@ -64,7 +64,8 @@ test('ready skips the freeze and authoritative movement acknowledges inputs', ()
   }
 
   assert.ok(pa.inputSeq >= 90, 'all queued inputs should be consumed');
-  assert.ok(Math.abs(pa.state.pos.z - startZ) > 1, 'thrust should move the ship');
+  const moved = Math.hypot(pa.state.pos.x - start.x, pa.state.pos.y - start.y, pa.state.pos.z - start.z);
+  assert.ok(moved > 1, 'thrust should move the ship');
   assert.ok(pa.state.speed > 1, 'speed should build');
 
   const snaps = a.sent.filter((m) => m.t === 'snap');

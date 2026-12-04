@@ -61,7 +61,7 @@ single-player artifact.
 
 ## Current milestone status
 
-Implemented (M0/M1/M2):
+Implemented (M0/M1/M2/M3):
 
 - WebSocket join, reconnect/backoff, `welcome` + snapshots
 - server-authoritative arena spawns, 15s freeze with all-ready skip, LIVE phase
@@ -71,11 +71,17 @@ Implemented (M0/M1/M2):
 - hull damage, kill credit, hit/kill events, explosions
 - death -> spectator camera following the killer, alive count and winner banner
 - last-ship-alive round result, ROUND_OVER countdown, automatic respawn/restart
+- freeze refit shop with server-validated purchases: engine, damage, recharge,
+  missile bays and max hull
+- wallet and upgrades persist across rounds and across reconnects by token;
+  kill/assist rewards and a leader bounty
+- upgrade effects on speed, laser damage, fire rate/energy regen, hull and
+  missile capacity
 - nameplates, radar/chevron contacts, online status/vitals overlay
 - optional simulated latency and debug-only `/state`, `/debug/damage`,
   `/debug/kill` routes (`DEBUG_STATE=1`)
 
-Not yet implemented (M3+): freeze shop/economy, bots, TAB leaderboard.
+Not yet implemented (M4+): bots, TAB leaderboard.
 
 ## Deploy notes
 

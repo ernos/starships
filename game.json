@@ -129,7 +129,8 @@
       "keepUpgrades": true,
       "suddenDeathAt": 480,
       "suddenDeathSeconds": 120,
-      "readySkip": true
+      "readySkip": true,
+      "assistScore": 30
     }
   },
   "style": "Deep-space arcade: neon cyan and hot magenta trim on gunmetal hulls, volumetric nebula haze, hard specular highlights, cinematic bloom.",

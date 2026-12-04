@@ -100,7 +100,7 @@
       arenaRadius: 900, arenaFlatten: 0.45, spawnMinDistance: 240,
       tickRate: 60, snapshotRate: 15, interpolationMs: 100, radarRange: 900,
       hull: 100, maxHullStep: 20, laserDamage: 9, missileDamage: 40, energyRegen: 18,
-      startingCredits: 250, killReward: 150, assistReward: 50, leaderBounty: 100,
+      startingCredits: 250, killReward: 150, assistReward: 50, assistScore: 30, leaderBounty: 100,
       walletCap: 5000, keepWallet: true, keepUpgrades: true,
       suddenDeathAt: 480, suddenDeathSeconds: 120, readySkip: true
     },
@@ -1303,7 +1303,10 @@
 
   function maxHearts() { return R.hearts + upgrades.maxHealth; }
   function maxMissiles() { return R.missileMax + upgrades.missiles; }
-  function speedMult() { return 1 + upgrades.speed * R.dock.speedStep; }
+  function speedMult() {
+    if (ONLINE) return 1 + ((netUpgrades && netUpgrades.speed) || 0) * R.dock.speedStep;
+    return 1 + upgrades.speed * R.dock.speedStep;
+  }
   function damageMult() { return 1 + upgrades.damage * R.dock.damageStep; }
   function gunInterval() {
     return Math.max(0.03, R.fireInterval * Math.pow(1 - R.dock.rechargeStep, upgrades.recharge));
@@ -1363,6 +1366,8 @@
   var netLastPhase = '', netRoundSeen = 0;
   var netDead = false, netSpectateId = 0, netSpectateName = '';
   var netHull = 0, netMaxHull = 100;
+  var netUpgrades = { speed: 0, damage: 0, recharge: 0, missiles: 0, maxHealth: 0 };
+  var netMaxMissiles = R.missileMax || 4;
   var netLockTargetId = null, netFireFxCd = 0, netMissileRequest = false;
   var netMissiles = [];
 
@@ -1857,13 +1862,18 @@
   }
 
   function onlineStats() {
+    var sp = 1 + (netUpgrades.speed || 0) * R.dock.speedStep;
     return {
-      cruise: R.playerSpeed * speedMult(),
-      boost: R.boostSpeed * speedMult(),
+      cruise: R.playerSpeed * sp,
+      boost: R.boostSpeed * sp,
       maxThrottle: THR_MAX,
       yawRate: R.yawRate,
       pitchRate: R.pitchRate
     };
+  }
+
+  function netGunInterval() {
+    return Math.max(0.03, R.fireInterval * Math.pow(1 - R.dock.rechargeStep, netUpgrades.recharge || 0));
   }
 
   function applyNetState(you, resetPrediction) {
@@ -1929,8 +1939,14 @@
       netMaxHull = you.maxHull || netMaxHull || 100;
       hearts = clamp(Math.ceil((netHull / Math.max(1, netMaxHull)) * maxHearts()), 0, maxHearts());
     }
+    if (you.upgrades) netUpgrades = you.upgrades;
     if (typeof you.energy === 'number') energy = you.energy;
     if (typeof you.missiles === 'number') missiles = you.missiles;
+    if (typeof you.wallet === 'number') dollars = you.wallet;
+    if (typeof you.maxMissiles === 'number' && you.maxMissiles !== netMaxMissiles) {
+      netMaxMissiles = you.maxMissiles;
+      rebuildMissilePips();
+    }
     if (typeof you.score === 'number') score = you.score;
     if (you.lock && typeof you.lock === 'object') {
       var prevLock = lockState;
@@ -2066,7 +2082,7 @@
           VLFlight.stepShip(player, input, fixed, onlineStats());
           throttle = player.throttle;
           if (input.fire && netFireFxCd <= 0 && energy >= R.energyCost) {
-            netFireFxCd = R.fireInterval;
+            netFireFxCd = netGunInterval();
             energy = Math.max(0, energy - R.energyCost);
             sfxLaser();
             var mf = tmpA.copy(FORWARD).applyQuaternion(player.quat);
@@ -2198,7 +2214,7 @@
         sfxBoom(10);
         if (netRemote[ev.victimId]) netRemote[ev.victimId].node.visible = false;
       }
-      if (ev.killerId === NET.id) showToast('TARGET DESTROYED', '#ffd166');
+      if (ev.killerId === NET.id) showToast('TARGET DESTROYED +$' + (ev.reward || 0), '#ffd166');
     }
   }
 
@@ -3625,7 +3641,8 @@
   }
   function rebuildMissilePips() {
     missilesEl.innerHTML = '';
-    for (var m = 0; m < maxMissiles(); m++) {
+    var cap = ONLINE ? netMaxMissiles : maxMissiles();
+    for (var m = 0; m < cap; m++) {
       var mi = document.createElement('i');
       mi.className = m < missiles ? '' : 'off';
       missilesEl.appendChild(mi);

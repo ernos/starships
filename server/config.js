@@ -34,6 +34,7 @@ const DEFAULTS = {
   lockCone: 25,
   lockKeepCone: 30,
   killScore: 100,
+  assistScore: 30,
   startingCredits: 250,
   killReward: 150,
   assistReward: 50,
@@ -122,6 +123,31 @@ function loadConfig(overrides) {
   cfg.lockTime = Number(rules.lockTime) || 0.5;
   cfg.lockCone = Number(rules.lockCone) || 25;
   cfg.lockKeepCone = Number(rules.lockKeepCone) || 30;
+
+  // Starship Dock prices/steps for the five online upgrade tracks.
+  const dock = rules.dock || {};
+  cfg.dock = {
+    speedCost: Number(dock.speedCost) || 200,
+    speedCostStep: Number(dock.speedCostStep) || 140,
+    speedStep: Number(dock.speedStep) || 0.06,
+    speedMax: Number(dock.speedMax) || 5,
+    damageCost: Number(dock.damageCost) || 220,
+    damageCostStep: Number(dock.damageCostStep) || 170,
+    damageStep: Number(dock.damageStep) || 0.15,
+    damageMax: Number(dock.damageMax) || 5,
+    rechargeCost: Number(dock.rechargeCost) || 180,
+    rechargeCostStep: Number(dock.rechargeCostStep) || 150,
+    rechargeStep: Number(dock.rechargeStep) || 0.12,
+    rechargeMax: Number(dock.rechargeMax) || 5,
+    missileCost: Number(dock.missileCost) || 260,
+    missileCostStep: Number(dock.missileCostStep) || 200,
+    missileStep: Number(dock.missileStep) || 1,
+    missileMax: Number(dock.missileMax) || 4,
+    maxHealthCost: Number(dock.maxHealthCost) || 320,
+    maxHealthCostStep: Number(dock.maxHealthCostStep) || 260,
+    maxHealthStep: Number(dock.maxHealthStep) || 1,
+    maxHealthMax: Number(dock.maxHealthMax) || 4
+  };
 
   return cfg;
 }

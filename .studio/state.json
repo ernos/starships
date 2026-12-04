@@ -5,10 +5,10 @@
   "orientation": "landscape",
   "build": {
     "artifact": "/home/ubuntu/void-lance/dist/index.html",
-    "buildId": "182703ff79ff",
-    "bytes": 940573,
+    "buildId": "daac19ce33c8",
+    "bytes": 941354,
     "title": "Void Lance",
-    "builtAt": "2026-12-04T22:17:10.459Z"
+    "builtAt": "2026-12-04T22:29:58.205Z"
   },
   "slots": {
     "background": {
@@ -35,6 +35,18 @@
   },
   "jobs": [],
   "versions": [
+    {
+      "number": 30,
+      "note": "Show awarded credits in the online kill toast",
+      "createdAt": "2026-12-04T22:29:58.228Z",
+      "buildId": "daac19ce33c8"
+    },
+    {
+      "number": 29,
+      "note": "M3 freeze shop: persistent wallets/upgrades, kill and assist rewards, server-validated refits",
+      "createdAt": "2026-12-04T22:28:45.681Z",
+      "buildId": "347482a75a8e"
+    },
     {
       "number": 28,
       "note": "Show the reticle hit marker for confirmed online hits",
@@ -112,20 +124,8 @@
       "note": "Sector clear holds the field with a choose-to-dock prompt; raise dock prices",
       "createdAt": "2026-12-04T20:31:01.454Z",
       "buildId": "6be53884206d"
-    },
-    {
-      "number": 15,
-      "note": "Exported",
-      "createdAt": "2026-12-04T20:07:18.427Z",
-      "buildId": "97bd562b24e7"
-    },
-    {
-      "number": 14,
-      "note": "Report the dock as playing for host playtests; expose atDock instead",
-      "createdAt": "2026-12-04T20:01:49.292Z",
-      "buildId": "247c897bcbfb"
     }
   ],
   "share": null,
-  "updatedAt": "2026-12-04T22:17:10.494Z"
+  "updatedAt": "2026-12-04T22:29:58.245Z"
 }

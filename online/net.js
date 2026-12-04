@@ -61,7 +61,10 @@
     latestSnapAt: 0,
     serverOffset: 0,
     lastError: null,
+    shop: null,
+    shopError: '',
     sendInput: sendInput,
+    buy: sendBuy,
     ready: sendReady,
     sampleRemote: sampleRemote,
     serverNow: serverNow,
@@ -164,6 +167,10 @@
     return send({ t: 'ready' });
   }
 
+  function sendBuy(item) {
+    return send({ t: 'buy', item: item });
+  }
+
   function handleMessage(msg) {
     if (!msg || typeof msg !== 'object') return;
 
@@ -188,6 +195,8 @@
       NET.arena = msg.arena || null;
       NET.readyIds = msg.ready || [];
       NET.you = msg.you || null;
+      NET.shop = msg.shop || null;
+      NET.shopError = '';
       NET.youVersion += 1;
       NET.status = 'ready';
       NET.statusDetail = '';
@@ -209,6 +218,7 @@
       NET.alive = msg.alive;
       NET.readyIds = msg.ready || [];
       NET.you = msg.you || null;
+      NET.shop = msg.shop || NET.shop;
       NET.youVersion += 1;
       NET.latestSnapAt = performance.now();
       NET.status = 'ready';
@@ -249,6 +259,12 @@
       } else {
         NET.serverOffset = NET.serverOffset * 0.9 + offset * 0.1;
       }
+      return;
+    }
+
+    if (msg.t === 'shop') {
+      NET.shop = msg.shop || null;
+      NET.shopError = msg.error || '';
       return;
     }
 

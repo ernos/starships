@@ -11,6 +11,12 @@
   root.innerHTML =
     '<div class="vl-online-status"><span id="vl-online-phase">CONNECTING</span>' +
     '<span id="vl-online-timer"></span><span id="vl-online-vitals"></span></div>' +
+    '<div class="vl-online-shop" id="vl-online-shop">' +
+    '<div class="vl-shop-head"><span>REFIT WINDOW</span><b id="vl-shop-wallet">$0</b></div>' +
+    '<div class="vl-shop-items" id="vl-shop-items"></div>' +
+    '<div class="vl-shop-error" id="vl-shop-error"></div>' +
+    '<div class="vl-shop-foot"><button type="button" id="vl-shop-ready">READY</button>' +
+    '<span>ENTER to launch</span></div></div>' +
     '<div class="vl-online-center" id="vl-online-center">CONNECTING TO THE SECTOR…</div>' +
     '<div class="vl-online-ready" id="vl-online-ready">' +
     '<button type="button" id="vl-online-ready-btn">READY</button>' +
@@ -20,6 +26,11 @@
   var phaseEl = document.getElementById('vl-online-phase');
   var timerEl = document.getElementById('vl-online-timer');
   var vitalsEl = document.getElementById('vl-online-vitals');
+  var shopWrap = document.getElementById('vl-online-shop');
+  var shopWalletEl = document.getElementById('vl-shop-wallet');
+  var shopItemsEl = document.getElementById('vl-shop-items');
+  var shopErrorEl = document.getElementById('vl-shop-error');
+  var shopReadyBtn = document.getElementById('vl-shop-ready');
   var centerEl = document.getElementById('vl-online-center');
   var readyWrap = document.getElementById('vl-online-ready');
   var readyBtn = document.getElementById('vl-online-ready-btn');
@@ -29,6 +40,8 @@
   var lastTimer = '';
   var lastVitals = '';
   var lastCenter = '';
+  var lastShopSig = '';
+  var lastShopVisible = false;
   var lastReady = '';
   var lastReadyLabel = '';
   var lastReadyCount = '';
@@ -40,10 +53,80 @@
     NET.ready();
   });
 
+  shopReadyBtn.addEventListener('click', function (event) {
+    event.preventDefault();
+    event.stopPropagation();
+    NET.ready();
+  });
+
+  shopItemsEl.addEventListener('click', function (event) {
+    var node = event.target;
+    while (node && node !== shopItemsEl) {
+      if (node.getAttribute && node.getAttribute('data-buy')) {
+        event.preventDefault();
+        event.stopPropagation();
+        NET.buy(node.getAttribute('data-buy'));
+        return;
+      }
+      node = node.parentNode;
+    }
+  });
+
   function setText(el, value, key) {
     if (el.__k === value) return;
     el.__k = value;
     el.textContent = value;
+  }
+
+  function shopSignature(shop, error) {
+    if (!shop) return '';
+    var parts = [String(shop.wallet), error || ''];
+    var items = shop.items || [];
+    for (var i = 0; i < items.length; i++) {
+      var item = items[i];
+      parts.push(item.id + ':' + item.rank + ':' + item.price + ':' + (item.affordable ? 1 : 0) + ':' + (item.maxed ? 1 : 0));
+    }
+    return parts.join('|');
+  }
+
+  function renderShop(shop, error) {
+    var sig = shopSignature(shop, error);
+    if (sig === lastShopSig) return;
+    lastShopSig = sig;
+    shopWalletEl.textContent = '$' + (shop && typeof shop.wallet === 'number' ? shop.wallet : 0);
+    shopErrorEl.textContent = error || '';
+    shopItemsEl.textContent = '';
+    var items = shop && shop.items ? shop.items : [];
+    for (var i = 0; i < items.length; i++) {
+      var item = items[i];
+      var row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'vl-shop-item' + (item.maxed ? ' maxed' : (item.affordable ? '' : ' locked'));
+      row.disabled = !!item.maxed || !item.affordable;
+      row.setAttribute('data-buy', item.id);
+
+      var head = document.createElement('span');
+      head.className = 'vl-shop-line';
+      var name = document.createElement('b');
+      name.textContent = item.name;
+      var rank = document.createElement('em');
+      rank.textContent = item.maxed ? 'MAXED' : 'RANK ' + item.rank + '/' + item.max;
+      head.appendChild(name);
+      head.appendChild(rank);
+      row.appendChild(head);
+
+      var desc = document.createElement('span');
+      desc.className = 'vl-shop-desc';
+      desc.textContent = item.desc;
+      row.appendChild(desc);
+
+      var price = document.createElement('span');
+      price.className = 'vl-shop-price';
+      price.textContent = item.maxed ? 'MAXED' : '$' + item.price;
+      row.appendChild(price);
+
+      shopItemsEl.appendChild(row);
+    }
   }
 
   function fmtTime(seconds) {
@@ -135,6 +218,22 @@
         readyCountEl.textContent = count;
       }
     }
+    var shopVisible = connected && phase === 'freeze' && !!NET.shop;
+    if (shopVisible !== lastShopVisible) {
+      lastShopVisible = shopVisible;
+      shopWrap.style.display = shopVisible ? 'block' : 'none';
+    }
+    if (shopVisible) {
+      renderShop(NET.shop, NET.shopError);
+      var shopMine = NET.readyIds && NET.readyIds.indexOf(NET.id) >= 0;
+      var shopReadyLabel = shopMine ? 'READY ✓' : 'READY';
+      if (shopReadyBtn.__label !== shopReadyLabel) {
+        shopReadyBtn.__label = shopReadyLabel;
+        shopReadyBtn.textContent = shopReadyLabel;
+        shopReadyBtn.disabled = shopMine;
+      }
+    }
+
     if (status !== lastStatus) {
       lastStatus = status;
       root.className = status === 'error' ? 'error' : (status === 'ready' ? 'online' : 'waiting');

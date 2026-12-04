@@ -40,6 +40,7 @@ class Room {
     this.winnerName = '';
     this.draw = false;
     this.roundStartedWith = 0;
+    this.profiles = new Map();
     this.onPlayerCount = this.options.onPlayerCount || null;
   }
 
@@ -100,12 +101,12 @@ class Room {
           player.input = cmd.input;
           player.inputSeq = cmd.seq;
         }
-        Flight.stepShip(player.state, player.input, dt, this.flightStats);
+        Flight.stepShip(player.state, player.input, dt, this.flightStatsFor(player));
         this.keepInsideArena(player);
 
         player.fireCd = Math.max(0, player.fireCd - dt);
         player.missileCd = Math.max(0, player.missileCd - dt);
-        player.energy = Math.min(this.config.energyMax, player.energy + this.config.energyRegen * dt);
+        player.energy = Math.min(this.config.energyMax, player.energy + this.energyRegenFor(player) * dt);
         this.updateLock(player, dt);
         if (player.input.fire) this.fireLaser(player);
         if (player.input.missile) this.fireMissile(player);
@@ -130,6 +131,10 @@ class Room {
     if (this.players.size >= this.config.maxPlayers) return null;
     const id = this.nextId++;
     const name = sanitizeName(rawName, 'Pilot-' + String(id).padStart(2, '0'));
+    const profile = token ? this.profiles.get(token) : null;
+    const upgrades = profile && profile.upgrades
+      ? Object.assign({ speed: 0, damage: 0, recharge: 0, missiles: 0, maxHealth: 0 }, profile.upgrades)
+      : { speed: 0, damage: 0, recharge: 0, missiles: 0, maxHealth: 0 };
     const player = {
       id: id,
       token: token || '',
@@ -155,8 +160,9 @@ class Room {
       input: { thrust: 0, boost: false, pitch: 0, yaw: 0, roll: 0, fire: false, missile: false },
       hull: 0,
       maxHull: this.config.hull,
+      maxMissiles: this.config.missileMax,
       energy: this.config.energyMax,
-      missiles: this.config.missileAmmo,
+      missiles: this.config.missileMax,
       fireCd: 0,
       missileCd: 0,
       muzzle: 0,
@@ -166,14 +172,15 @@ class Room {
       kills: 0,
       assists: 0,
       deaths: 0,
-      wins: 0,
       damage: 0,
       score: 0,
       lastDamagerId: 0,
       lastDamageAt: 0,
+      damagers: Object.create(null),
       deathCause: '',
-      wallet: 0,
-      upgrades: { speed: 0, damage: 0, recharge: 0, missiles: 0, maxHealth: 0 }
+      wallet: profile && typeof profile.wallet === 'number' ? profile.wallet : this.config.startingCredits,
+      wins: profile && typeof profile.wins === 'number' ? profile.wins : 0,
+      upgrades: upgrades
     };
 
     this.players.set(id, player);
@@ -202,6 +209,13 @@ class Room {
   removePlayer(id) {
     const player = this.players.get(id);
     if (!player) return;
+    if (player.token) {
+      this.profiles.set(player.token, {
+        wallet: player.wallet,
+        upgrades: Object.assign({}, player.upgrades),
+        wins: player.wins
+      });
+    }
     this.players.delete(id);
     if (this.onPlayerCount) this.onPlayerCount(this.players.size);
     if (this.players.size === 0) {
@@ -344,10 +358,12 @@ class Room {
     player.alive = true;
     player.spectator = false;
     player.ready = false;
-    player.hull = this.config.hull;
-    player.maxHull = this.config.hull;
+    player.maxHull = this.maxHullFor(player);
+    player.hull = player.maxHull;
+    player.maxMissiles = this.maxMissilesFor(player);
     player.energy = this.config.energyMax;
-    player.missiles = this.config.missileAmmo;
+    player.missiles = player.maxMissiles;
+    player.damagers = Object.create(null);
     player.fireCd = 0;
     player.missileCd = 0;
     player.muzzle = 0;
@@ -357,6 +373,115 @@ class Room {
     player.lastDamagerId = 0;
     player.lastDamageAt = 0;
     player.deathCause = '';
+  }
+
+  maxHullFor(player) {
+    return this.config.hull + (player.upgrades.maxHealth || 0) * this.config.maxHullStep;
+  }
+
+  maxMissilesFor(player) {
+    return this.config.missileMax + (player.upgrades.missiles || 0);
+  }
+
+  dockPrice(base, step, rank) {
+    return Math.round(base + step * rank);
+  }
+
+  shopItems(player) {
+    const d = this.config.dock;
+    const wallet = player.wallet;
+    const make = (id, name, desc, base, step, max, rank) => {
+      const price = this.dockPrice(base, step, rank);
+      const maxed = rank >= max;
+      return {
+        id: id, name: name, desc: desc, rank: rank, max: max,
+        price: maxed ? 0 : price,
+        affordable: !maxed && wallet >= price,
+        maxed: maxed
+      };
+    };
+    return [
+      make('speed', 'ENGINE TUNE',
+        '+' + Math.round(d.speedStep * 100) + '% speed and afterburner',
+        d.speedCost, d.speedCostStep, d.speedMax, player.upgrades.speed || 0),
+      make('damage', 'GUN DAMAGE',
+        '+' + Math.round(d.damageStep * 100) + '% laser damage',
+        d.damageCost, d.damageCostStep, d.damageMax, player.upgrades.damage || 0),
+      make('recharge', 'GUN RECHARGE',
+        '+' + Math.round(d.rechargeStep * 100) + '% fire rate and energy regen',
+        d.rechargeCost, d.rechargeCostStep, d.rechargeMax, player.upgrades.recharge || 0),
+      make('missiles', 'MISSILE BAYS',
+        '+1 maximum missile',
+        d.missileCost, d.missileCostStep, d.missileMax, player.upgrades.missiles || 0),
+      make('maxHealth', 'MAX HULL',
+        '+' + this.config.maxHullStep + ' maximum hull',
+        d.maxHealthCost, d.maxHealthCostStep, d.maxHealthMax, player.upgrades.maxHealth || 0)
+    ];
+  }
+
+  shopWire(player) {
+    return {
+      wallet: player.wallet,
+      maxHull: this.maxHullFor(player),
+      maxMissiles: this.maxMissilesFor(player),
+      items: this.shopItems(player)
+    };
+  }
+
+  handleBuy(player, itemId) {
+    if (this.phase !== 'freeze') {
+      this.send(player, { t: 'shop', shop: this.shopWire(player), error: 'Refits are only available during freeze' });
+      return;
+    }
+    if (!player.alive) return;
+    const id = String(itemId || '');
+    const entry = this.shopItems(player).find((item) => item.id === id);
+    if (!entry) {
+      this.send(player, { t: 'shop', shop: this.shopWire(player), error: 'Unknown refit' });
+      return;
+    }
+    if (entry.maxed) {
+      this.send(player, { t: 'shop', shop: this.shopWire(player), error: 'Already maxed' });
+      return;
+    }
+    if (player.wallet < entry.price) {
+      this.send(player, { t: 'shop', shop: this.shopWire(player), error: 'Not enough credits' });
+      return;
+    }
+    player.wallet -= entry.price;
+    player.upgrades[id] = (player.upgrades[id] || 0) + 1;
+    if (id === 'maxHealth') {
+      player.maxHull = this.maxHullFor(player);
+      player.hull = player.maxHull;
+    } else if (id === 'missiles') {
+      player.maxMissiles = this.maxMissilesFor(player);
+      player.missiles = player.maxMissiles;
+    }
+    this.send(player, { t: 'shop', shop: this.shopWire(player) });
+  }
+
+  flightStatsFor(player) {
+    const mult = 1 + (player.upgrades.speed || 0) * this.config.dock.speedStep;
+    return {
+      cruise: this.config.flight.playerSpeed * mult,
+      boost: this.config.flight.boostSpeed * mult,
+      maxThrottle: 1.25,
+      yawRate: this.config.flight.yawRate,
+      pitchRate: this.config.flight.pitchRate
+    };
+  }
+
+  gunIntervalFor(player) {
+    const step = this.config.dock.rechargeStep;
+    return Math.max(0.03, this.config.fireInterval * Math.pow(1 - step, player.upgrades.recharge || 0));
+  }
+
+  energyRegenFor(player) {
+    return this.config.energyRegen * (1 + (player.upgrades.recharge || 0) * this.config.dock.rechargeStep);
+  }
+
+  laserDamageFor(player) {
+    return this.config.laserDamage * (1 + (player.upgrades.damage || 0) * this.config.dock.damageStep);
   }
 
   randomSpawnPoint() {
@@ -491,7 +616,7 @@ class Room {
   fireLaser(player) {
     if (player.fireCd > 0 || player.energy < this.config.energyCost) return;
     player.energy -= this.config.energyCost;
-    player.fireCd = this.config.fireInterval;
+    player.fireCd = this.gunIntervalFor(player);
     player.muzzle = (player.muzzle + 1) % 2;
 
     const fwd = this.forwardOf(player, { x: 0, y: 0, z: 0 });
@@ -526,7 +651,7 @@ class Room {
       pos: origin,
       vel: { x: dir.x * this.config.boltSpeed, y: dir.y * this.config.boltSpeed, z: dir.z * this.config.boltSpeed },
       life: this.config.boltLife,
-      dmg: this.config.laserDamage
+      dmg: this.laserDamageFor(player)
     });
     this.broadcastEvent({
       kind: 'shot', weapon: 'laser', id: id, ownerId: player.id,
@@ -650,6 +775,7 @@ class Room {
     target.hull = Math.max(0, target.hull - dmg);
     target.lastDamagerId = byId;
     target.lastDamageAt = this.now();
+    if (byId) target.damagers[byId] = this.now();
     const killer = this.players.get(byId);
     if (killer && killer !== target) killer.damage += dmg;
     this.broadcastEvent({
@@ -661,6 +787,14 @@ class Room {
 
   killPlayer(victim, killerId, at) {
     if (!victim.alive) return;
+
+    // The leader bounty is decided before the victim leaves the alive set.
+    let leader = null, topScore = 0;
+    for (const player of this.players.values()) {
+      if (player.alive && player.score > topScore) { topScore = player.score; leader = player; }
+    }
+    const bounty = leader === victim && topScore > 0 ? this.config.leaderBounty : 0;
+
     victim.alive = false;
     victim.hull = 0;
     victim.deaths += 1;
@@ -669,10 +803,29 @@ class Room {
     victim.lockState = 'idle';
     const killer = this.players.get(killerId);
     victim.deathCause = killer && killer !== victim ? killer.name : 'THE VOID';
+    let reward = 0;
     if (killer && killer !== victim) {
       killer.kills += 1;
       killer.score += this.config.killScore;
+      reward = this.config.killReward + bounty;
+      killer.wallet = Math.min(this.config.walletCap, killer.wallet + reward);
     }
+
+    const assistIds = [];
+    const now = this.now();
+    for (const key in victim.damagers) {
+      const id = Number(key);
+      if (id === killerId) continue;
+      if (now - victim.damagers[key] > 6000) continue;
+      const assister = this.players.get(id);
+      if (!assister || assister === victim) continue;
+      assister.assists += 1;
+      assister.score += this.config.assistScore;
+      assister.wallet = Math.min(this.config.walletCap, assister.wallet + this.config.assistReward);
+      assistIds.push(id);
+    }
+    victim.damagers = Object.create(null);
+
     this.broadcastEvent({
       kind: 'kill',
       killerId: killer ? killer.id : null,
@@ -680,7 +833,11 @@ class Room {
       killerName: killer ? killer.name : '',
       victimName: victim.name,
       at: [victim.state.pos.x, victim.state.pos.y, victim.state.pos.z],
-      score: killer ? killer.score : 0
+      score: killer ? killer.score : 0,
+      reward: reward,
+      bounty: bounty,
+      wallet: killer ? killer.wallet : 0,
+      assists: assistIds
     });
   }
 
@@ -695,6 +852,7 @@ class Room {
     if (!player || !player.state || !msg || typeof msg !== 'object') return;
     if (msg.t === 'input') this.handleInput(player, msg);
     else if (msg.t === 'ready') this.handleReady(player);
+    else if (msg.t === 'buy') this.handleBuy(player, msg.item);
     else if (msg.t === 'ping') this.send(player, { t: 'pong', c: msg.c, time: this.now() });
   }
 
@@ -751,7 +909,8 @@ class Room {
       },
       you: this.playerWire(player),
       ships: this.otherShipsWire(player),
-      ready: this.readyIds()
+      ready: this.readyIds(),
+      shop: this.shopWire(player)
     };
   }
 
@@ -767,8 +926,19 @@ class Room {
       maxHull: round2(player.maxHull),
       energy: round2(player.energy),
       missiles: player.missiles,
+      maxMissiles: player.maxMissiles,
+      wallet: player.wallet,
+      upgrades: {
+        speed: player.upgrades.speed || 0,
+        damage: player.upgrades.damage || 0,
+        recharge: player.upgrades.recharge || 0,
+        missiles: player.upgrades.missiles || 0,
+        maxHealth: player.upgrades.maxHealth || 0
+      },
       score: player.score,
       kills: player.kills,
+      assists: player.assists,
+      wins: player.wins,
       deaths: player.deaths,
       alive: player.alive,
       ack: player.inputSeq,
@@ -825,7 +995,8 @@ class Room {
         alive: alive,
         ready: this.readyIds(),
         you: this.playerWire(player),
-        ships: this.otherShipsWire(player)
+        ships: this.otherShipsWire(player),
+        shop: this.shopWire(player)
       });
     }
   }

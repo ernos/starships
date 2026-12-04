@@ -316,8 +316,8 @@ There is only one art slot, and it is optional:
 ## Online mode (opt-in)
 
 The single-player studio build is still the canonical game, but there is now an
-opt-in online mode (M0–M2: connectivity, movement, combat, spectating and round
-restart; economy/bots/leaderboard land in later milestones).
+opt-in online mode (M0–M3: connectivity, movement, combat, spectating, round
+restart and the freeze refit economy; bots/leaderboard land in later milestones).
 
 - **Gate:** `window.VL_NET` is loaded only by the online shell. When it is
   absent, `ONLINE` is false and every online branch in `game.js` is skipped.

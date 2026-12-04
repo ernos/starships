@@ -49,6 +49,7 @@ test('lasers damage and kill, round ends, then respawns', () => {
   assert.strictEqual(pb.alive, false, 'Bravo should be dead');
   assert.strictEqual(pb.hull, 0);
   assert.strictEqual(room.winnerId, pa.id);
+  assert.strictEqual(pa.wallet, config.startingCredits + config.killReward, 'kill pays credits');
   assert.ok(wa.sent.some((m) => m.t === 'event' && m.kind === 'kill' && m.victimId === pb.id));
   assert.ok(wa.sent.some((m) => m.t === 'event' && m.kind === 'shot' && m.weapon === 'laser'));
 
@@ -99,7 +100,7 @@ test('missile lock fires a homing missile and damages the target', () => {
     room.step(1 / 60, now);
   }
 
-  assert.strictEqual(pa.missiles, 2, 'missile ammo consumed');
+  assert.strictEqual(pa.missiles, pa.maxMissiles - 1, 'missile ammo consumed');
   assert.ok(pb.hull < 100, 'missile damaged the target');
   assert.ok(wa.sent.some((m) => m.t === 'event' && m.kind === 'shot' && m.weapon === 'missile'));
 });
