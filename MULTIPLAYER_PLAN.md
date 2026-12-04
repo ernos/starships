@@ -624,8 +624,8 @@ docker compose up -d                  # production
 
 ### 11.3 Deploy shape
 
-- VPS with Docker + Caddy.
-- Target hostname: **`starships.yourdev.net`** → VPS. Caddy obtains TLS and proxies both HTTP and the WebSocket upgrade; see `server/Caddyfile.example`.
+- VPS with nginx + Certbot (or Caddy).
+- Target hostname: **`starships.yourdev.net`** → VPS. nginx serves `server/public`, proxies `/ws` and `/healthz`, and Certbot issues TLS. See [`DEPLOYMENT.md`](DEPLOYMENT.md); `server/Caddyfile.example` remains an alternative.
 - Open 80/443 only; Node listens on localhost.
 - Single region to start; choose the region nearest the expected players.
 - No secrets beyond an optional session-signing key generated on first boot and persisted.

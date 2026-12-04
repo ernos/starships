@@ -339,8 +339,8 @@ land in later milestones).
 - **Tuning:** `game.json` `rules.online` (arena, freeze, hull/weapons, lobby,
   economy) is read by both the client and the server. Do not duplicate those
   numbers in code.
-- **Deploy target:** `starships.yourdev.net` via Caddy reverse proxy; see
-  `server/README.md` and `server/Caddyfile.example`.
+- **Deploy target:** `starships.yourdev.net` via nginx + Certbot; see
+  `DEPLOYMENT.md`, `deploy/nginx/`, and `deploy/systemd/`.
 
 ## Verification checklist
 
