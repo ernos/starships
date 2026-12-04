@@ -84,14 +84,17 @@
      * upgrades persist for the run until the hull is lost. */
     dock: {
       creditsPerScore: 1,
-      speedCost: 120, speedCostStep: 80, speedStep: 0.06, speedMax: 5,
-      damageCost: 140, damageCostStep: 100, damageStep: 0.15, damageMax: 5,
-      rechargeCost: 110, rechargeCostStep: 90, rechargeStep: 0.12, rechargeMax: 5,
-      missileCost: 150, missileCostStep: 120, missileStep: 1, missileMax: 4,
-      maxHealthCost: 200, maxHealthCostStep: 160, maxHealthStep: 1, maxHealthMax: 4,
-      repairCost: 60, repairHeal: 1,
-      rocketCost: 40, rocketPack: 1
-    }
+      speedCost: 200, speedCostStep: 140, speedStep: 0.06, speedMax: 5,
+      damageCost: 220, damageCostStep: 170, damageStep: 0.15, damageMax: 5,
+      rechargeCost: 180, rechargeCostStep: 150, rechargeStep: 0.12, rechargeMax: 5,
+      missileCost: 260, missileCostStep: 200, missileStep: 1, missileMax: 4,
+      maxHealthCost: 320, maxHealthCostStep: 260, maxHealthStep: 1, maxHealthMax: 4,
+      repairCost: 100, repairHeal: 1,
+      rocketCost: 60, rocketPack: 1
+    },
+    /* Visual battle-damage bands, as a fraction of maximum hull. At or below
+     * these ratios the Vanguard shows scorch marks, then smoke, then fire. */
+    damageFx: { damaged: 0.5, smoke: 0.4, fire: 0.3 }
   };
   function merge(fallback, value) {
     if (typeof fallback === 'number') return typeof value === 'number' && isFinite(value) ? value : fallback;
@@ -637,6 +640,231 @@
     if (sound !== false) sfxBoom(size);
   }
 
+  /* ------------------------------------------------------ 7b. PLAYER DAMAGE FX */
+  /* Battle damage follows the hull: scorched plates at the "damaged" band,
+   * smoke at the "smoke" band and open flames at the "fire" band. The attached
+   * rig carries the visible scars and flame licks; the puff pools carry smoke
+   * and embers in world space so they trail and fade behind the ship. */
+  var damageRig = null;
+  var damageState = 0;               // 0 clean · 1 damaged · 2 smoking · 3 burning
+  var smokePuffs = [], smokeCursor = 0, smokeClock = 0;
+  var firePuffs = [], fireCursor = 0, fireClock = 0, emberClock = 0;
+
+  function attachDamageRig(node) {
+    var rig = new THREE.Group();
+    rig.visible = false;
+    var scorch = new THREE.MeshBasicMaterial({ color: 0x08090b, transparent: true, opacity: 0.92, depthWrite: false });
+    var char = new THREE.MeshBasicMaterial({ color: 0x24120a, transparent: true, opacity: 0.9, depthWrite: false });
+    var crack = new THREE.MeshBasicMaterial({ color: 0xff7a2a, transparent: true, opacity: 0.9, toneMapped: false });
+    function scar(geo, mat, x, y, z, rx, ry, rz) {
+      var m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z);
+      m.rotation.set(rx || 0, ry || 0, rz || 0);
+      rig.add(m);
+      return m;
+    }
+    // scorched wing roots, hull scars and a peeled plate hanging off the wing
+    scar(new THREE.BoxGeometry(1.35, 0.035, 0.8), scorch, 1.55, 0.165, -0.45, 0, 0.18, 0);
+    scar(new THREE.BoxGeometry(0.9, 0.035, 0.55), scorch, -1.85, 0.165, -0.55, 0, -0.24, 0);
+    scar(new THREE.BoxGeometry(0.52, 0.035, 0.9), char, 0.12, 0.355, 0.4, 0, 0.05, 0);
+    scar(new THREE.BoxGeometry(0.42, 0.035, 0.34), char, 0.32, 0.355, -0.2, 0, 0.5, 0);
+    scar(new THREE.BoxGeometry(0.7, 0.03, 0.3), scorch, 2.25, 0.2, -0.7, 0.12, 0.35, 0.4);
+    // glowing fractures make the scorched state legible at combat distance
+    scar(new THREE.BoxGeometry(0.95, 0.03, 0.05), crack, 1.5, 0.185, -0.22, 0, 0.24, 0);
+    scar(new THREE.BoxGeometry(0.7, 0.03, 0.045), crack, -1.6, 0.185, -0.42, 0, -0.2, 0);
+    scar(new THREE.BoxGeometry(0.05, 0.03, 0.62), crack, 0.08, 0.375, 0.28, 0, 0, 0);
+    // emergency sparks at the breaches
+    var sparks = [];
+    for (var i = 0; i < 2; i++) {
+      var sp = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: GLOW_TEX, color: 0xffb04a, transparent: true, opacity: 0.9,
+        depthWrite: false, blending: THREE.AdditiveBlending, fog: false
+      }));
+      sp.position.set(i ? -1.15 : 1.35, 0.32, i ? 0.5 : 0.15);
+      sp.scale.setScalar(0.42);
+      rig.add(sp);
+      sparks.push(sp);
+    }
+    // steady breach glow: even a lightly damaged hull shows hot wounds
+    var embers = [];
+    for (var b = 0; b < 2; b++) {
+      var em = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: GLOW_TEX, color: b ? 0xff5a2a : 0xff9640, transparent: true, opacity: 0.4,
+        depthWrite: false, blending: THREE.AdditiveBlending, fog: false
+      }));
+      em.position.set(b ? -1.15 : 1.35, 0.33, b ? 0.5 : 0.15);
+      em.scale.setScalar(0.72);
+      rig.add(em);
+      embers.push(em);
+    }
+    // persistent flame licks, only shown while burning
+    var flames = [];
+    for (var f = 0; f < 2; f++) {
+      var fl = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: GLOW_TEX, color: f ? 0xffd166 : 0xff7a1e, transparent: true, opacity: 0.9,
+        depthWrite: false, blending: THREE.AdditiveBlending, fog: false
+      }));
+      fl.position.set(f ? -0.95 : 0.85, 0.34, f ? 0.3 : 0.55);
+      fl.scale.setScalar(f ? 1.0 : 1.35);
+      fl.visible = false;
+      rig.add(fl);
+      flames.push(fl);
+    }
+    rig.userData.sparks = sparks;
+    rig.userData.embers = embers;
+    rig.userData.flames = flames;
+    node.add(rig);
+    damageRig = rig;
+  }
+
+  function makePuffs(count, color, additive, baseSize, grow, fade) {
+    var pool = [];
+    for (var i = 0; i < count; i++) {
+      var mat = new THREE.SpriteMaterial({
+        map: GLOW_TEX, color: color, transparent: true, opacity: 0,
+        depthWrite: false, fog: false,
+        blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending
+      });
+      var sp = new THREE.Sprite(mat);
+      sp.visible = false;
+      scene.add(sp);
+      pool.push({ node: sp, life: 0, max: 1, size: baseSize, grow: grow, fade: fade });
+    }
+    return pool;
+  }
+  smokePuffs = makePuffs(22, 0x7c828c, false, 1.4, 4.4, 0.62);
+  firePuffs = makePuffs(18, 0xff8a2a, true, 1.0, 2.4, 0.95);
+
+  var dmgPos = new THREE.Vector3(), dmgVel = new THREE.Vector3();
+  function damagePoint(x, y, z, out) {
+    out.set(x, y, z).applyQuaternion(updateRenderQuat()).add(player.pos);
+    return out;
+  }
+  function emitSmoke(x, y, z) {
+    var p = smokePuffs[smokeCursor];
+    smokeCursor = (smokeCursor + 1) % smokePuffs.length;
+    damagePoint(x, y, z, p.node.position);
+    p.vel = p.vel || new THREE.Vector3();
+    p.vel.set(rnd(-1.2, 1.2), rnd(1.4, 3.4), rnd(3.4, 8.0)).applyQuaternion(updateRenderQuat());
+    p.vel.addScaledVector(player.vel, 0.35);
+    p.life = p.max = rnd(0.9, 1.6);
+    p.size = rnd(0.9, 1.4);
+    p.grow = rnd(3.4, 4.8);
+    p.node.material.color.setHex(Math.random() < 0.4 ? 0x9aa0aa : 0x6e7480);
+    p.node.material.opacity = p.fade;
+    p.node.visible = true;
+  }
+  function emitFire(x, y, z) {
+    var p = firePuffs[fireCursor];
+    fireCursor = (fireCursor + 1) % firePuffs.length;
+    damagePoint(x, y, z, p.node.position);
+    p.vel = p.vel || new THREE.Vector3();
+    p.vel.set(rnd(-1.8, 1.8), rnd(1.0, 3.2), rnd(2.5, 6.5)).applyQuaternion(updateRenderQuat());
+    p.vel.addScaledVector(player.vel, 0.45);
+    p.life = p.max = rnd(0.28, 0.55);
+    p.size = rnd(0.6, 0.95);
+    p.grow = rnd(1.8, 3.0);
+    p.node.material.color.setHex(Math.random() < 0.4 ? 0xffd166 : 0xff5a1e);
+    p.node.material.opacity = p.fade;
+    p.node.visible = true;
+  }
+  function emitEmber(x, y, z) {
+    damagePoint(x, y, z, dmgPos);
+    dmgVel.set(rnd(-4, 4), rnd(1, 6), rnd(2, 8)).applyQuaternion(updateRenderQuat());
+    spawnParticle(dmgPos.x, dmgPos.y, dmgPos.z, dmgVel.x, dmgVel.y, dmgVel.z,
+      rnd(0.25, 0.6), rnd(0.25, 0.5), Math.random() < 0.5 ? 0xffd166 : 0xff7a1e, 2.2);
+  }
+  function updatePuffPool(pool, dt) {
+    for (var i = 0; i < pool.length; i++) {
+      var p = pool[i];
+      if (p.life <= 0) { if (p.node.visible) p.node.visible = false; continue; }
+      p.life -= dt;
+      if (p.life <= 0) { p.node.visible = false; continue; }
+      var k = 1 - p.life / p.max;
+      p.node.position.addScaledVector(p.vel, dt);
+      p.node.visible = true;
+      p.node.scale.setScalar(p.size + (p.grow - p.size) * k);
+      p.node.material.opacity = (1 - k) * p.fade;
+    }
+  }
+
+  function updatePlayerDamage(dt, t) {
+    var ratio = hearts / Math.max(1, maxHearts());
+    var dx = R.damageFx;
+    var state = ratio <= dx.fire ? 3 : ratio <= dx.smoke ? 2 : ratio <= dx.damaged ? 1 : 0;
+    damageState = state;
+    var showRig = state > 0 && phase !== 'lost';
+    if (damageRig) {
+      damageRig.visible = showRig;
+      var sparks = damageRig.userData.sparks;
+      for (var i = 0; i < sparks.length; i++) {
+        if (showRig) {
+          sparks[i].visible = Math.random() < (state >= 3 ? 0.55 : state >= 2 ? 0.4 : 0.28);
+          sparks[i].material.opacity = 0.45 + Math.random() * 0.5;
+          sparks[i].scale.setScalar(0.3 + Math.random() * 0.35);
+        } else {
+          sparks[i].visible = false;
+        }
+      }
+      var flames = damageRig.userData.flames;
+      var embers = damageRig.userData.embers;
+      for (var b = 0; b < embers.length; b++) {
+        embers[b].visible = showRig;
+        if (showRig) {
+          var es = 0.72 + Math.sin(t * 9 + b * 2.4) * 0.14 + Math.random() * 0.12;
+          if (state >= 2) es += 0.18;
+          embers[b].scale.setScalar(es);
+          embers[b].material.opacity = (state >= 2 ? 0.5 : 0.34) + Math.random() * 0.22;
+        }
+      }
+      for (var f = 0; f < flames.length; f++) {
+        flames[f].visible = state >= 3;
+        if (state >= 3) {
+          var fs = 0.9 + Math.sin(t * 23 + f * 2.1) * 0.25 + Math.random() * 0.18;
+          flames[f].scale.setScalar((f ? 1.0 : 1.35) * fs);
+          flames[f].material.opacity = 0.55 + Math.random() * 0.35;
+        }
+      }
+    }
+    // failing engine glows: amber at light damage, sputtering orange when hurt
+    var engines = player.node && player.node.userData.engines;
+    if (engines && state > 0) {
+      for (var e = 0; e < engines.length; e++) {
+        engines[e].material.color.setHex(state >= 2 ? 0xff5a2e : 0xffb050);
+        engines[e].material.opacity *= state >= 3 ? (0.35 + Math.random() * 0.35) : 0.75;
+      }
+    }
+    var active = phase === 'playing' || phase === 'dock';
+    if (active && state >= 2) {
+      smokeClock += dt;
+      while (smokeClock > 0.085) {
+        smokeClock -= 0.085;
+        if (Math.random() < 0.5) emitSmoke(1.25, 0.35, 0.15);
+        else emitSmoke(-0.85, 0.3, 1.05);
+      }
+    } else {
+      smokeClock = 0;
+    }
+    if (active && state >= 3) {
+      fireClock += dt;
+      while (fireClock > 0.045) {
+        fireClock -= 0.045;
+        emitFire(0.9, 0.35, 0.55);
+        emitFire(-0.95, 0.3, 0.3);
+      }
+      emberClock += dt;
+      while (emberClock > 0.16) {
+        emberClock -= 0.16;
+        emitEmber(Math.random() < 0.5 ? 0.9 : -0.95, 0.35, 0.45);
+      }
+    } else {
+      fireClock = 0;
+      emberClock = 0;
+    }
+    updatePuffPool(smokePuffs, dt);
+    updatePuffPool(firePuffs, dt);
+  }
+
   /* ------------------------------------------------------------------ 8. AUDIO */
   var audio = null, muted = false, engineGain = null, engineOsc = null;
   function initAudio() {
@@ -915,7 +1143,24 @@
     '#vl-hud #vl-dock .dock-hint{font-size:.8em;letter-spacing:.16em;color:#7fb9d6;opacity:.7}',
     '@media (max-width:640px){#vl-hud #vl-dock .dock-grid{grid-template-columns:1fr}',
     '#vl-hud #vl-dock .dock-head h2{font-size:18px}#vl-hud #vl-dock .dock-purse b{font-size:1.3em}}',
+    /* "Sector clear — ready to dock" prompt: stays out of the way while the
+     * pilot sweeps the field for leftover pods. */
+    '#vl-hud #vl-ready{position:absolute;left:50%;bottom:7vmin;transform:translateX(-50%);display:none;z-index:7;pointer-events:none;',
+    'text-align:center}',
+    '#vl-hud #vl-ready.on{display:block;pointer-events:auto}',
+    '#vl-hud #vl-dock-btn{display:block;pointer-events:auto;cursor:pointer;margin:0 auto;padding:.7em 1.4em;border-radius:12px;',
+    'font:inherit;color:#eafcff;letter-spacing:.14em;border:1px solid rgba(94,242,255,.55);',
+    'background:linear-gradient(180deg,rgba(14,44,84,.86),rgba(5,14,30,.82));',
+    'box-shadow:0 0 26px rgba(40,170,255,.35),inset 0 0 22px rgba(40,170,255,.10);',
+    'animation:vlpulse 1.8s ease-in-out infinite}',
+    '#vl-hud #vl-dock-btn:hover{border-color:rgba(94,242,255,.95);box-shadow:0 0 36px rgba(40,190,255,.55)}',
+    '#vl-hud #vl-dock-btn b{display:block;font-size:1.15em;font-weight:800;letter-spacing:.28em;color:#9ff4ff;',
+    'text-shadow:0 0 16px rgba(94,242,255,.7)}',
+    '#vl-hud #vl-dock-btn span{display:block;margin-top:.35em;font-size:.78em;letter-spacing:.18em;color:#b8dcf2;opacity:.85}',
+    '#vl-hud #vl-dock-btn i{display:block;margin-top:.45em;font-style:normal;font-size:.82em;font-weight:800;',
+    'letter-spacing:.2em;color:#ffd166}',
     '#vl-hud.touch .br{bottom:calc(11.4vmin + clamp(64px,10vmin,104px) + 10px)}',
+    '#vl-hud.touch #vl-ready{bottom:24vmin}',
     '#vl-hud.touch #vl-hint{display:none}',
     '@media (max-width:1000px){#vl-hud #vl-hint{display:none}#vl-hud .tl{min-width:9em}}',
     '@media (max-width:620px){#vl-hud .bl{min-width:10em}}'
@@ -949,6 +1194,8 @@
     '<div class="btn" id="vl-thr-up">THR+</div><div class="btn" id="vl-thr-down">THR-</div>' +
     '<div class="btn" id="vl-fire">FIRE</div><div class="btn" id="vl-msl">MSL</div></div>' +
     '<div id="vl-hint">W/S thrust · ↑/↓ pitch (inverted, loops) · A/D yaw · Q/E or ←/→ roll · SHIFT boost · SPACE lasers · F missiles · P pause</div>' +
+    '<div id="vl-ready"><button type="button" id="vl-dock-btn">' +
+    '<b>SECTOR CLEAR</b><span>PRESS ENTER OR TAP TO OPEN</span><i>★ STARSHIP DOCK ★</i></button></div>' +
     '<div id="vl-dock"><div class="dock-panel">' +
     '<div class="dock-head"><div><div class="dock-kicker">STARSHIP DOCK</div><h2>REFIT THE VANGUARD</h2></div>' +
     '<div class="dock-purse"><span>CREDITS</span><b id="vl-dock-funds">$0</b></div></div>' +
@@ -965,6 +1212,7 @@
   var creditsEl = $('vl-credits');
   var dockWrap = $('vl-dock'), dockItemsEl = $('vl-dock-items'), dockFundsEl = $('vl-dock-funds');
   var dockSubEl = $('vl-dock-sub'), dockLaunchBtn = $('vl-dock-launch');
+  var dockReadyWrap = $('vl-ready'), dockBtn = $('vl-dock-btn');
   var tmpHdg = new THREE.Vector3();
   var headingEl = 0;
   var hullEl = $('vl-hull'), energyEl = $('vl-energy'), energyBar = $('vl-energyBar');
@@ -1016,7 +1264,7 @@
   /* ------------------------------------------------------------- 10. GAME STATE */
   var phase = 'title', paused = false, score = 0, best = 0, level = 1, combo = 0, comboBest = 1;
   var hearts = R.hearts, energy = R.energyMax, missiles = R.missileAmmo;
-  var waveCleared = false, waveTimer = 0, startedAt = 0, elapsed = 0, fps = 60;
+  var waveCleared = false, waveTimer = 0, dockReady = false, startedAt = 0, elapsed = 0, fps = 60;
   var invulnerable = 0, shakeBase = 0, bannerTimer = 0, damageTimer = 0, hitTimer = 0;
   var healFlash = 0, healPips = 0;   // green pulse on the hull pips after a repair
   var missileCooldown = 0;
@@ -1070,6 +1318,7 @@
     muzzle: 0
   };
   player.node = buildPlayer();
+  attachDamageRig(player.node);
   scene.add(player.node);
 
   var enemies = [];
@@ -1535,6 +1784,8 @@
     clearEntities();
     bossWrap.style.display = 'none';
     dockWrap.classList.remove('on');
+    dockReadyWrap.classList.remove('on');
+    dockReady = false;
     rebuildHullPips();
     rebuildMissilePips();
     renderDock();
@@ -1573,13 +1824,22 @@
     player.node.visible = false;
     bossWrap.style.display = 'none';
     dockWrap.classList.remove('on');
+    dockReadyWrap.classList.remove('on');
+    dockReady = false;
     updateCard();
     post({ type: 'state', phase: phase, score: score });
   }
 
   function togglePause() {
-    if (phase === 'playing') { phase = 'paused'; updateCard(); }
-    else if (phase === 'paused') { phase = 'playing'; updateCard(); }
+    if (phase === 'playing') {
+      phase = 'paused';
+      dockReadyWrap.classList.remove('on');
+      updateCard();
+    } else if (phase === 'paused') {
+      phase = 'playing';
+      if (dockReady) dockReadyWrap.classList.add('on');
+      updateCard();
+    }
   }
 
   /* ---------------------------------------------------- 13b. STARSHIP DOCK */
@@ -1696,8 +1956,11 @@
     return bought;
   }
 
-  function openDock() {
+  function openDock(force) {
     if (phase !== 'playing') return false;
+    if (!dockReady && !force) return false;
+    dockReady = false;
+    dockReadyWrap.classList.remove('on');
     phase = 'dock';
     paused = false;
     waveCleared = false;
@@ -1715,6 +1978,8 @@
   function launchFromDock() {
     if (phase !== 'dock') return false;
     dockWrap.classList.remove('on');
+    dockReadyWrap.classList.remove('on');
+    dockReady = false;
     level += 1;
     waveCleared = false;
     waveTimer = 0;
@@ -1753,6 +2018,10 @@
     event.preventDefault();
     launchFromDock();
   });
+  dockBtn.addEventListener('click', function (event) {
+    event.preventDefault();
+    openDock();
+  });
 
   /* ----------------------------------------------------------------- 14. INPUT */
   var keys = {};
@@ -1776,6 +2045,11 @@
         var dm = /^(?:Digit|Numpad)([1-7])$/.exec(event.code);
         if (dm) buyDockItem(DOCK_ORDER[parseInt(dm[1], 10) - 1]);
       }
+      event.preventDefault();
+      return;
+    }
+    if (phase === 'playing' && dockReady && (event.code === 'Enter' || event.code === 'NumpadEnter')) {
+      openDock();
       event.preventDefault();
       return;
     }
@@ -2080,7 +2354,12 @@
       }
       if (waveCleared) {
         waveTimer -= dt;
-        if (waveTimer <= 0) openDock();
+        // Hold the field open: the pilot can still sweep for pods before
+        // choosing to dock. Nothing advances until the prompt is used.
+        if (waveTimer <= 0 && !dockReady) {
+          dockReady = true;
+          dockReadyWrap.classList.add('on');
+        }
       }
 
       // ---- pickups drift in (a damaged hull gets pods a little more often)
@@ -2125,6 +2404,7 @@
       eng[ei].material.opacity = 0.78 + boostK * 0.2;
       eng[ei].material.color.setHex(invulnerable > 0 ? 0xff5a7a : C.cyan);
     }
+    updatePlayerDamage(dt, t);
     if (engineGain) engineGain.gain.value = muted ? 0 : (0.035 + boostK * 0.04);
 
     // ---- enemy visuals
@@ -3062,7 +3342,7 @@
       level: level, combo: combo, hearts: hearts,
       dollars: dollars,
       maxHearts: maxHearts(), maxMissiles: maxMissiles(),
-      atDock: phase === 'dock',
+      atDock: phase === 'dock', dockReady: dockReady, damageState: damageState,
       upgrades: {
         speed: upgrades.speed, damage: upgrades.damage, recharge: upgrades.recharge,
         missiles: upgrades.missiles, maxHealth: upgrades.maxHealth
@@ -3120,7 +3400,7 @@
       healFlash = 0; healPips = 0;
       return hearts;
     },
-    dock: function () { return openDock(); },
+    dock: function () { return openDock(true); },
     credits: function (n) {
       if (typeof n === 'number' && isFinite(n)) dollars = Math.max(0, Math.floor(n));
       return dollars;
@@ -3156,6 +3436,12 @@
       return;
     }
     if (phase !== 'playing') return;
+    if (dockReady) {
+      // The field is clear and the dock prompt is up: bank the refit.
+      autoInput.yaw = 0; autoInput.pitch = 0; autoInput.fire = false;
+      openDock();
+      return;
+    }
     var target = null, bestScore = Infinity;
     for (var i = 0; i < enemies.length; i++) {
       var e = enemies[i];
