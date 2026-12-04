@@ -1,0 +1,14 @@
+{
+  "number": 26,
+  "buildId": "f6445475cb47",
+  "createdAt": "2026-12-04T22:02:32.457Z",
+  "note": "Dispose remote nameplate textures on leave/reconnect",
+  "title": "Void Lance",
+  "bytes": 929308,
+  "files": {
+    "game.js": "70363659c7ef4576ed52007f6330ce647c04ff5e8f7b48c26fb8e6e5710f2063",
+    "game.json": "f07de518a2d03b6247b64ce0d554380a41caed75f5536e6c91d63913d04a4da8",
+    "assets/ASSETS.json": "c1adf57d033a9803e86f7298d489e18c1994648e7346c01da72213ba1e0ff30a",
+    "assets/background.svg": "586ab4092c842d4136ef858abdb0cee03198b65df656d75412537f517d65247f"
+  }
+}

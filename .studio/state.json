@@ -5,10 +5,10 @@
   "orientation": "landscape",
   "build": {
     "artifact": "/home/ubuntu/void-lance/dist/index.html",
-    "buildId": "06f40919d2dc",
-    "bytes": 916490,
+    "buildId": "e78d340c675e",
+    "bytes": 941846,
     "title": "Void Lance",
-    "builtAt": "2026-12-04T20:52:46.917Z"
+    "builtAt": "2026-12-04T22:40:32.214Z"
   },
   "slots": {
     "background": {
@@ -35,6 +35,60 @@
   },
   "jobs": [],
   "versions": [
+    {
+      "number": 31,
+      "note": "M4 bots: lobby fill, bot combat/refits, takeover on disconnect, bot nameplates",
+      "createdAt": "2026-12-04T22:40:32.232Z",
+      "buildId": "e78d340c675e"
+    },
+    {
+      "number": 30,
+      "note": "Show awarded credits in the online kill toast",
+      "createdAt": "2026-12-04T22:29:58.228Z",
+      "buildId": "daac19ce33c8"
+    },
+    {
+      "number": 29,
+      "note": "M3 freeze shop: persistent wallets/upgrades, kill and assist rewards, server-validated refits",
+      "createdAt": "2026-12-04T22:28:45.681Z",
+      "buildId": "347482a75a8e"
+    },
+    {
+      "number": 28,
+      "note": "Show the reticle hit marker for confirmed online hits",
+      "createdAt": "2026-12-04T22:17:10.477Z",
+      "buildId": "182703ff79ff"
+    },
+    {
+      "number": 27,
+      "note": "M2 combat: authoritative lasers/missiles, hull damage, kills, spectating, last-alive winner and round restart",
+      "createdAt": "2026-12-04T22:16:22.612Z",
+      "buildId": "daea7bf2406a"
+    },
+    {
+      "number": 26,
+      "note": "Dispose remote nameplate textures on leave/reconnect",
+      "createdAt": "2026-12-04T22:02:32.457Z",
+      "buildId": "f6445475cb47"
+    },
+    {
+      "number": 25,
+      "note": "Reset online prediction state on reconnect; 15s freeze with all-ready skip; online defaults",
+      "createdAt": "2026-12-04T22:00:19.988Z",
+      "buildId": "dbb50d7f0425"
+    },
+    {
+      "number": 24,
+      "note": "Add opt-in online mode (M0/M1): websocket transport, shared flight, prediction, remote ships; offline unchanged",
+      "createdAt": "2026-12-04T21:58:21.621Z",
+      "buildId": "a1eb2013f110"
+    },
+    {
+      "number": 23,
+      "note": "Make radar left/right follow the screen so inverted flight stays aligned",
+      "createdAt": "2026-12-04T20:56:51.288Z",
+      "buildId": "ea13292d8736"
+    },
     {
       "number": 22,
       "note": "Amber/orange failing engines mark damage from the chase camera; expose damageState",
@@ -70,62 +124,8 @@
       "note": "Hide the dock prompt while paused; restore it on resume",
       "createdAt": "2026-12-04T20:32:16.188Z",
       "buildId": "f3e4e5470cdf"
-    },
-    {
-      "number": 16,
-      "note": "Sector clear holds the field with a choose-to-dock prompt; raise dock prices",
-      "createdAt": "2026-12-04T20:31:01.454Z",
-      "buildId": "6be53884206d"
-    },
-    {
-      "number": 15,
-      "note": "Exported",
-      "createdAt": "2026-12-04T20:07:18.427Z",
-      "buildId": "97bd562b24e7"
-    },
-    {
-      "number": 14,
-      "note": "Report the dock as playing for host playtests; expose atDock instead",
-      "createdAt": "2026-12-04T20:01:49.292Z",
-      "buildId": "247c897bcbfb"
-    },
-    {
-      "number": 13,
-      "note": "Exported",
-      "createdAt": "2026-12-04T19:58:14.467Z",
-      "buildId": "9a372b67c315"
-    },
-    {
-      "number": 12,
-      "note": "Enemy difficulty curve: softer opening sectors, stats/aim ramp per sector",
-      "createdAt": "2026-12-04T19:34:36.759Z",
-      "buildId": "c55b980b4ac2"
-    },
-    {
-      "number": 11,
-      "note": "Exported",
-      "createdAt": "2026-12-04T19:22:33.671Z",
-      "buildId": "5b17e17fc949"
-    },
-    {
-      "number": 10,
-      "note": "Exported",
-      "createdAt": "2026-12-04T19:22:15.363Z",
-      "buildId": "a9dfe0ae3471"
-    },
-    {
-      "number": 9,
-      "note": "Exported",
-      "createdAt": "2026-12-04T19:21:56.034Z",
-      "buildId": "4b43a959707b"
-    },
-    {
-      "number": 8,
-      "note": "Rebuilt from the sidebar",
-      "createdAt": "2026-12-04T19:21:34.974Z",
-      "buildId": "a175d0189047"
     }
   ],
   "share": null,
-  "updatedAt": "2026-12-04T20:52:46.937Z"
+  "updatedAt": "2026-12-04T22:40:32.251Z"
 }

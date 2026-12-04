@@ -7461,11 +7461,20 @@ void main() {
     var flat = Math.hypot(fwdX, fwdZ);
     if (flat < 0.12) { fwdX = 0; fwdZ = -1; flat = 1; }
     fwdX /= flat; fwdZ /= flat;
-    var rightX = -fwdZ, rightZ = fwdX;
+    /* Radar left/right must agree with the screen, not with the world horizon:
+     * when the Vanguard rolls inverted, a target on the right of the view is on
+     * the ship's left, so use the camera's true right axis for the radar's u
+     * instead of deriving it from the flattened heading. v stays heading-up so
+     * contacts behind still read at the bottom of the disc. */
+    camera.updateMatrixWorld();
+    var camM = camera.matrixWorld.elements;
+    var crx = camM[0], cry = camM[1], crz = camM[2];
     for (var i = 0; i < enemies.length; i++) {
-      var dx = enemies[i].pos.x - player.pos.x, dz = enemies[i].pos.z - player.pos.z;
-      var u = (dx * rightX + dz * rightZ) / range;
-      var v = (dx * fwdX + dz * fwdZ) / range;
+      var rdx = enemies[i].pos.x - player.pos.x;
+      var rdy = enemies[i].pos.y - player.pos.y;
+      var rdz = enemies[i].pos.z - player.pos.z;
+      var u = (rdx * crx + rdy * cry + rdz * crz) / range;
+      var v = (rdx * fwdX + rdz * fwdZ) / range;
       if (u * u + v * v > 1.05) continue;
       var px = c + u * (c - 10), py = c - v * (c - 10);
       var col = enemies[i].type === 'boss' ? '#ff3b4d' : (enemies[i].type === 'ace' ? '#ffc25c' : '#ff4fa3');
@@ -7477,9 +7486,11 @@ void main() {
     // supply pods: green = hull patch, amber = missile, cyan = score shard
     for (var pi = 0; pi < pickups.length; pi++) {
       var pk = pickups[pi];
-      var pdx = pk.pos.x - player.pos.x, pdz = pk.pos.z - player.pos.z;
-      var pu = (pdx * rightX + pdz * rightZ) / range;
-      var pv = (pdx * fwdX + pdz * fwdZ) / range;
+      var prdx = pk.pos.x - player.pos.x;
+      var prdy = pk.pos.y - player.pos.y;
+      var prdz = pk.pos.z - player.pos.z;
+      var pu = (prdx * crx + prdy * cry + prdz * crz) / range;
+      var pv = (prdx * fwdX + prdz * fwdZ) / range;
       if (pu * pu + pv * pv > 1.05) continue;
       var ppx = c + pu * (c - 10), ppy = c - pv * (c - 10);
       var pcol = pk.type === 'repair' ? '#6dffb0' : pk.type === 'overhaul' ? '#eafff4'

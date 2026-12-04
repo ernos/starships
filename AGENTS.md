@@ -10,7 +10,7 @@ shards, and survive a dreadnought every fifth sector.
 
 It is a **DSH Game Studio "voxel"-template project**. That means:
 
-- The game is **one classic-script file**: [`game.js`](game.js) (~2 850 lines), no
+- The game is **one classic-script file**: [`game.js`](game.js) (~3 700 lines), no
   modules, no bundler, no npm dependencies.
 - **All art is drawn in code** with three.js (`window.THREE`, supplied by the
   host page). There are no sprites, no meshes on disk, no fonts to fetch.
@@ -18,11 +18,16 @@ It is a **DSH Game Studio "voxel"-template project**. That means:
   game reads it. Nothing is imported.
 - Ships are drawn twice from the same source: once in the live scene
   (`BUILDERS`) and once as studio close-ups (`renderSlots`). Keep both working.
-- Everything ships inside a strict CSP (`default-src 'none'; connect-src 'none'`).
-  **No network at runtime.** Any new asset must be inlined as a `data:` URL.
+- The single-player build ships inside a strict CSP
+  (`default-src 'none'; connect-src 'none'`). **No network at runtime.** Any new
+  asset must be inlined as a `data:` URL. The opt-in online shell relaxes
+  `connect-src` for WebSocket only — see **Online mode (opt-in)** below.
 
-There is no package manager, test runner, or linter. The build and playtest
-loop is described below and is the only supported way to validate a change.
+The game client has no package manager, bundler, test runner or linter. The
+opt-in online server under `server/` is a small Node package with one runtime
+dependency (`ws`) and `node --test` suites; that is the only place a package
+manager is used. The build and playtest loop below is still the only supported
+way to validate the single-player game.
 
 ## TL;DR for agents
 
@@ -54,6 +59,9 @@ assets/
   ASSETS.json           Tool-owned manifest of applied art. Do not hand-edit.
 dist/index.html         Build artifact: game.js + three.js + assets inlined.
 export/void-lance.html  Self-contained shareable build (game_studio_export).
+server/                 Opt-in online room (Node `ws`) + its build script/tests.
+online/                 Online client transport + status overlay.
+shared/flight.js        Flight model used by the browser prediction and server.
 .studio/                Tool-owned studio state — do not edit.
   state.json            Build id, slot records, spend, version list.
   versions/<n>.json     One immutable record per build (note + file hashes).
@@ -265,7 +273,9 @@ There is only one art slot, and it is optional:
 - **Style**: strict ES5, 2-space indent, banner comments between sections,
   `var` declarations grouped at the top of a section.
 - **Never** add a build step, a dependency, a `fetch`, a web font or a remote
-  image. CSP forbids it and the game must stay a single classic script.
+  image to the **single-player game**. CSP forbids it and `game.js` must stay a
+  single classic script. The opt-in online server is separate and may depend on
+  `ws`.
 - **Shared temporaries**: the file reuses `tmpA`/`tmpB`/`tmpC`, `tmpQ`,
   `tmpM`, `boltDummy`, `partDummy` etc. to avoid per-frame allocation. Do not
   hold a reference to one across a call that also uses it.
@@ -303,6 +313,35 @@ There is only one art slot, and it is optional:
 - **A build that changes nothing creates no version.** If the user expects a new
   version and the number did not move, the sources were byte-identical.
 
+## Online mode (opt-in)
+
+The single-player studio build is still the canonical game, but there is now an
+opt-in online mode (M0–M4: connectivity, movement, combat, spectating, round
+restart, freeze refit economy and bot fill/takeover; leaderboard/HUD polish
+land in later milestones).
+
+- **Gate:** `window.VL_NET` is loaded only by the online shell. When it is
+  absent, `ONLINE` is false and every online branch in `game.js` is skipped.
+  Never assume `window.VL_NET` exists inside the studio build.
+- **Directories:** `server/` (Node `ws` room), `shared/flight.js` (flight model
+  used by both sides), `online/net.js` (transport/interpolation),
+  `online/ui.js` + `online/ui.css` (status/ready overlay).
+- **Online client build:** `cd server && npm run build` rewrites
+  `server/public/` from the live `game.js`, `shared/`, `online/`, and the
+  three.js runtime extracted from `dist/index.html`. `server/public/` is
+  generated — do not hand-edit it.
+- **Run:** `cd server && npm start` (default `http://localhost:8080`). The
+  first player starts a 15 s FREEZE; Enter/READY skips it when everyone is
+  ready. A second browser window joins the same room.
+- **Test:** `cd server && npm test` (`node --test`: flight, room, websocket
+  integration). `NET_DELAY_MS=100` is a test-only one-way delay; keep it 0 in
+  production.
+- **Tuning:** `game.json` `rules.online` (arena, freeze, hull/weapons, lobby,
+  economy) is read by both the client and the server. Do not duplicate those
+  numbers in code.
+- **Deploy target:** `starships.yourdev.net` via Caddy reverse proxy; see
+  `server/README.md` and `server/Caddyfile.example`.
+
 ## Verification checklist
 
 Before saying a change is done:
@@ -318,6 +357,9 @@ Before saying a change is done:
 - [ ] Gameplay numbers changed in **`game.json`**, not buried in code.
 - [ ] Rebuild is reflected in `dist/index.html` (and re-run
       `game_studio_export` if the user wants the shareable file updated).
+- [ ] Online changes: `cd server && npm test` passes; rebuild `server/public`
+      with `npm run build`; two clients can join and the offline build still
+      reports no `window.VL_NET`.
 
 ## Development
 
