@@ -323,6 +323,16 @@
   window.addEventListener('vl-kill', function (event) {
     pushKill(event.detail);
   });
+  window.addEventListener('vl-sudden', function (event) {
+    var row = document.createElement('div');
+    row.className = 'vl-feed-row vl-feed-sudden';
+    row.textContent = 'SUDDEN DEATH · ARENA CLOSING';
+    feedEl.insertBefore(row, feedEl.firstChild);
+    while (feedEl.children.length > 5) feedEl.removeChild(feedEl.lastChild);
+    window.setTimeout(function () {
+      if (row.parentNode) row.parentNode.removeChild(row);
+    }, 6000);
+  });
 
   function fmtTime(seconds) {
     var s = Math.max(0, Math.ceil(seconds));
@@ -359,8 +369,14 @@
         centerText = 'REFIT WINDOW · ENTER OR TAP READY';
       }
     } else if (phase === 'live') {
-      phaseText = 'ROUND ' + NET.round + ' · LIVE';
-      timerText = NET.alive ? NET.alive + ' SHIP' + (NET.alive === 1 ? '' : 'S') : '';
+      var shipText = NET.alive ? NET.alive + ' SHIP' + (NET.alive === 1 ? '' : 'S') : '';
+      if (NET.sudden) {
+        phaseText = 'ROUND ' + NET.round + ' · SUDDEN DEATH';
+        timerText = (shipText ? shipText + ' · ' : '') + 'ARENA CLOSING ' + fmtTime(NET.suddenLeft || 0);
+      } else {
+        phaseText = 'ROUND ' + NET.round + ' · LIVE';
+        timerText = shipText;
+      }
       if (NET.you && NET.you.alive === false) {
         centerText = 'SPECTATING ' + (NET.spectateName || 'THE SURVIVORS');
       } else {
@@ -438,6 +454,11 @@
     if (status !== lastStatus) {
       lastStatus = status;
       root.className = status === 'error' ? 'error' : (status === 'ready' ? 'online' : 'waiting');
+    }
+    var suddenClass = NET.sudden && phase === 'live' ? ' sudden' : '';
+    if (root.__sudden !== suddenClass) {
+      root.__sudden = suddenClass;
+      root.classList.toggle('sudden', !!suddenClass);
     }
 
     window.requestAnimationFrame(tick);

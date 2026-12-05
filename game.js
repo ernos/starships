@@ -2220,6 +2220,13 @@
         window.dispatchEvent(new CustomEvent('vl-kill', { detail: ev }));
       } catch (e) { /* older embedded browsers */ }
     }
+    if (ev.kind === 'sudden') {
+      showToast('SUDDEN DEATH · ARENA CLOSING', '#ff5f8d');
+      sfxLevel();
+      try {
+        window.dispatchEvent(new CustomEvent('vl-sudden', { detail: ev }));
+      } catch (e) { /* older embedded browsers */ }
+    }
   }
 
   function updateNetBolts(dt) {

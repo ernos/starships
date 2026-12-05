@@ -1,6 +1,6 @@
 # Void Lance — Online Multiplayer Plan
 
-**Status:** M0–M6 code implemented (studio version 32); actual VPS cutover and a 12-client soak are operational steps.
+**Status:** M0–M6 code implemented (studio version 33); 12-client soak passes locally. Actual VPS cutover is the remaining operational step.
 **Scope:** one authoritative server, round-based free-for-all, bot fill, 15-second refit freeze (all-ready skip), last ship alive wins.
 
 ---
@@ -649,7 +649,7 @@ docker compose up -d                  # production
 | M3 ✅ | Freeze state machine, locked controls, freeze shop, wallet, rewards, server-validated purchases | 15s freeze / ready skip works; buy only with money; upgrades affect the round; wallet and upgrades carry | done |
 | M4 ✅ | Bots: fill, fight, buy, takeover, labels | Solo player gets 7 bots; bots kill and get killed; disconnect → bot keeps ship alive | done |
 | M5 ✅ | TAB leaderboard, kill feed, HUD, round-over board, reconnect, touch parity | TAB holds/releases correctly; board matches server; reconnect restores control; phone playable | done |
-| M6 ✅ | Hardening, deploy configs, logs/metrics, durable persistence | Restart recovers wallets/upgrades; all-time board survives restart; nginx/Certbot/systemd guide | done |
+| M6 ✅ | Hardening, deploy configs, logs/metrics, durable persistence, soak | Restart recovers wallets/upgrades; all-time board survives restart; 12-client soak flat; nginx/Certbot/systemd guide | done |
 
 **Total:** roughly 20–31 dev-days, **4–6 weeks** solo full-time. A playable internal slice (two humans, one arena, shooting, spectating) exists after M2, around two weeks in.
 

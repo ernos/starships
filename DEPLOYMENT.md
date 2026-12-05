@@ -239,6 +239,16 @@ The online build reads the live `game.js`, so it does not strictly need a fresh
 `dist/index.html` for the client, but `dist/index.html` must exist because the
 build extracts the three.js runtime from it.
 
+### Soak before you announce the URL
+
+```bash
+cd /opt/void-lance/app/server
+sudo -u voidlance node soak.js --clients 12 --seconds 180
+```
+
+It runs a throwaway server on port 8090 with its own store, so it does not touch
+the live room. Expect ~60 Hz, no errors and RSS flat after warm-up.
+
 ## 9. Persistent data and backups
 
 The game writes one JSON file atomically (`tmp` + rename), mode `0600`, at:

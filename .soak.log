@@ -1,0 +1,106 @@
+[10s] phase=live players=12 humans=12 bots=0 alive=12 tick=1752 rss=77MB
+[20s] phase=live players=12 humans=12 bots=0 alive=11 tick=2352 rss=81MB
+[30s] phase=live players=12 humans=12 bots=0 alive=11 tick=2953 rss=81MB
+[40s] phase=live players=12 humans=12 bots=0 alive=11 tick=3552 rss=82MB
+[50s] phase=live players=12 humans=12 bots=0 alive=11 tick=4153 rss=82MB
+[60s] phase=live players=12 humans=12 bots=0 alive=11 tick=4753 rss=82MB
+{
+  "clients": 12,
+  "seconds": 79,
+  "tickRate": 60,
+  "snapshotsPerClient": 13.4,
+  "messages": 48717,
+  "megabytes": 63,
+  "phases": 3,
+  "healthStart": {
+    "ok": true,
+    "phase": "idle",
+    "round": 0,
+    "players": 0,
+    "humans": 0,
+    "bots": 0,
+    "alive": 0,
+    "tick": 0,
+    "tickRate": 60,
+    "winnerId": null,
+    "store": {
+      "path": "/tmp/void-lance-soak-3.json",
+      "profiles": 0,
+      "hasTimer": false
+    },
+    "uptime": 0.107366433
+  },
+  "healthEnd": {
+    "ok": true,
+    "phase": "live",
+    "round": 1,
+    "players": 12,
+    "humans": 12,
+    "bots": 0,
+    "alive": 11,
+    "tick": 4753,
+    "tickRate": 60,
+    "winnerId": null,
+    "store": {
+      "path": "/tmp/void-lance-soak-3.json",
+      "profiles": 12,
+      "hasTimer": false
+    },
+    "uptime": 79.327769384
+  },
+  "rssStartMb": 60,
+  "rssEndMb": 82,
+  "rssGrowthMb": 22,
+  "errors": [],
+  "serverStderr": "",
+  "samples": [
+    {
+      "at": 10,
+      "phase": "live",
+      "players": 12,
+      "alive": 12,
+      "tick": 1752,
+      "rssMb": 77
+    },
+    {
+      "at": 20,
+      "phase": "live",
+      "players": 12,
+      "alive": 11,
+      "tick": 2352,
+      "rssMb": 81
+    },
+    {
+      "at": 30,
+      "phase": "live",
+      "players": 12,
+      "alive": 11,
+      "tick": 2953,
+      "rssMb": 81
+    },
+    {
+      "at": 40,
+      "phase": "live",
+      "players": 12,
+      "alive": 11,
+      "tick": 3552,
+      "rssMb": 82
+    },
+    {
+      "at": 50,
+      "phase": "live",
+      "players": 12,
+      "alive": 11,
+      "tick": 4153,
+      "rssMb": 82
+    },
+    {
+      "at": 60,
+      "phase": "live",
+      "players": 12,
+      "alive": 11,
+      "tick": 4753,
+      "rssMb": 82
+    }
+  ]
+}

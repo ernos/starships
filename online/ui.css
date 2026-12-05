@@ -519,3 +519,27 @@
     grid-template-columns: 1.8em minmax(0, 1fr) 5em 3.4em;
   }
 }
+
+/* Sudden death: the arena is contracting and damage is doubled. */
+#vl-online.sudden .vl-online-status {
+  border-color: rgba(255, 90, 120, 0.75);
+  box-shadow: 0 0 28px rgba(255, 60, 90, 0.35);
+  animation: vlpulse 1.4s ease-in-out infinite;
+}
+#vl-online.sudden #vl-online-phase {
+  color: #ff8095;
+}
+#vl-online.sudden #vl-online-timer {
+  color: #ffd166;
+}
+@keyframes vlpulse {
+  0%, 100% { box-shadow: 0 0 18px rgba(255, 60, 90, 0.25); }
+  50% { box-shadow: 0 0 34px rgba(255, 60, 90, 0.55); }
+}
+
+#vl-online .vl-feed-sudden {
+  border-color: rgba(255, 90, 120, 0.7);
+  color: #ff8095;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+}

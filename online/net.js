@@ -61,6 +61,9 @@
     readyIds: [],
     config: null,
     arena: null,
+    sudden: false,
+    suddenLeft: 0,
+    arenaRadius: 0,
     you: null,
     youVersion: 0,
     latestSnapAt: 0,
@@ -193,6 +196,9 @@
       if (msg.name) { NET.name = msg.name; storageSet('vl-online-name', NET.name); }
       NET.phase = msg.phase;
       NET.round = msg.round;
+      NET.sudden = !!msg.sudden;
+      if (typeof msg.suddenLeft === 'number') NET.suddenLeft = msg.suddenLeft;
+      if (typeof msg.arenaRadius === 'number') NET.arenaRadius = msg.arenaRadius;
       NET.endsAt = msg.endsAt;
       NET.winnerId = msg.winnerId;
       NET.winnerName = msg.winnerName || '';
@@ -221,6 +227,9 @@
     if (msg.t === 'snap') {
       NET.phase = msg.phase;
       NET.round = msg.round;
+      NET.sudden = !!msg.sudden;
+      if (typeof msg.suddenLeft === 'number') NET.suddenLeft = msg.suddenLeft;
+      if (typeof msg.arenaRadius === 'number') NET.arenaRadius = msg.arenaRadius;
       NET.endsAt = msg.endsAt;
       NET.winnerId = msg.winnerId;
       NET.winnerName = msg.winnerName || '';
@@ -254,6 +263,9 @@
     if (msg.t === 'phase') {
       NET.phase = msg.phase;
       NET.round = msg.round;
+      NET.sudden = !!msg.sudden;
+      if (typeof msg.suddenLeft === 'number') NET.suddenLeft = msg.suddenLeft;
+      if (typeof msg.arenaRadius === 'number') NET.arenaRadius = msg.arenaRadius;
       NET.endsAt = msg.endsAt;
       NET.winnerId = msg.winnerId;
       NET.winnerName = msg.winnerName || '';

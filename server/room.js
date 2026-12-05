@@ -119,6 +119,7 @@ class Room {
         if (player.input.missile) this.fireMissile(player);
       }
       this.stepProjectiles(dt);
+      this.updateSuddenDeath(now);
       this.checkRoundEnd(now);
     } else if (this.phase === 'round_over') {
       if (now >= this.phaseEndsAt) this.startRound();
@@ -424,6 +425,8 @@ class Room {
     console.log('[room] live round=' + this.round + ' reason=' + (reason || 'direct') + ' players=' + this.players.size);
     this.phase = 'live';
     this.phaseEndsAt = 0;
+    this.liveStartedAt = now === undefined ? this.now() : now;
+    this.sudden = false;
     for (const player of this.players.values()) {
       player.input = { thrust: 0, boost: false, pitch: 0, yaw: 0, roll: 0, fire: false, missile: false };
       player.inputQueue.length = 0;
@@ -465,6 +468,49 @@ class Room {
     }
     console.log('[room] round_over round=' + this.round + ' winner=' + (winner ? winner.name : 'draw'));
     this.broadcastPhase(now);
+  }
+
+  /* A round where nobody can finish the fight would otherwise run forever.
+   * After `suddenDeathAt` seconds of LIVE the arena contracts, damage doubles
+   * and a hard deadline ends the round on the score leader. */
+  updateSuddenDeath(now) {
+    const start = this.liveStartedAt || 0;
+    const at = (this.config.suddenDeathAt || 0) * 1000;
+    const duration = (this.config.suddenDeathSeconds || 0) * 1000;
+    if (!start || at <= 0) return;
+    const elapsed = (now === undefined ? this.now() : now) - start;
+    if (elapsed >= at && !this.sudden) {
+      this.sudden = true;
+      console.log('[room] sudden death round=' + this.round);
+      this.broadcastEvent({ kind: 'sudden', round: this.round, deadIn: duration / 1000 });
+      this.broadcastPhase(now);
+    }
+    if (this.sudden && duration > 0 && elapsed >= at + duration) {
+      let leader = null;
+      for (const player of this.players.values()) {
+        if (player.spectator) continue;
+        if (!leader || player.score > leader.score) leader = player;
+      }
+      this.startRoundOver(leader, now);
+    }
+  }
+
+  suddenProgress(now) {
+    if (!this.sudden) return 0;
+    const start = this.liveStartedAt || 0;
+    const at = (this.config.suddenDeathAt || 0) * 1000;
+    const duration = (this.config.suddenDeathSeconds || 0) * 1000;
+    if (!start || duration <= 0) return 0;
+    const elapsed = (now === undefined ? this.now() : now) - start - at;
+    return clamp(elapsed / duration, 0, 1);
+  }
+
+  /* The boundary contracts during sudden death, from the full arena down to
+   * 55% so ships are forced into range. */
+  arenaRadiusNow(now) {
+    const base = this.config.arenaRadius;
+    const p = this.suddenProgress(now);
+    return p <= 0 ? base : base * (1 - 0.45 * p);
   }
 
   checkRoundEnd(now) {
@@ -645,8 +691,12 @@ class Room {
     return this.config.energyRegen * (1 + (player.upgrades.recharge || 0) * this.config.dock.rechargeStep);
   }
 
+  suddenDamageScale() {
+    return this.sudden ? 2 : 1;
+  }
+
   laserDamageFor(player) {
-    return this.config.laserDamage * (1 + (player.upgrades.damage || 0) * this.config.dock.damageStep);
+    return this.config.laserDamage * (1 + (player.upgrades.damage || 0) * this.config.dock.damageStep) * this.suddenDamageScale();
   }
 
   randomSpawnPoint() {
@@ -665,7 +715,7 @@ class Room {
    * player does not immediately drift back out. */
   keepInsideArena(player) {
     const pos = player.state.pos;
-    const r = this.config.arenaRadius;
+    const r = this.arenaRadiusNow();
     const ry = r * this.config.arenaFlatten;
     let nx = pos.x / r, ny = pos.y / ry, nz = pos.z / r;
     const d = Math.sqrt(nx * nx + ny * ny + nz * nz);
@@ -851,7 +901,7 @@ class Room {
       speed: this.config.missileSpeed,
       turn: this.config.missileTurn,
       life: this.config.missileLife,
-      dmg: this.config.missileDamage
+      dmg: this.config.missileDamage * this.suddenDamageScale()
     });
     this.broadcastEvent({
       kind: 'shot', weapon: 'missile', id: id, ownerId: player.id,
@@ -1048,6 +1098,9 @@ class Room {
 
   handleReady(player) {
     if (this.phase !== 'freeze') return;
+    // Duplicate READY must be idempotent: re-broadcasting the phase makes
+    // every client answer with READY again, which is an amplification loop.
+    if (player.ready) return;
     player.ready = true;
     this.broadcastPhase();
     if (this.allHumansReady()) this.startLive(this.now(), 'all-ready');
@@ -1067,7 +1120,7 @@ class Room {
       winnerName: this.winnerName,
       draw: this.draw,
       serverTime: this.now(),
-      arena: { radius: this.config.arenaRadius, flatten: this.config.arenaFlatten },
+      arena: { radius: this.config.arenaRadius, flatten: this.config.arenaFlatten, now: this.arenaRadiusNow() },
       config: {
         tickRate: this.config.tickRate,
         snapshotRate: this.config.snapshotRate,
@@ -1192,6 +1245,9 @@ class Room {
         winnerId: this.winnerId,
         winnerName: this.winnerName,
         draw: this.draw,
+        sudden: !!this.sudden,
+        suddenLeft: this.sudden ? Math.max(0, (this.liveStartedAt + (this.config.suddenDeathAt + this.config.suddenDeathSeconds) * 1000) - time) / 1000 : 0,
+        arenaRadius: this.arenaRadiusNow(time),
         alive: alive,
         ready: this.readyIds(),
         humans: this.humanCount(),
@@ -1214,6 +1270,8 @@ class Room {
       winnerId: this.winnerId,
       winnerName: this.winnerName,
       draw: this.draw,
+      sudden: !!this.sudden,
+      arenaRadius: this.arenaRadiusNow(time),
       serverTime: time,
       ready: this.readyIds(),
       humans: this.humanCount(),

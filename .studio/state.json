@@ -5,10 +5,10 @@
   "orientation": "landscape",
   "build": {
     "artifact": "/home/ubuntu/void-lance/dist/index.html",
-    "buildId": "e2f5e288e4a9",
-    "bytes": 942338,
+    "buildId": "bf9e937c4a55",
+    "bytes": 942668,
     "title": "Void Lance",
-    "builtAt": "2026-12-05T00:10:43.197Z"
+    "builtAt": "2026-12-05T00:40:24.435Z"
   },
   "slots": {
     "background": {
@@ -35,6 +35,12 @@
   },
   "jobs": [],
   "versions": [
+    {
+      "number": 33,
+      "note": "M6 hardening: sudden death (shrinking arena, double damage), READY spam fix",
+      "createdAt": "2026-12-05T00:40:24.456Z",
+      "buildId": "bf9e937c4a55"
+    },
     {
       "number": 32,
       "note": "M5 HUD: TAB leaderboard, final standings, kill feed, round/alive labels",
@@ -118,14 +124,8 @@
       "note": "Make smoke and scorch fractures read clearly against deep space",
       "createdAt": "2026-12-04T20:50:33.745Z",
       "buildId": "ac0845c1ba0e"
-    },
-    {
-      "number": 18,
-      "note": "Health-driven battle damage: scorched hull at 50%, smoke at 40%, fire at 30%",
-      "createdAt": "2026-12-04T20:49:54.945Z",
-      "buildId": "5e66a30f8078"
     }
   ],
   "share": null,
-  "updatedAt": "2026-12-05T00:10:43.252Z"
+  "updatedAt": "2026-12-05T00:40:24.470Z"
 }
