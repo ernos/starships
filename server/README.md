@@ -87,7 +87,13 @@ Implemented (M0/M1/M2/M3/M4/M5):
 - optional simulated latency and debug-only `/state`, `/debug/damage`,
   `/debug/kill` routes (`DEBUG_STATE=1`)
 
-Not yet implemented (M6): deployment and durable profile storage.
+- durable profile/all-time store at `STORE_PATH` (default `server/data/void-lance.json`,
+  `/var/lib/void-lance/void-lance.json` in the systemd unit)
+- public `/leaderboard` endpoint with the all-time top 20
+
+Production deployment is described in `../DEPLOYMENT.md`; the systemd unit sets
+`StateDirectory=void-lance` and `STORE_PATH=/var/lib/void-lance/void-lance.json`.
+Back up that file.
 
 ## Deploy notes
 

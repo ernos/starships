@@ -85,6 +85,7 @@ function loadConfig(overrides) {
 
   cfg.port = envNumber('PORT', cfg.port || 8080);
   cfg.host = process.env.HOST || cfg.host || '0.0.0.0';
+  cfg.storePath = process.env.STORE_PATH || path.join(__dirname, 'data', 'void-lance.json');
   cfg.maxPlayers = envNumber('MAX_PLAYERS', cfg.maxPlayers);
   cfg.botFill = envNumber('BOT_FILL', cfg.botFill);
   cfg.freezeSeconds = envNumber('FREEZE_SECONDS', cfg.freezeSeconds);

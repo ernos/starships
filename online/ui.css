@@ -496,3 +496,26 @@
     display: none;
   }
 }
+#vl-online .vl-board-divider {
+  margin: 0.8em 0 0.35em;
+  padding-top: 0.65em;
+  border-top: 1px solid rgba(255, 209, 102, 0.28);
+  color: #ffd166;
+  font-size: clamp(8px, 1.02vmin, 12px);
+  letter-spacing: 0.24em;
+  font-weight: 800;
+  opacity: 0.9;
+}
+#vl-online .vl-board-alltime-row {
+  grid-template-columns: 2.2em minmax(0, 1fr) 6em 4em;
+  opacity: 0.9;
+}
+#vl-online .vl-board-alltime-row span:nth-child(5),
+#vl-online .vl-board-alltime-row span:nth-child(6) {
+  display: none;
+}
+@media (max-width: 720px) {
+  #vl-online .vl-board-alltime-row {
+    grid-template-columns: 1.8em minmax(0, 1fr) 5em 3.4em;
+  }
+}

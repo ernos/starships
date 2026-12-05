@@ -316,9 +316,9 @@ There is only one art slot, and it is optional:
 ## Online mode (opt-in)
 
 The single-player studio build is still the canonical game, but there is now an
-opt-in online mode (M0–M5: connectivity, movement, combat, spectating, round
-restart, freeze refit economy, bot fill/takeover and the leaderboard/HUD).
-Deployment and durable profile storage are M6.
+opt-in online mode (M0–M6: connectivity, movement, combat, spectating, round
+restart, freeze refit economy, bots, leaderboard/HUD, durable profiles and
+deployment configs). Actual VPS cutover is an operator action.
 
 - **Gate:** `window.VL_NET` is loaded only by the online shell. When it is
   absent, `ONLINE` is false and every online branch in `game.js` is skipped.

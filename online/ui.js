@@ -221,6 +221,36 @@
       empty.textContent = 'WAITING FOR PILOTS…';
       boardRowsEl.appendChild(empty);
     }
+
+    if (final && NET.allTime && NET.allTime.length) {
+      var divider = document.createElement('div');
+      divider.className = 'vl-board-divider';
+      divider.textContent = 'ALL-TIME TOP 10';
+      boardRowsEl.appendChild(divider);
+      var top = NET.allTime.slice(0, 10);
+      for (var a = 0; a < top.length; a++) {
+        var at = top[a];
+        var arow = document.createElement('div');
+        arow.className = 'vl-board-row vl-board-alltime-row';
+        var arank = document.createElement('span');
+        arank.className = 'vl-board-rank';
+        arank.textContent = String(a + 1);
+        arow.appendChild(arank);
+        var aname = document.createElement('span');
+        aname.className = 'vl-board-pilot';
+        aname.textContent = at.name;
+        arow.appendChild(aname);
+        var abest = document.createElement('span');
+        abest.className = 'vl-board-score';
+        abest.textContent = String(at.bestScore || 0);
+        arow.appendChild(abest);
+        var awins = document.createElement('span');
+        awins.className = 'vl-board-alive';
+        awins.textContent = (at.wins || 0) + 'W';
+        arow.appendChild(awins);
+        boardRowsEl.appendChild(arow);
+      }
+    }
   }
 
   function updateBoard() {
@@ -231,7 +261,7 @@
       boardEl.setAttribute('aria-hidden', show ? 'false' : 'true');
     }
     if (!show) return;
-    var sig = NET.leaderboardVersion + '|' + NET.phase + '|' + NET.id + '|' + (NET.winnerId || '');
+    var sig = NET.leaderboardVersion + '|' + NET.allTimeVersion + '|' + NET.phase + '|' + NET.id + '|' + (NET.winnerId || '');
     if (sig === lastBoardSig) return;
     lastBoardSig = sig;
     buildBoard();

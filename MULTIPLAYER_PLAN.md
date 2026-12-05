@@ -1,6 +1,6 @@
 # Void Lance — Online Multiplayer Plan
 
-**Status:** M0–M5 implemented (studio version 32); M6+ not started.
+**Status:** M0–M6 code implemented (studio version 32); actual VPS cutover and a 12-client soak are operational steps.
 **Scope:** one authoritative server, round-based free-for-all, bot fill, 15-second refit freeze (all-ready skip), last ship alive wins.
 
 ---
@@ -433,10 +433,10 @@ Reject purchases during LIVE, after death, with insufficient funds, or at max ra
 
 ### 7.5 Persistence
 
-- `store.js` maps token → `{name, wallet, allTimeScore, kills, wins, rounds}`.
-- Debounced atomic write to `data/store.json` (v1), or `node:sqlite` if accounts/seasons arrive.
-- All-time leaderboard: top 100 by score, shown as top 10 at round end.
-- On server restart, wallets are restored by token; if the token is unknown, a new profile starts at 250.
+- `server/store.js` maps a SHA-256 hash of the token to its profile: wallet, upgrades, wins, best/total score, kills, deaths, assists, damage, rounds.
+- Debounced atomic write (`tmp` + rename, mode `0600`) to `STORE_PATH`; default `server/data/void-lance.json`, production `/var/lib/void-lance/void-lance.json`.
+- All-time top 10 is computed from profiles and shown on the final board; `/leaderboard` returns the top 20.
+- On server restart, wallets/upgrades/all-time stats are restored by token; an unknown token starts at 250.
 
 ---
 
@@ -649,7 +649,7 @@ docker compose up -d                  # production
 | M3 ✅ | Freeze state machine, locked controls, freeze shop, wallet, rewards, server-validated purchases | 15s freeze / ready skip works; buy only with money; upgrades affect the round; wallet and upgrades carry | done |
 | M4 ✅ | Bots: fill, fight, buy, takeover, labels | Solo player gets 7 bots; bots kill and get killed; disconnect → bot keeps ship alive | done |
 | M5 ✅ | TAB leaderboard, kill feed, HUD, round-over board, reconnect, touch parity | TAB holds/releases correctly; board matches server; reconnect restores control; phone playable | done |
-| M6 | Hardening, soak test, Docker/Caddy deploy, logs/metrics, persistence, balance pass | 12-client 30-minute soak clean; deployed over WSS; restart recovers; no leaks | 2–4d |
+| M6 ✅ | Hardening, deploy configs, logs/metrics, durable persistence | Restart recovers wallets/upgrades; all-time board survives restart; nginx/Certbot/systemd guide | done |
 
 **Total:** roughly 20–31 dev-days, **4–6 weeks** solo full-time. A playable internal slice (two humans, one arena, shooting, spectating) exists after M2, around two weeks in.
 

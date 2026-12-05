@@ -43,6 +43,7 @@ class Room {
     this.roundStartedWith = 0;
     this.profiles = new Map();
     this.botSerial = 0;
+    this.store = this.options.store || null;
     this.onPlayerCount = this.options.onPlayerCount || null;
   }
 
@@ -189,6 +190,28 @@ class Room {
 
   }
 
+  profileFor(token) {
+    if (!token) return null;
+    if (this.store) return this.store.getProfile(token);
+    return this.profiles.get(token) || null;
+  }
+
+  persistProfile(player) {
+    if (!player || !player.token) return;
+    const patch = {
+      name: player.name,
+      wallet: player.wallet,
+      upgrades: Object.assign({}, player.upgrades),
+      wins: player.wins
+    };
+    if (this.store) this.store.saveProfile(player.token, patch);
+    else this.profiles.set(player.token, patch);
+  }
+
+  allTimeWire() {
+    return this.store ? this.store.leaderboard(10) : [];
+  }
+
   humanCount() {
     let n = 0;
     for (const player of this.players.values()) if (!player.isBot && player.connected) n += 1;
@@ -307,9 +330,10 @@ class Room {
     }
     const id = this.nextId++;
     const name = sanitizeName(rawName, 'Pilot-' + String(id).padStart(2, '0'));
-    const profile = token ? this.profiles.get(token) : null;
+    const profile = this.profileFor(token);
     const player = this.makePlayer(id, name, ws, token, profile, false);
     this.players.set(id, player);
+    if (token) this.persistProfile(player);
 
     if (this.phase === 'idle') {
       this.startRound();
@@ -335,13 +359,7 @@ class Room {
   removePlayer(id) {
     const player = this.players.get(id);
     if (!player) return;
-    if (player.token) {
-      this.profiles.set(player.token, {
-        wallet: player.wallet,
-        upgrades: Object.assign({}, player.upgrades),
-        wins: player.wins
-      });
-    }
+    this.persistProfile(player);
 
     // A live human ship is handed to the bot controller instead of vanishing.
     // The token is kept so a reconnect can resume the same ship.
@@ -433,6 +451,17 @@ class Room {
     for (const player of this.players.values()) {
       player.input = { thrust: 0, boost: false, pitch: 0, yaw: 0, roll: 0, fire: false, missile: false };
       player.inputQueue.length = 0;
+      if (this.store && player.token) {
+        this.store.recordRound(player.token, {
+          score: player.score,
+          kills: player.kills,
+          deaths: player.deaths,
+          assists: player.assists,
+          damage: player.damage,
+          won: winner === player
+        });
+        this.persistProfile(player);
+      }
     }
     console.log('[room] round_over round=' + this.round + ' winner=' + (winner ? winner.name : 'draw'));
     this.broadcastPhase(now);
@@ -592,6 +621,7 @@ class Room {
       player.maxMissiles = this.maxMissilesFor(player);
       player.missiles = player.maxMissiles;
     }
+    this.persistProfile(player);
     this.send(player, { t: 'shop', shop: this.shopWire(player) });
   }
 
@@ -960,6 +990,11 @@ class Room {
       assistIds.push(id);
     }
     victim.damagers = Object.create(null);
+    if (killer && killer.token) this.persistProfile(killer);
+    for (const id of assistIds) {
+      const assister = this.players.get(id);
+      if (assister && assister.token) this.persistProfile(assister);
+    }
 
     this.broadcastEvent({
       kind: 'kill',
@@ -1049,7 +1084,8 @@ class Room {
       ready: this.readyIds(),
       humans: this.humanCount(),
       shop: this.shopWire(player),
-      leaderboard: this.leaderboardWire()
+      leaderboard: this.leaderboardWire(),
+      allTime: this.allTimeWire()
     };
   }
 
@@ -1162,7 +1198,8 @@ class Room {
         you: this.playerWire(player),
         ships: this.otherShipsWire(player),
         shop: this.shopWire(player),
-        leaderboard: this.leaderboardWire()
+        leaderboard: this.leaderboardWire(),
+        allTime: this.allTimeWire()
       });
     }
   }
@@ -1180,7 +1217,8 @@ class Room {
       serverTime: time,
       ready: this.readyIds(),
       humans: this.humanCount(),
-      leaderboard: this.leaderboardWire()
+      leaderboard: this.leaderboardWire(),
+      allTime: this.allTimeWire()
     };
     for (const player of this.players.values()) this.send(player, msg);
   }
@@ -1219,6 +1257,7 @@ class Room {
       tick: this.tickCount,
       tickRate: this.config.tickRate,
       winnerId: this.winnerId,
+      store: this.store ? this.store.health() : null,
       uptime: process.uptime()
     };
   }

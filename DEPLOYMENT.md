@@ -8,10 +8,9 @@ The current online work is on the **`onlineplay`** branch. The remote default
 branch (`main`) does not have the online server yet, so clone `onlineplay` or
 merge it first. Repository: `https://github.com/ernos/starship-shooter.git`.
 
-> **Persistence warning:** this build keeps wallets, upgrades and profiles in
-> memory. Restarting the service wipes them. Durable storage is still a later
-> milestone. Deploy now if you accept that; otherwise wait for the persistence
-> work.
+> **Persistence:** wallets, upgrade ranks, wins and all-time stats are written
+> atomically to `STORE_PATH` (default `/var/lib/void-lance/void-lance.json` in
+> the systemd unit). A service restart keeps progression; back up that file.
 
 ## 1. DNS
 
@@ -112,6 +111,7 @@ NODE_ENV=production
 HOST=127.0.0.1
 PORT=8080
 DEBUG_STATE=0
+STORE_PATH=/var/lib/void-lance/void-lance.json
 ```
 
 Start it:
@@ -231,15 +231,47 @@ sudo -u voidlance sh -c '
 sudo systemctl restart void-lance
 ```
 
-The restart drops the current round and wipes in-memory wallets/upgrades. The
-client reconnects automatically.
+The restart drops the current round, but wallets/upgrades/all-time stats are
+loaded back from `STORE_PATH`. The client reconnects automatically.
 
 If you change `game.js`, remember `server/public` must be rebuilt on the server.
 The online build reads the live `game.js`, so it does not strictly need a fresh
 `dist/index.html` for the client, but `dist/index.html` must exist because the
 build extracts the three.js runtime from it.
 
-## 9. Certbot renewal
+## 9. Persistent data and backups
+
+The game writes one JSON file atomically (`tmp` + rename), mode `0600`, at:
+
+```text
+/var/lib/void-lance/void-lance.json
+```
+
+It contains hashed client tokens, names, wallets, upgrade ranks, wins and
+all-time stats. `StateDirectory=void-lance` creates the directory with mode
+`0700`.
+
+Back it up before upgrades:
+
+```bash
+sudo systemctl stop void-lance
+sudo cp /var/lib/void-lance/void-lance.json   /var/lib/void-lance/void-lance-$(date +%F).json
+sudo systemctl start void-lance
+```
+
+Or copy it while running; the atomic rename means a copy is never half-written.
+
+Check it is being written:
+
+```bash
+sudo ls -l /var/lib/void-lance/
+sudo -u voidlance test -w /var/lib/void-lance/void-lance.json && echo writable
+```
+
+If you prefer a different location, set `STORE_PATH` in `/etc/void-lance.env`
+and make sure it is writable by `voidlance` under `ProtectSystem=full`.
+
+## 10. Certbot renewal
 
 Ubuntu installs a systemd timer:
 
@@ -250,7 +282,7 @@ sudo certbot renew --dry-run
 
 No manual cron job is needed.
 
-## 10. Optional hardening
+## 11. Optional hardening
 
 After HTTPS and WebSockets are confirmed, add HSTS inside the TLS server block:
 
@@ -295,4 +327,5 @@ Then keep the existing nginx TLS block pointed at the issued certificate.
 | Certbot cannot validate | DNS points at this VPS; port 80 open; Cloudflare grey-cloud or DNS challenge |
 | `EADDRINUSE` | old Node process: `ss -ltnp \| grep 8080`; stop the duplicate |
 | Browser says `ws://` connection refused | page must be HTTPS so `location.protocol` makes it `wss://`; check redirect |
-| Round resets after restart | expected: profiles are in memory until the persistence milestone |
+| Wallets/upgrades reset after restart | check `STORE_PATH`, directory ownership/mode, and `journalctl -u void-lance` for store write errors |
+| All-time board empty | profiles only enter it after a completed round; check `/leaderboard` and the store file |

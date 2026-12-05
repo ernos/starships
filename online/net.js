@@ -56,6 +56,8 @@
     humans: 0,
     leaderboard: [],
     leaderboardVersion: 0,
+    allTime: [],
+    allTimeVersion: 0,
     readyIds: [],
     config: null,
     arena: null,
@@ -85,6 +87,7 @@
   var histories = Object.create(null);
   var events = [];
   var leaderboardSig = '';
+  var allTimeSig = '';
 
   // Reused by sampleRemote to keep the render path allocation-light.
   var qA = new THREE.Quaternion();
@@ -203,6 +206,7 @@
       NET.shop = msg.shop || null;
       NET.shopError = '';
       setLeaderboard(msg.leaderboard);
+      setAllTime(msg.allTime);
       NET.youVersion += 1;
       NET.status = 'ready';
       NET.statusDetail = '';
@@ -227,6 +231,7 @@
       NET.you = msg.you || null;
       NET.shop = msg.shop || NET.shop;
       if (msg.leaderboard) setLeaderboard(msg.leaderboard);
+      if (msg.allTime) setAllTime(msg.allTime);
       NET.youVersion += 1;
       NET.latestSnapAt = performance.now();
       NET.status = 'ready';
@@ -256,6 +261,7 @@
       NET.readyIds = msg.ready || [];
       NET.humans = msg.humans || NET.humans;
       if (msg.leaderboard) setLeaderboard(msg.leaderboard);
+      if (msg.allTime) setAllTime(msg.allTime);
       if (msg.serverTime) NET.serverOffset = msg.serverTime - Date.now();
       return;
     }
@@ -342,6 +348,20 @@
     leaderboardSig = sig;
     NET.leaderboard = list;
     NET.leaderboardVersion += 1;
+  }
+
+  function setAllTime(list) {
+    if (!Array.isArray(list)) return;
+    var parts = [];
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      parts.push(r.name + ':' + r.bestScore + ':' + r.wins + ':' + r.kills);
+    }
+    var sig = parts.join('|');
+    if (sig === allTimeSig) return;
+    allTimeSig = sig;
+    NET.allTime = list;
+    NET.allTimeVersion += 1;
   }
 
   function serverNow() {
