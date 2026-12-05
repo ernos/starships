@@ -150,6 +150,7 @@ class Room {
       connected: true,
       ready: false,
       spectator: false,
+      queued: false,
       alive: true,
       inputSeq: 0,
       lastQueuedSeq: 0,
@@ -342,14 +343,11 @@ class Room {
       this.spawnPlayer(player);
       this.balanceBots();
       this.broadcastPhase();
-    } else if (this.phase === 'live') {
-      // M2: late joiners spawn immediately. A later milestone will queue them
-      // for the next freeze; until then the round can still end normally.
-      this.spawnPlayer(player);
-      this.roundStartedWith = Math.max(2, this.roundStartedWith + 1);
-    } else if (this.phase === 'round_over') {
-      // They will get a fresh spawn when the next freeze starts.
-      this.spawnPlayer(player);
+    } else if (this.phase === 'live' || this.phase === 'round_over') {
+      // Joining mid-round would either drop a fresh ship into a fight it never
+      // entered or let it inflate the alive count. Queue it until the next
+      // freeze; until then it watches (spectates) and can cycle targets.
+      this.queuePlayer(player);
     }
 
     this.send(player, this.welcomeMessage(player));
@@ -403,6 +401,7 @@ class Room {
     for (const player of this.players.values()) {
       player.ready = false;
       player.spectator = false;
+      player.queued = false;
       player.alive = true;
       player.kills = 0;
       player.deaths = 0;
@@ -526,10 +525,33 @@ class Room {
     let humans = 0;
     for (const player of this.players.values()) {
       if (player.isBot) continue;
+      if (player.queued) continue; // they only join the next freeze
       humans += 1;
       if (!player.ready) return false;
     }
     return humans > 0;
+  }
+
+  /* A queued ship has no presence in the world: it is not alive, cannot be
+   * targeted and does not count toward the round. It is promoted in the next
+   * freeze, where startRound resets everyone. */
+  queuePlayer(player) {
+    player.queued = true;
+    player.alive = false;
+    player.hull = 0;
+    player.ready = false;
+    player.input = { thrust: 0, boost: false, pitch: 0, yaw: 0, roll: 0, fire: false, missile: false };
+    player.inputQueue.length = 0;
+    player.lastQueuedSeq = player.inputSeq;
+    player.state.pos = vec3(0, 0, 0);
+    player.state.vel = vec3(0, 0, 0);
+    player.state.speed = 0;
+  }
+
+  queuedCount() {
+    let n = 0;
+    for (const player of this.players.values()) if (player.queued) n += 1;
+    return n;
   }
 
   spawnPlayer(player) {
@@ -1097,7 +1119,7 @@ class Room {
   }
 
   handleReady(player) {
-    if (this.phase !== 'freeze') return;
+    if (this.phase !== 'freeze' || player.queued) return;
     // Duplicate READY must be idempotent: re-broadcasting the phase makes
     // every client answer with READY again, which is an amplification loop.
     if (player.ready) return;
@@ -1169,6 +1191,7 @@ class Room {
       wins: player.wins,
       deaths: player.deaths,
       alive: player.alive,
+      queued: !!player.queued,
       ack: player.inputSeq,
       ready: player.ready,
       lock: {
@@ -1249,6 +1272,7 @@ class Room {
         suddenLeft: this.sudden ? Math.max(0, (this.liveStartedAt + (this.config.suddenDeathAt + this.config.suddenDeathSeconds) * 1000) - time) / 1000 : 0,
         arenaRadius: this.arenaRadiusNow(time),
         alive: alive,
+        queued: this.queuedCount(),
         ready: this.readyIds(),
         humans: this.humanCount(),
         you: this.playerWire(player),
@@ -1272,6 +1296,7 @@ class Room {
       draw: this.draw,
       sudden: !!this.sudden,
       arenaRadius: this.arenaRadiusNow(time),
+      queued: this.queuedCount(),
       serverTime: time,
       ready: this.readyIds(),
       humans: this.humanCount(),
@@ -1311,6 +1336,7 @@ class Room {
       players: this.players.size,
       humans: this.humanCount(),
       bots: this.botCount(),
+      queued: this.queuedCount(),
       alive: this.aliveCount(),
       tick: this.tickCount,
       tickRate: this.config.tickRate,

@@ -5,10 +5,10 @@
   "orientation": "landscape",
   "build": {
     "artifact": "/home/ubuntu/void-lance/dist/index.html",
-    "buildId": "bf9e937c4a55",
-    "bytes": 942668,
+    "buildId": "e3c31455b30d",
+    "bytes": 950613,
     "title": "Void Lance",
-    "builtAt": "2026-12-05T00:40:24.435Z"
+    "builtAt": "2026-12-05T00:55:12.315Z"
   },
   "slots": {
     "background": {
@@ -35,6 +35,12 @@
   },
   "jobs": [],
   "versions": [
+    {
+      "number": 34,
+      "note": "Spectator chase cam with target cycling, late joiners queue for next round",
+      "createdAt": "2026-12-05T00:55:12.346Z",
+      "buildId": "e3c31455b30d"
+    },
     {
       "number": 33,
       "note": "M6 hardening: sudden death (shrinking arena, double damage), READY spam fix",
@@ -118,14 +124,8 @@
       "note": "Balance smoke density so the damaged ship stays readable",
       "createdAt": "2026-12-04T20:51:02.833Z",
       "buildId": "5feaa1c99ca7"
-    },
-    {
-      "number": 19,
-      "note": "Make smoke and scorch fractures read clearly against deep space",
-      "createdAt": "2026-12-04T20:50:33.745Z",
-      "buildId": "ac0845c1ba0e"
     }
   ],
   "share": null,
-  "updatedAt": "2026-12-05T00:40:24.470Z"
+  "updatedAt": "2026-12-05T00:55:12.371Z"
 }

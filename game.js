@@ -1122,6 +1122,22 @@
     'border-color:rgba(120,220,255,.55);background:rgba(50,170,255,.14);color:#cdefff;',
     'text-shadow:0 0 10px rgba(90,220,255,.8);font-size:clamp(8px,1.05vmin,12px)}',
     '#vl-hud #vl-thr-up{left:5.5vmin;bottom:30vmin}',
+    '#vl-hud #vl-spectate{position:absolute;left:50%;bottom:3vmin;transform:translateX(-50%);display:none;gap:2vmin;pointer-events:auto}',
+    '#vl-hud #vl-spectate.on{display:flex}',
+    '#vl-hud #vl-spectate .sp{width:clamp(54px,8vmin,84px);height:clamp(54px,8vmin,84px);border-radius:50%;',
+    'touch-action:none;background:rgba(6,16,32,.72);border:1px solid rgba(94,242,255,.45);color:#9ff4ff;',
+    'font:inherit;font-size:clamp(14px,2vmin,22px);pointer-events:auto;cursor:pointer}',
+    '#vl-hud #vl-spectate .sp:active{background:rgba(40,180,255,.35)}',
+    '#vl-hud #vl-watch{position:absolute;left:50%;bottom:2.4vmin;transform:translateX(-50%);display:none;',
+    'align-items:center;gap:0.7em;pointer-events:auto;padding:0.45em 0.8em;border-radius:999px;',
+    'background:rgba(4,12,26,.72);border:1px solid rgba(94,242,255,.3);color:#9ff4ff;',
+    'font-size:clamp(8px,1.1vmin,13px);letter-spacing:0.16em;font-weight:800}',
+    '#vl-hud #vl-watch.on{display:flex}',
+    '#vl-hud #vl-watch b{color:#eafcff}',
+    '#vl-hud #vl-watch button{pointer-events:auto;touch-action:none;background:rgba(6,16,32,.7);',
+    'border:1px solid rgba(94,242,255,.4);border-radius:6px;color:#9ff4ff;font:inherit;font-size:1.05em;',
+    'padding:0.1em 0.5em;cursor:pointer}',
+    '#vl-hud #vl-watch button:active{background:rgba(40,180,255,.35)}',
     '#vl-hud #vl-thr-down{left:calc(5.5vmin + clamp(54px,8.4vmin,82px));bottom:30vmin}',
     '#vl-hud #vl-hint{position:absolute;left:50%;bottom:1.2vmin;transform:translateX(-50%);color:#7fb9d6;opacity:.5;font-size:.86em;white-space:nowrap}',
     '#vl-hud .credits{color:#ffd166;font-weight:800;text-shadow:0 0 12px rgba(255,190,80,.55)}',
@@ -1212,7 +1228,12 @@
     '<div id="vl-banner"><b></b><em></em></div>' +
     '<div id="vl-touch"><div id="vl-joy"><i></i></div>' +
     '<div class="btn" id="vl-thr-up">THR+</div><div class="btn" id="vl-thr-down">THR-</div>' +
-    '<div class="btn" id="vl-fire">FIRE</div><div class="btn" id="vl-msl">MSL</div></div>' +
+    '<div class="btn" id="vl-fire">FIRE</div><div class="btn" id="vl-msl">MSL</div>' +
+    '<div id="vl-spectate"><button type="button" class="sp" id="vl-sp-prev">◀</button>' +
+    '<button type="button" class="sp" id="vl-sp-next">▶</button></div></div>' +
+    '<div id="vl-watch"><span id="vl-watch-label"></span>' +
+    '<button type="button" id="vl-watch-prev">◀</button>' +
+    '<button type="button" id="vl-watch-next">▶</button></div>' +
     '<div id="vl-hint">W/S thrust · ↑/↓ pitch (inverted, loops) · A/D yaw · Q/E or ←/→ roll · SHIFT boost · SPACE lasers · F missiles · P pause</div>' +
     '<div id="vl-ready"><button type="button" id="vl-dock-btn">' +
     '<b>SECTOR CLEAR</b><span>PRESS ENTER OR TAP TO OPEN</span><i>★ STARSHIP DOCK ★</i></button></div>' +
@@ -1269,6 +1290,9 @@
   var tmpH = new THREE.Vector3();
   var damageEl = $('vl-damage'), touchWrap = $('vl-touch'), joy = $('vl-joy'), joyKnob = joy.querySelector('i');
   var fireBtn = $('vl-fire'), mslBtn = $('vl-msl');
+  var spectateWrap = $('vl-spectate'), spPrev = $('vl-sp-prev'), spNext = $('vl-sp-next');
+  var watchWrap = $('vl-watch'), watchLabel = $('vl-watch-label');
+  var watchPrev = $('vl-watch-prev'), watchNext = $('vl-watch-next');
   var thrUpBtn = $('vl-thr-up'), thrDownBtn = $('vl-thr-down');
   var radarCanvas = $('vl-radar'), radarCtx = radarCanvas.getContext('2d');
   var radarDpr = Math.min(2, window.devicePixelRatio || 1);
@@ -1366,6 +1390,7 @@
   var netAccum = 0, netPending = [], netRemote = Object.create(null), netPlayerId = 0;
   var netLastPhase = '', netRoundSeen = 0;
   var netDead = false, netSpectateId = 0, netSpectateName = '';
+  var netSpectateList = [], netQueued = false, netSpectateAttached = false;
   var netHull = 0, netMaxHull = 100;
   var netUpgrades = { speed: 0, damage: 0, recharge: 0, missiles: 0, maxHealth: 0 };
   var netMaxMissiles = R.missileMax || 4;
@@ -1904,7 +1929,8 @@
     lockTarget = null; lockProgress = 0; lockState = 'idle'; aimTarget = null; noLockFlash = 0;
     netPending.length = 0; netLastAck = -1; netAccum = 0; netSeenVersion = 0; netSeq = 0;
     netLastPhase = '';
-    netDead = false; netSpectateId = 0; netSpectateName = '';
+    netDead = false; netQueued = false; netSpectateId = 0; netSpectateName = '';
+    netSpectateList = [];
     netLockTargetId = null; netFireFxCd = 0; netMissileRequest = false;
     clearNetProjectiles();
     clearRemoteShips();
@@ -1996,6 +2022,9 @@
     var you = NET.you;
     if (!you || !you.pos) return;
     netSeenVersion = NET.youVersion;
+    // While watching, the server's copy of "you" sits at the spawn point with
+    // no ship; reconciling to it would drag the spectate camera back there.
+    if (netDead || netQueued) return;
     if (typeof you.ack === 'number' && you.ack < netLastAck) return;
     if (typeof you.ack === 'number') netLastAck = you.ack;
     while (netPending.length && netPending[0].seq <= you.ack) netPending.shift();
@@ -2052,9 +2081,27 @@
     }
     if (NET.youVersion !== netSeenVersion) reconcileOnline();
 
+    // A late joiner waits in the queue until the next freeze. Keep the ship
+    // hidden and let the spectate camera show the live round meanwhile.
+    var queuedNow = !!(NET.you && NET.you.queued) && NET.phase !== 'freeze';
+    if (queuedNow !== netQueued) {
+      netQueued = queuedNow;
+      player.node.visible = !netQueued && !netDead;
+      netSpectateAttached = false;
+      if (netQueued) {
+        netSpectateId = 0;
+        netSpectateName = '';
+        NET.spectateName = '';
+        showBanner('NEXT ROUND', 'QUEUED · WATCHING THE FIGHT');
+      } else if (!netDead) {
+        NET.spectateIndex = 0;
+        NET.spectateCount = 0;
+      }
+    }
+
     var events = NET.drainEvents();
     for (var ei = 0; ei < events.length; ei++) handleNetEvent(events[ei]);
-    if (NET.phase === 'live' && NET.you && NET.you.alive === false && !netDead) onLocalDeath(null);
+    if (NET.phase === 'live' && NET.you && NET.you.alive === false && !netDead && !netQueued) onLocalDeath(null);
 
     netFireFxCd = Math.max(0, netFireFxCd - dt);
     noLockFlash = Math.max(0, noLockFlash - dt);
@@ -2066,7 +2113,7 @@
       throttle = 0;
       player.bank = VLFlight.damp(player.bank, 0, 2, dt);
     } else if (NET.phase === 'live') {
-      if (netDead) {
+      if (netDead || netQueued) {
         netAccum = 0;
       } else {
         netAccum = Math.min(netAccum + dt, 0.2);
@@ -2105,13 +2152,14 @@
     updateNetBolts(dt);
     updateNetMissiles(dt);
     updateRemoteShips();
-    if (netDead) updateSpectate(dt);
+    if (spectating()) updateSpectate(dt);
     resolveNetLock();
 
     if (NET.phase !== netLastPhase) {
       netLastPhase = NET.phase;
       if (NET.phase === 'live') {
-        if (netDead) showBanner('SPECTATING', netSpectateName || 'THE SURVIVORS');
+        if (netQueued) showBanner('NEXT ROUND', 'QUEUED · WATCHING');
+        else if (netDead) showBanner('SPECTATING', netSpectateName || 'THE SURVIVORS');
         else showBanner('FIGHT', 'ROUND ' + NET.round);
       } else if (NET.phase === 'freeze') {
         showBanner('ROUND ' + NET.round, 'FREEZE');
@@ -2123,19 +2171,47 @@
     }
   }
 
-  function updateSpectate(dt) {
-    if (!netDead) return;
-    var target = netRemote[netSpectateId];
-    if (!target || !target.node.visible) {
-      target = null;
-      for (var id in netRemote) {
-        if (netRemote[id].node.visible) {
-          target = netRemote[id];
-          netSpectateId = Number(id);
-          break;
-        }
-      }
+  /* Spectating is on both when the player is dead and while a late joiner is
+   * queued for the next freeze: either way they watch the live ships. */
+  function spectating() {
+    return ONLINE && (netDead || netQueued);
+  }
+
+  function spectateTargets() {
+    var list = [];
+    for (var id in netRemote) {
+      var remote = netRemote[id];
+      if (remote && remote.node.visible) list.push(Number(id));
     }
+    list.sort(function (a, b) { return a - b; });
+    return list;
+  }
+
+  function spectateIndex() {
+    for (var i = 0; i < netSpectateList.length; i++) {
+      if (netSpectateList[i] === netSpectateId) return i;
+    }
+    return -1;
+  }
+
+  /* Pick the next/previous alive ship. Wraps around, so two survivors cycle
+   * rather than dead-ending. */
+  function cycleSpectate(dir) {
+    var list = spectateTargets();
+    if (!list.length) return false;
+    var index = -1;
+    for (var i = 0; i < list.length; i++) if (list[i] === netSpectateId) index = i;
+    if (index < 0) index = 0;
+    else index = (index + (dir >= 0 ? 1 : -1) + list.length) % list.length;
+    netSpectateId = list[index];
+    var target = netRemote[netSpectateId];
+    if (target) attachSpectate(target);
+    return true;
+  }
+
+  /* Cut straight to the new ship instead of sweeping the camera across the
+   * arena: a long glide reads as a bug when the ships are 400 units apart. */
+  function attachSpectate(target) {
     if (!target) return;
     player.pos.copy(target.pos);
     player.quat.copy(target.quat);
@@ -2143,13 +2219,60 @@
     player.throttle = 0;
     throttle = 0;
     player.bank = 0;
+    snapCameraToPlayer();
     netSpectateName = target.name || 'PILOT';
     NET.spectateName = netSpectateName;
+    netSpectateAttached = true;
+  }
+
+  function updateSpectate(dt) {
+    if (!spectating()) return;
+    netSpectateList = spectateTargets();
+    var target = netRemote[netSpectateId];
+    if (!target || !target.node.visible) {
+      netSpectateId = netSpectateList.length ? netSpectateList[0] : 0;
+      target = netRemote[netSpectateId];
+      netSpectateAttached = false;
+    }
+    if (target && !netSpectateAttached) attachSpectate(target);
+    if (spectateWrap) {
+      var padClass = touchWrap.classList.contains('on') ? 'on' : '';
+      if (spectateWrap.className !== padClass) spectateWrap.className = padClass;
+    }
+    var wrap = $('vl-watch');
+    if (!target) {
+      if (wrap) wrap.className = netQueued ? 'on queued' : '';
+      if (watchLabel) setText(watchLabel, 'watchLabel', netQueued ? 'NEXT ROUND · WAITING FOR A SHIP' : 'SPECTATING · NO SHIPS LEFT');
+      return;
+    }
+    // A chase cam, not a hard attach: after the initial cut the ship is
+    // followed with a little lag so boosts and turns read as motion.
+    var followRate = 1 - Math.exp(-9 * dt);
+    player.pos.lerp(target.pos, followRate);
+    player.quat.slerp(target.quat, followRate);
+    player.speed = target.speed || 0;
+    player.throttle = 0;
+    throttle = 0;
+    player.bank = 0;
+    netSpectateName = target.name || 'PILOT';
+    NET.spectateName = netSpectateName;
+    NET.spectateIndex = Math.max(0, spectateIndex());
+    NET.spectateCount = netSpectateList.length;
+    if (wrap) {
+      var cls = 'on' + (netQueued ? ' queued' : '');
+      if (wrap.className !== cls) wrap.className = cls;
+    }
+    if (watchLabel) {
+      var prefix = netQueued ? 'NEXT ROUND · WATCHING ' : 'SPECTATING ';
+      setText(watchLabel, 'watchLabel', prefix + netSpectateName.toUpperCase() +
+        ' (' + (Math.max(0, spectateIndex()) + 1) + '/' + netSpectateList.length + ')');
+    }
   }
 
   function onLocalDeath(ev) {
     if (netDead) return;
     netDead = true;
+    netSpectateAttached = false;
     netSpectateId = ev && ev.killerId ? ev.killerId : 0;
     netSpectateName = ev && ev.killerName ? ev.killerName : '';
     NET.spectateName = netSpectateName;
@@ -2659,6 +2782,19 @@
   };
   window.addEventListener('keydown', function (event) {
     if (event.code === 'KeyM') { muted = !muted; return; }
+    if (ONLINE && spectating()) {
+      // While watching, the roll keys are free: use them to cycle ships.
+      if (event.code === 'ArrowLeft' || event.code === 'KeyA') {
+        cycleSpectate(-1);
+        event.preventDefault();
+        return;
+      }
+      if (event.code === 'ArrowRight' || event.code === 'KeyD') {
+        cycleSpectate(1);
+        event.preventDefault();
+        return;
+      }
+    }
     if (ONLINE) {
       if (event.code === 'Enter' || event.code === 'NumpadEnter') {
         if (NET.status === 'ready' && NET.phase === 'freeze') {
@@ -2692,7 +2828,7 @@
     }
     if (event.code === 'KeyF' || event.code === 'KeyX') {
       if (ONLINE) {
-        if (phase === 'playing' && NET.phase === 'live' && !netDead) netMissileRequest = true;
+        if (phase === 'playing' && NET.phase === 'live' && !netDead && !netQueued) netMissileRequest = true;
       } else if (phase === 'playing') {
         launchMissile();
       }
@@ -2771,7 +2907,7 @@
     event.preventDefault(); event.stopPropagation();
     initAudio();
     if (ONLINE) {
-      if (NET.phase === 'live' && !netDead) netMissileRequest = true;
+      if (NET.phase === 'live' && !netDead && !netQueued) netMissileRequest = true;
     } else if (phase === 'playing') {
       launchMissile();
     } else if (canRestart()) {
@@ -2784,6 +2920,25 @@
     thrustHeld = 1; thrUpBtn.classList.add('down'); initAudio();
     if (phase !== 'playing' && canRestart()) start();
   });
+  function wireSpectateButtons(prev, next) {
+    if (prev) {
+      prev.addEventListener('pointerdown', function (event) {
+        event.preventDefault(); event.stopPropagation();
+        cycleSpectate(-1); initAudio();
+      });
+      prev.addEventListener('pointerup', function (event) { event.stopPropagation(); });
+    }
+    if (next) {
+      next.addEventListener('pointerdown', function (event) {
+        event.preventDefault(); event.stopPropagation();
+        cycleSpectate(1); initAudio();
+      });
+      next.addEventListener('pointerup', function (event) { event.stopPropagation(); });
+    }
+  }
+  wireSpectateButtons(spPrev, spNext);
+  wireSpectateButtons(watchPrev, watchNext);
+
   thrDownBtn.addEventListener('pointerdown', function (event) {
     event.preventDefault(); event.stopPropagation();
     thrustHeld = -1; thrDownBtn.classList.add('down'); initAudio();
@@ -3043,7 +3198,7 @@
     // ---- player node
     // keep the ship on screen while the hit-invulnerability runs; the damage
     // vignette and engine flare carry the feedback instead of blinking out
-    player.node.visible = phase !== 'lost' && !(ONLINE && netDead);
+    player.node.visible = phase !== 'lost' && !(ONLINE && (netDead || netQueued));
     player.node.position.copy(player.pos);
     player.node.quaternion.copy(updateRenderQuat());
     var eng = player.node.userData.engines;
@@ -4038,6 +4193,11 @@
       hull: ONLINE ? netHull : hearts,
       maxHull: ONLINE ? netMaxHull : maxHearts(),
       onlineDead: ONLINE ? netDead : false,
+      onlineQueued: ONLINE ? netQueued : false,
+      spectating: ONLINE ? spectating() : false,
+      spectateName: ONLINE ? netSpectateName : '',
+      spectateIndex: ONLINE ? NET.spectateIndex || 0 : 0,
+      spectateCount: ONLINE ? NET.spectateCount || 0 : 0,
       spectateName: ONLINE ? netSpectateName : '',
       winnerName: ONLINE && NET ? (NET.winnerName || '') : '',
       camera: ONLINE ? [camera.position.x, camera.position.y, camera.position.z] : null,
@@ -4075,6 +4235,22 @@
 
   // Small QA hook: jump straight to a sector (handy for checking bosses).
   window.__vl = {
+    /* Online QA: watch a specific ship or cycle the spectate camera without a
+     * keyboard, so the camera and label can be checked deterministically. */
+    cycleSpectate: function (dir) {
+      if (!ONLINE || !spectating()) return null;
+      cycleSpectate(dir || 1);
+      return {
+        id: netSpectateId,
+        name: netSpectateName,
+        index: Math.max(0, spectateIndex()),
+        count: netSpectateList.length
+      };
+    },
+    spectateList: function () {
+      if (!ONLINE) return [];
+      return spectateTargets();
+    },
     setLevel: function (n) {
       if (phase !== 'playing') return false;
       level = Math.max(1, Math.floor(n) || 1);

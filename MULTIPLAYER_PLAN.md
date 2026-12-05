@@ -1,6 +1,6 @@
 # Void Lance — Online Multiplayer Plan
 
-**Status:** M0–M6 code implemented (studio version 33); 12-client soak passes locally. Actual VPS cutover is the remaining operational step.
+**Status:** M0–M6 code implemented (studio version 34); 12-client soak passes locally. Actual VPS cutover is the remaining operational step.
 **Scope:** one authoritative server, round-based free-for-all, bot fill, 15-second refit freeze (all-ready skip), last ship alive wins.
 
 ---

@@ -362,8 +362,10 @@
     } else if (phase === 'freeze') {
       phaseText = 'ROUND ' + NET.round + ' · FREEZE';
       timerText = fmtTime(left);
-      showReady = true;
-      if (NET.readyIds && NET.readyIds.indexOf(NET.id) >= 0) {
+      showReady = !(NET.you && NET.you.queued);
+      if (NET.you && NET.you.queued) {
+        centerText = 'JOINING ROUND ' + NET.round + ' WHEN IT STARTS';
+      } else if (NET.readyIds && NET.readyIds.indexOf(NET.id) >= 0) {
         centerText = 'READY — WAITING FOR THE OTHER PILOTS';
       } else {
         centerText = 'REFIT WINDOW · ENTER OR TAP READY';
@@ -377,8 +379,12 @@
         phaseText = 'ROUND ' + NET.round + ' · LIVE';
         timerText = shipText;
       }
-      if (NET.you && NET.you.alive === false) {
-        centerText = 'SPECTATING ' + (NET.spectateName || 'THE SURVIVORS');
+      if (NET.you && NET.you.queued) {
+        centerText = 'QUEUED FOR NEXT ROUND · WATCHING ' + (NET.spectateName || 'THE FIGHT');
+      } else if (NET.you && NET.you.alive === false) {
+        var spectateLabel = 'SPECTATING ' + (NET.spectateName || 'THE SURVIVORS');
+        if (NET.spectateCount > 1) spectateLabel += ' · ←/→ CYCLE';
+        centerText = spectateLabel;
       } else {
         centerText = '';
       }

@@ -123,8 +123,11 @@ Implemented (M0/M1/M2/M3/M4/M5):
 - optional simulated latency and debug-only `/state`, `/debug/damage`,
   `/debug/kill` routes (`DEBUG_STATE=1`)
 
-- sudden death: after `suddenDeathAt` seconds of LIVE the arena contracts to
-  55% and damage doubles; a hard deadline ends the round on the score leader
+- late joiners queue for the next freeze instead of dropping into a live round;
+  they watch (and can cycle spectate targets) meanwhile
+- sudden death: after `suddenDeathAt` seconds of LIVE (default 240) the arena
+  contracts to 55% and damage doubles; a hard deadline ends the round on the
+  score leader
 - durable profile/all-time store at `STORE_PATH` (default `server/data/void-lance.json`,
   `/var/lib/void-lance/void-lance.json` in the systemd unit)
 - public `/leaderboard` endpoint with the all-time top 20

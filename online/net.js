@@ -62,6 +62,7 @@
     config: null,
     arena: null,
     sudden: false,
+    queued: 0,
     suddenLeft: 0,
     arenaRadius: 0,
     you: null,
@@ -197,6 +198,7 @@
       NET.phase = msg.phase;
       NET.round = msg.round;
       NET.sudden = !!msg.sudden;
+      if (typeof msg.queued === 'number') NET.queued = msg.queued;
       if (typeof msg.suddenLeft === 'number') NET.suddenLeft = msg.suddenLeft;
       if (typeof msg.arenaRadius === 'number') NET.arenaRadius = msg.arenaRadius;
       NET.endsAt = msg.endsAt;
@@ -228,6 +230,7 @@
       NET.phase = msg.phase;
       NET.round = msg.round;
       NET.sudden = !!msg.sudden;
+      if (typeof msg.queued === 'number') NET.queued = msg.queued;
       if (typeof msg.suddenLeft === 'number') NET.suddenLeft = msg.suddenLeft;
       if (typeof msg.arenaRadius === 'number') NET.arenaRadius = msg.arenaRadius;
       NET.endsAt = msg.endsAt;
@@ -264,6 +267,7 @@
       NET.phase = msg.phase;
       NET.round = msg.round;
       NET.sudden = !!msg.sudden;
+      if (typeof msg.queued === 'number') NET.queued = msg.queued;
       if (typeof msg.suddenLeft === 'number') NET.suddenLeft = msg.suddenLeft;
       if (typeof msg.arenaRadius === 'number') NET.arenaRadius = msg.arenaRadius;
       NET.endsAt = msg.endsAt;
