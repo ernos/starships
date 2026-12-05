@@ -967,6 +967,8 @@ class Room {
       victimId: victim.id,
       killerName: killer ? killer.name : '',
       victimName: victim.name,
+      killerBot: !!(killer && killer.isBot),
+      victimBot: !!victim.isBot,
       at: [victim.state.pos.x, victim.state.pos.y, victim.state.pos.z],
       score: killer ? killer.score : 0,
       reward: reward,
@@ -1046,7 +1048,8 @@ class Room {
       ships: this.otherShipsWire(player),
       ready: this.readyIds(),
       humans: this.humanCount(),
-      shop: this.shopWire(player)
+      shop: this.shopWire(player),
+      leaderboard: this.leaderboardWire()
     };
   }
 
@@ -1114,6 +1117,31 @@ class Room {
     return out;
   }
 
+  leaderboardWire() {
+    const rows = [];
+    for (const player of this.players.values()) {
+      rows.push({
+        id: player.id,
+        name: player.name,
+        isBot: !!player.isBot,
+        alive: !!player.alive,
+        kills: player.kills || 0,
+        deaths: player.deaths || 0,
+        assists: player.assists || 0,
+        score: player.score || 0,
+        damage: Math.round(player.damage || 0),
+        wins: player.wins || 0
+      });
+    }
+    rows.sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      if (b.kills !== a.kills) return b.kills - a.kills;
+      if (a.deaths !== b.deaths) return a.deaths - b.deaths;
+      return a.name.localeCompare(b.name);
+    });
+    return rows;
+  }
+
   broadcastSnapshot(now) {
     const time = now === undefined ? this.now() : now;
     const alive = this.aliveCount();
@@ -1133,7 +1161,8 @@ class Room {
         humans: this.humanCount(),
         you: this.playerWire(player),
         ships: this.otherShipsWire(player),
-        shop: this.shopWire(player)
+        shop: this.shopWire(player),
+        leaderboard: this.leaderboardWire()
       });
     }
   }
@@ -1150,7 +1179,8 @@ class Room {
       draw: this.draw,
       serverTime: time,
       ready: this.readyIds(),
-      humans: this.humanCount()
+      humans: this.humanCount(),
+      leaderboard: this.leaderboardWire()
     };
     for (const player of this.players.values()) this.send(player, msg);
   }

@@ -54,6 +54,8 @@
     draw: false,
     alive: 0,
     humans: 0,
+    leaderboard: [],
+    leaderboardVersion: 0,
     readyIds: [],
     config: null,
     arena: null,
@@ -82,6 +84,7 @@
   // id -> [{ t, pos:[3], quat:[4], speed, name, alive, isBot }]
   var histories = Object.create(null);
   var events = [];
+  var leaderboardSig = '';
 
   // Reused by sampleRemote to keep the render path allocation-light.
   var qA = new THREE.Quaternion();
@@ -199,6 +202,7 @@
       NET.you = msg.you || null;
       NET.shop = msg.shop || null;
       NET.shopError = '';
+      setLeaderboard(msg.leaderboard);
       NET.youVersion += 1;
       NET.status = 'ready';
       NET.statusDetail = '';
@@ -222,6 +226,7 @@
       NET.readyIds = msg.ready || [];
       NET.you = msg.you || null;
       NET.shop = msg.shop || NET.shop;
+      if (msg.leaderboard) setLeaderboard(msg.leaderboard);
       NET.youVersion += 1;
       NET.latestSnapAt = performance.now();
       NET.status = 'ready';
@@ -250,6 +255,7 @@
       NET.draw = !!msg.draw;
       NET.readyIds = msg.ready || [];
       NET.humans = msg.humans || NET.humans;
+      if (msg.leaderboard) setLeaderboard(msg.leaderboard);
       if (msg.serverTime) NET.serverOffset = msg.serverTime - Date.now();
       return;
     }
@@ -322,6 +328,20 @@
     for (var id in histories) {
       if (!seen[id]) delete histories[id];
     }
+  }
+
+  function setLeaderboard(list) {
+    if (!Array.isArray(list)) return;
+    var parts = [];
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      parts.push(r.id + ':' + r.name + ':' + r.kills + ':' + r.deaths + ':' + r.score + ':' + r.alive + ':' + r.isBot + ':' + r.damage);
+    }
+    var sig = parts.join('|');
+    if (sig === leaderboardSig) return;
+    leaderboardSig = sig;
+    NET.leaderboard = list;
+    NET.leaderboardVersion += 1;
   }
 
   function serverNow() {

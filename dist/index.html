@@ -5425,8 +5425,8 @@ void main() {
   hud.id = 'vl-hud';
   hud.innerHTML =
     '<div id="vl-vignette"></div><div id="vl-scan"></div><div id="vl-damage"></div>' +
-    '<div class="panel tl"><div class="label">Sector</div><div class="num" id="vl-sector">01</div>' +
-    '<div class="row"><span class="k">HOSTILES</span><span id="vl-hostiles">3</span></div>' +
+    '<div class="panel tl"><div class="label" id="vl-sector-label">Sector</div><div class="num" id="vl-sector">01</div>' +
+    '<div class="row"><span class="k" id="vl-hostiles-label">HOSTILES</span><span id="vl-hostiles">3</span></div>' +
     '<div class="row"><span class="k">SCORE</span><span id="vl-score">0</span></div>' +
     '<div class="row"><span class="k">CREDITS</span><span class="credits" id="vl-credits">$0</span></div>' +
     '<div class="row"><span class="k">HDG</span><span id="vl-hdg">000°</span></div></div>' +
@@ -5463,6 +5463,7 @@ void main() {
   function $(id) { return document.getElementById(id); }
   var card = $('vl-card'), banner = $('vl-banner'), bannerTitle = banner.querySelector('b'), bannerSub = banner.querySelector('em');
   var sectorEl = $('vl-sector'), hostilesEl = $('vl-hostiles'), scoreEl = $('vl-score'), hdgEl = $('vl-hdg');
+  var sectorLabelEl = $('vl-sector-label'), hostilesLabelEl = $('vl-hostiles-label');
   var creditsEl = $('vl-credits');
   var dockWrap = $('vl-dock'), dockItemsEl = $('vl-dock-items'), dockFundsEl = $('vl-dock-funds');
   var dockSubEl = $('vl-dock-sub'), dockLaunchBtn = $('vl-dock-launch');
@@ -6449,6 +6450,9 @@ void main() {
         if (netRemote[ev.victimId]) netRemote[ev.victimId].node.visible = false;
       }
       if (ev.killerId === NET.id) showToast('TARGET DESTROYED +$' + (ev.reward || 0), '#ffd166');
+      try {
+        window.dispatchEvent(new CustomEvent('vl-kill', { detail: ev }));
+      } catch (e) { /* older embedded browsers */ }
     }
   }
 
@@ -7900,8 +7904,10 @@ void main() {
   buildHudStatics();
 
   function renderHud(dt, now) {
-    setText(sectorEl, 'sector', pad(level));
-    setText(hostilesEl, 'hostiles', String(enemies.length));
+    setText(sectorLabelEl, 'sectorLabel', ONLINE ? 'ROUND' : 'SECTOR');
+    setText(hostilesLabelEl, 'hostilesLabel', ONLINE ? 'ALIVE' : 'HOSTILES');
+    setText(sectorEl, 'sector', ONLINE ? pad(NET.round || level || 1) : pad(level));
+    setText(hostilesEl, 'hostiles', ONLINE ? String(NET.alive || 0) : String(enemies.length));
     setText(scoreEl, 'score', String(score));
     setText(creditsEl, 'credits', '$' + dollars);
     // horizontal heading — makes yaw input readable in empty space

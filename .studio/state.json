@@ -5,10 +5,10 @@
   "orientation": "landscape",
   "build": {
     "artifact": "/home/ubuntu/void-lance/dist/index.html",
-    "buildId": "e78d340c675e",
-    "bytes": 941846,
+    "buildId": "e2f5e288e4a9",
+    "bytes": 942338,
     "title": "Void Lance",
-    "builtAt": "2026-12-04T22:40:32.214Z"
+    "builtAt": "2026-12-04T23:58:21.513Z"
   },
   "slots": {
     "background": {
@@ -35,6 +35,12 @@
   },
   "jobs": [],
   "versions": [
+    {
+      "number": 32,
+      "note": "M5 HUD: TAB leaderboard, final standings, kill feed, round/alive labels",
+      "createdAt": "2026-12-04T23:58:21.532Z",
+      "buildId": "e2f5e288e4a9"
+    },
     {
       "number": 31,
       "note": "M4 bots: lobby fill, bot combat/refits, takeover on disconnect, bot nameplates",
@@ -118,14 +124,8 @@
       "note": "Health-driven battle damage: scorched hull at 50%, smoke at 40%, fire at 30%",
       "createdAt": "2026-12-04T20:49:54.945Z",
       "buildId": "5e66a30f8078"
-    },
-    {
-      "number": 17,
-      "note": "Hide the dock prompt while paused; restore it on resume",
-      "createdAt": "2026-12-04T20:32:16.188Z",
-      "buildId": "f3e4e5470cdf"
     }
   ],
   "share": null,
-  "updatedAt": "2026-12-04T22:40:32.251Z"
+  "updatedAt": "2026-12-04T23:58:21.550Z"
 }

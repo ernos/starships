@@ -61,7 +61,7 @@ single-player artifact.
 
 ## Current milestone status
 
-Implemented (M0/M1/M2/M3/M4):
+Implemented (M0/M1/M2/M3/M4/M5):
 
 - WebSocket join, reconnect/backoff, `welcome` + snapshots
 - server-authoritative arena spawns, 15s freeze with all-ready skip, LIVE phase
@@ -82,10 +82,12 @@ Implemented (M0/M1/M2/M3/M4):
 - a live human disconnect hands the ship to a bot; reconnecting with the same
   token resumes the same ship; a room with no humans clears
 - nameplates, radar/chevron contacts, online status/vitals overlay
+- TAB-hold leaderboard (humans + bots, dead ships included), kill feed,
+  round/alive HUD labels and automatic final standings on ROUND_OVER
 - optional simulated latency and debug-only `/state`, `/debug/damage`,
   `/debug/kill` routes (`DEBUG_STATE=1`)
 
-Not yet implemented (M5+): TAB leaderboard/kill feed.
+Not yet implemented (M6): deployment and durable profile storage.
 
 ## Deploy notes
 

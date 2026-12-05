@@ -50,6 +50,11 @@ test('lasers damage and kill, round ends, then respawns', () => {
   assert.strictEqual(pb.hull, 0);
   assert.strictEqual(room.winnerId, pa.id);
   assert.strictEqual(pa.wallet, config.startingCredits + config.killReward, 'kill pays credits');
+  const board = room.leaderboardWire();
+  assert.strictEqual(board.length, 2);
+  assert.strictEqual(board[0].id, pa.id, 'winner leads the board');
+  assert.strictEqual(board[0].alive, true);
+  assert.strictEqual(board[1].alive, false, 'dead ships stay on the board');
   assert.ok(wa.sent.some((m) => m.t === 'event' && m.kind === 'kill' && m.victimId === pb.id));
   assert.ok(wa.sent.some((m) => m.t === 'event' && m.kind === 'shot' && m.weapon === 'laser'));
 
