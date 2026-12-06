@@ -49,7 +49,7 @@ const DEFAULTS = {
   // Bot aim handicap (see bots.js handFor). botSkill is the master dial:
   // 1 = the sharp original marksman, 0 = sprays and trails badly. The other
   // three scale the accuracy pieces at skill 1.
-  botSkill: 1,
+  botSkill: 0.1,
   botAimError: 0.05,
   botFireCone: 0.975,
   botFireRange: 300

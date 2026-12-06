@@ -5,10 +5,10 @@
   "orientation": "landscape",
   "build": {
     "artifact": "/home/ubuntu/void-lance/dist/index.html",
-    "buildId": "e3c31455b30d",
-    "bytes": 950613,
+    "buildId": "3503191540ec",
+    "bytes": 985345,
     "title": "Void Lance",
-    "builtAt": "2026-12-05T00:55:12.315Z"
+    "builtAt": "2026-12-06T08:26:54.852Z"
   },
   "slots": {
     "background": {
@@ -35,6 +35,30 @@
   },
   "jobs": [],
   "versions": [
+    {
+      "number": 38,
+      "note": "Rebuilt from the sidebar",
+      "createdAt": "2026-12-06T08:26:53.126Z",
+      "buildId": "3503191540ec"
+    },
+    {
+      "number": 37,
+      "note": "Rebuilt from the sidebar",
+      "createdAt": "2026-12-06T08:25:34.814Z",
+      "buildId": "82d2b5d22883"
+    },
+    {
+      "number": 36,
+      "note": "Rebuilt from the sidebar",
+      "createdAt": "2026-12-06T08:24:36.919Z",
+      "buildId": "b7b9edee73de"
+    },
+    {
+      "number": 35,
+      "note": "Rebuilt from the sidebar",
+      "createdAt": "2026-12-06T08:15:34.154Z",
+      "buildId": "070753fa6ae2"
+    },
     {
       "number": 34,
       "note": "Spectator chase cam with target cycling, late joiners queue for next round",
@@ -100,32 +124,8 @@
       "note": "Add opt-in online mode (M0/M1): websocket transport, shared flight, prediction, remote ships; offline unchanged",
       "createdAt": "2026-12-04T21:58:21.621Z",
       "buildId": "a1eb2013f110"
-    },
-    {
-      "number": 23,
-      "note": "Make radar left/right follow the screen so inverted flight stays aligned",
-      "createdAt": "2026-12-04T20:56:51.288Z",
-      "buildId": "ea13292d8736"
-    },
-    {
-      "number": 22,
-      "note": "Amber/orange failing engines mark damage from the chase camera; expose damageState",
-      "createdAt": "2026-12-04T20:51:56.297Z",
-      "buildId": "06f40919d2dc"
-    },
-    {
-      "number": 21,
-      "note": "Steady hot breach glows so 50% damage reads at combat distance",
-      "createdAt": "2026-12-04T20:51:27.877Z",
-      "buildId": "27317361039e"
-    },
-    {
-      "number": 20,
-      "note": "Balance smoke density so the damaged ship stays readable",
-      "createdAt": "2026-12-04T20:51:02.833Z",
-      "buildId": "5feaa1c99ca7"
     }
   ],
   "share": null,
-  "updatedAt": "2026-12-05T00:55:12.371Z"
+  "updatedAt": "2026-12-06T08:26:54.879Z"
 }
