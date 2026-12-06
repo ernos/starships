@@ -4729,8 +4729,14 @@ void main() {
     formaGeometries[name] = geo;
     return geo;
   }
+  /* The Forma export keeps the hull's long axis on Y with the nose at -Y, while
+   * the game flies along -Z with +Y as up (see plateGeometry). Rotating every
+   * hull part +90° about X remaps model Y onto scene Z (engines aft) and model
+   * Z onto scene -Y, which lifts the canopy and armor spine on top instead of
+   * jamming the nose straight down. Missile meshes are exempt — they already
+   * sit on the pod's flight axis (see buildPlayer). */
   function addForma(parent, name, material) {
-    return addPart(parent, formaGeometry(name), material, 0, 0, 0);
+    return addPart(parent, formaGeometry(name), material, 0, 0, 0, Math.PI / 2, 0, 0);
   }
   function buildPlayer() {
     var g = new THREE.Group();
@@ -4772,6 +4778,8 @@ void main() {
       pod = new THREE.Group();
       pod.position.set(x, -0.28, 0.49 + Math.floor(i / 2) * 0.13);
       addPart(pod, mountGeo, dark, 0, 0.1, 0);
+      // Forma missiles export already aligned with Z, so they join the pod
+      // without the +90° X remap that addForma applies to hull parts.
       addPart(pod, formaGeometry('rocket_1'), missileMat, 0.88, 0.05, -0.58);
       tip = addPart(pod, tipGeo, metal(0xffa957, 0.42, 0.65), 0, -0.01, -0.53, -Math.PI / 2);
       tip.name = 'warhead';
@@ -8118,9 +8126,10 @@ void main() {
   }
 
   /* ---------------------------------------------------------------- 18. CAMERA */
-  var camPos = new THREE.Vector3(0, 60, 18);
-  var camLook = new THREE.Vector3(0, 30, -20);
-  var camUp = new THREE.Vector3(0, 100, 0);
+  /* Seeded just behind the ship; placeCamera lerps these to the chase pose. */
+  var camPos = new THREE.Vector3(0, 6, 18);
+  var camLook = new THREE.Vector3(0, 0, -20);
+  var camUp = new THREE.Vector3(0, 1, 0);
   var camFov = 64;
 
   function placeCamera(dt, now) {

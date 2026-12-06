@@ -5,10 +5,10 @@
   "orientation": "landscape",
   "build": {
     "artifact": "/home/ubuntu/void-lance/dist/index.html",
-    "buildId": "3503191540ec",
-    "bytes": 985345,
+    "buildId": "53a96727face",
+    "bytes": 986044,
     "title": "Void Lance",
-    "builtAt": "2026-12-06T08:26:54.852Z"
+    "builtAt": "2026-12-06T10:23:16.447Z"
   },
   "slots": {
     "background": {
@@ -35,6 +35,12 @@
   },
   "jobs": [],
   "versions": [
+    {
+      "number": 39,
+      "note": "Rebuilt from the sidebar",
+      "createdAt": "2026-12-06T10:23:16.525Z",
+      "buildId": "53a96727face"
+    },
     {
       "number": 38,
       "note": "Rebuilt from the sidebar",
@@ -118,14 +124,8 @@
       "note": "Reset online prediction state on reconnect; 15s freeze with all-ready skip; online defaults",
       "createdAt": "2026-12-04T22:00:19.988Z",
       "buildId": "dbb50d7f0425"
-    },
-    {
-      "number": 24,
-      "note": "Add opt-in online mode (M0/M1): websocket transport, shared flight, prediction, remote ships; offline unchanged",
-      "createdAt": "2026-12-04T21:58:21.621Z",
-      "buildId": "a1eb2013f110"
     }
   ],
   "share": null,
-  "updatedAt": "2026-12-06T08:26:54.879Z"
+  "updatedAt": "2026-12-06T10:23:16.556Z"
 }
