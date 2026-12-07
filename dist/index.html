@@ -4231,7 +4231,7 @@ void main() {
 
 }`,Jd=class{constructor(){this.texture=null,this.mesh=null,this.depthNear=0,this.depthFar=0}init(t,e){if(this.texture===null){let n=new or(t.texture);(t.depthNear!==e.depthNear||t.depthFar!==e.depthFar)&&(this.depthNear=t.depthNear,this.depthFar=t.depthFar),this.texture=n}}getMesh(t){if(this.texture!==null&&this.mesh===null){let e=t.cameras[0].viewport,n=new Mn({vertexShader:YS,fragmentShader:ZS,uniforms:{depthColor:{value:this.texture},depthWidth:{value:e.z},depthHeight:{value:e.w}}});this.mesh=new Ae(new hs(20,20),n)}return this.mesh}reset(){this.texture=null,this.mesh=null}getDepthTexture(){return this.texture}},$d=class extends un{constructor(t,e){super();let n=this,i=null,r=1,a=null,o="local-floor",l=1,c=null,h=null,d=null,u=null,f=null,p=null,_=typeof XRWebGLBinding<"u",m=new Jd,g={},v=e.getContextAttributes(),S=null,y=null,A=[],E=[],x=new et,b=null,I=null,R=new Le;R.viewport=new ue;let L=new Le;L.viewport=new ue;let F=[R,L],H=new So,D=null,k=null;this.cameraAutoUpdate=!0,this.enabled=!1,this.isPresenting=!1,this.getController=function(Y){let xt=A[Y];return xt===void 0&&(xt=new rs,A[Y]=xt),xt.getTargetRaySpace()},this.getControllerGrip=function(Y){let xt=A[Y];return xt===void 0&&(xt=new rs,A[Y]=xt),xt.getGripSpace()},this.getHand=function(Y){let xt=A[Y];return xt===void 0&&(xt=new rs,A[Y]=xt),xt.getHandSpace()};function X(Y){let xt=E.indexOf(Y.inputSource);if(xt===-1)return;let wt=A[xt];wt!==void 0&&(wt.update(Y.inputSource,Y.frame,c||a),wt.dispatchEvent({type:Y.type,data:Y.inputSource}))}function G(){i.removeEventListener("select",X),i.removeEventListener("selectstart",X),i.removeEventListener("selectend",X),i.removeEventListener("squeeze",X),i.removeEventListener("squeezestart",X),i.removeEventListener("squeezeend",X),i.removeEventListener("end",G),i.removeEventListener("inputsourceschange",nt);for(let Y=0;Y<A.length;Y++){let xt=E[Y];xt!==null&&(E[Y]=null,A[Y].disconnect(xt))}D=null,k=null,m.reset();for(let Y in g)delete g[Y];if(t.setRenderTarget(S),f=null,u=null,d=null,i=null,y=null,zt.stop(),n.isPresenting=!1,t.setPixelRatio(b),t.setSize(x.width,x.height,!1),I!==null){let Y=I.camera;Y.fov=I.fov,Y.zoom=I.zoom,Y.updateProjectionMatrix(),I=null}n.dispatchEvent({type:"sessionend"})}this.setFramebufferScaleFactor=function(Y){r=Y,n.isPresenting===!0&&gt("WebXRManager: Cannot change framebuffer scale while presenting.")},this.setReferenceSpaceType=function(Y){o=Y,n.isPresenting===!0&&gt("WebXRManager: Cannot change reference space type while presenting.")},this.getReferenceSpace=function(){return c||a},this.setReferenceSpace=function(Y){c=Y},this.getBaseLayer=function(){return u!==null?u:f},this.getBinding=function(){return d===null&&_&&(d=new XRWebGLBinding(i,e)),d},this.getFrame=function(){return p},this.getSession=function(){return i},this.setSession=async function(Y){if(i=Y,i!==null){if(S=t.getRenderTarget(),i.addEventListener("select",X),i.addEventListener("selectstart",X),i.addEventListener("selectend",X),i.addEventListener("squeeze",X),i.addEventListener("squeezestart",X),i.addEventListener("squeezeend",X),i.addEventListener("end",G),i.addEventListener("inputsourceschange",nt),v.xrCompatible!==!0&&await e.makeXRCompatible(),b=t.getPixelRatio(),t.getSize(x),_&&"createProjectionLayer"in XRWebGLBinding.prototype){let wt=null,Ft=null,vt=null;v.depth&&(vt=v.stencil?e.DEPTH24_STENCIL8:e.DEPTH_COMPONENT24,wt=v.stencil?Jn:Vn,Ft=v.stencil?Oi:_n);let Ot={colorFormat:e.RGBA8,depthFormat:vt,scaleFactor:r};d=this.getBinding(),u=d.createProjectionLayer(Ot),i.updateRenderState({layers:[u]}),t.setPixelRatio(1),t.setSize(u.textureWidth,u.textureHeight,!1),y=new $e(u.textureWidth,u.textureHeight,{format:rn,type:on,depthTexture:new Xn(u.textureWidth,u.textureHeight,Ft,void 0,void 0,void 0,void 0,void 0,void 0,wt),stencilBuffer:v.stencil,colorSpace:t.outputColorSpace,samples:v.antialias?4:0,resolveDepthBuffer:u.ignoreDepthValues===!1,resolveStencilBuffer:u.ignoreDepthValues===!1,storeMultisampledDepthBuffer:u.ignoreDepthValues===!1,storeMultisampledStencilBuffer:u.ignoreDepthValues===!1})}else{let wt={antialias:v.antialias,alpha:!0,depth:v.depth,stencil:v.stencil,framebufferScaleFactor:r};f=new XRWebGLLayer(i,e,wt),i.updateRenderState({baseLayer:f}),t.setPixelRatio(1),t.setSize(f.framebufferWidth,f.framebufferHeight,!1),y=new $e(f.framebufferWidth,f.framebufferHeight,{format:rn,type:on,colorSpace:t.outputColorSpace,stencilBuffer:v.stencil,resolveDepthBuffer:f.ignoreDepthValues===!1,resolveStencilBuffer:f.ignoreDepthValues===!1,storeMultisampledDepthBuffer:f.ignoreDepthValues===!1,storeMultisampledStencilBuffer:f.ignoreDepthValues===!1})}y.isXRRenderTarget=!0,this.setFoveation(l),c=null,a=await i.requestReferenceSpace(o),zt.setContext(i),zt.start(),n.isPresenting=!0,n.dispatchEvent({type:"sessionstart"})}},this.getEnvironmentBlendMode=function(){if(i!==null)return i.environmentBlendMode},this.getDepthTexture=function(){return m.getDepthTexture()};function nt(Y){for(let xt=0;xt<Y.removed.length;xt++){let wt=Y.removed[xt],Ft=E.indexOf(wt);Ft>=0&&(E[Ft]=null,A[Ft].disconnect(wt))}for(let xt=0;xt<Y.added.length;xt++){let wt=Y.added[xt],Ft=E.indexOf(wt);if(Ft===-1){for(let Ot=0;Ot<A.length;Ot++)if(Ot>=E.length){E.push(wt),Ft=Ot;break}else if(E[Ot]===null){E[Ot]=wt,Ft=Ot;break}if(Ft===-1)break}let vt=A[Ft];vt&&vt.connect(wt)}}function W(Y,xt){xt===null?Y.matrixWorld.copy(Y.matrix):Y.matrixWorld.multiplyMatrices(xt.matrixWorld,Y.matrix),Y.matrixWorldInverse.copy(Y.matrixWorld).invert()}this.updateCamera=function(Y){if(i===null)return;let xt=Y.near,wt=Y.far;m.texture!==null&&(m.depthNear>0&&(xt=m.depthNear),m.depthFar>0&&(wt=m.depthFar)),H.near=L.near=R.near=xt,H.far=L.far=R.far=wt,(D!==H.near||k!==H.far)&&(i.updateRenderState({depthNear:H.near,depthFar:H.far}),D=H.near,k=H.far),H.layers.mask=Y.layers.mask|6,R.layers.mask=H.layers.mask&-5,L.layers.mask=H.layers.mask&-3;let Ft=Y.parent,vt=H.cameras;W(H,Ft);for(let Ot=0;Ot<vt.length;Ot++)W(vt[Ot],Ft);H.projectionMatrix.copy(R.projectionMatrix),H.projectionMatrixInverse.copy(R.projectionMatrixInverse),I===null&&Y.isPerspectiveCamera&&(I={camera:Y,fov:Y.fov,zoom:Y.zoom}),Q(Y,H,Ft)};function Q(Y,xt,wt){wt===null?Y.matrix.copy(xt.matrixWorld):(Y.matrix.copy(wt.matrixWorld),Y.matrix.invert(),Y.matrix.multiply(xt.matrixWorld)),Y.matrix.decompose(Y.position,Y.quaternion,Y.scale),Y.updateMatrixWorld(!0),Y.projectionMatrix.copy(xt.projectionMatrix),Y.projectionMatrixInverse.copy(xt.projectionMatrixInverse),Y.isPerspectiveCamera&&(Y.fov=es*2*Math.atan(1/Y.projectionMatrix.elements[5]),Y.zoom=1)}this.getCamera=function(){return H},this.getFoveation=function(){if(!(u===null&&f===null))return l},this.setFoveation=function(Y){l=Y,u!==null&&(u.fixedFoveation=Y),f!==null&&f.fixedFoveation!==void 0&&(f.fixedFoveation=Y)},this.hasDepthSensing=function(){return m.texture!==null},this.getDepthSensingMesh=function(){return m.getMesh(H)},this.getCameraTexture=function(Y){return g[Y]};let tt=null;function At(Y,xt){if(h=xt.getViewerPose(c||a),p=xt,h!==null){let wt=h.views;f!==null&&(t.setRenderTargetFramebuffer(y,f.framebuffer),t.setRenderTarget(y));let Ft=!1;wt.length!==H.cameras.length&&(H.cameras.length=0,Ft=!0);for(let kt=0;kt<wt.length;kt++){let Kt=wt[kt],te=null;if(f!==null)te=f.getViewport(Kt);else{let ct=d.getViewSubImage(u,Kt);te=ct.viewport,kt===0&&(t.setRenderTargetTextures(y,ct.colorTexture,ct.depthStencilTexture),t.setRenderTarget(y))}let j=F[kt];j===void 0&&(j=new Le,j.layers.enable(kt),j.viewport=new ue,F[kt]=j),j.matrix.fromArray(Kt.transform.matrix),j.matrix.decompose(j.position,j.quaternion,j.scale),j.projectionMatrix.fromArray(Kt.projectionMatrix),j.projectionMatrixInverse.copy(j.projectionMatrix).invert(),j.viewport.set(te.x,te.y,te.width,te.height),kt===0&&(H.matrix.copy(j.matrix),H.matrix.decompose(H.position,H.quaternion,H.scale)),Ft===!0&&H.cameras.push(j)}let vt=i.enabledFeatures;if(vt&&vt.includes("depth-sensing")&&i.depthUsage=="gpu-optimized"&&_){d=n.getBinding();let kt=d.getDepthInformation(wt[0]);kt&&kt.isValid&&kt.texture&&m.init(kt,i.renderState)}if(vt&&vt.includes("camera-access")&&_){t.state.unbindTexture(),d=n.getBinding();for(let kt=0;kt<wt.length;kt++){let Kt=wt[kt].camera;if(Kt){let te=g[Kt];te||(te=new or,g[Kt]=te);let j=d.getCameraImage(Kt);te.sourceTexture=j}}}}for(let wt=0;wt<A.length;wt++){let Ft=E[wt],vt=A[wt];Ft!==null&&vt!==void 0&&vt.update(Ft,xt,c||a)}tt&&tt(Y,xt),xt.detectedPlanes&&n.dispatchEvent({type:"planesdetected",data:xt}),p=null}let zt=new ng;zt.setAnimationLoop(At),this.setAnimationLoop=function(Y){tt=Y},this.dispose=function(){}}},JS=new Vt,fg=new Wt;fg.set(-1,0,0,0,1,0,0,0,1);function $S(s,t){function e(m,g){m.matrixAutoUpdate===!0&&m.updateMatrix(),g.value.copy(m.matrix)}function n(m,g){g.color.getRGB(m.fogColor.value,Pd(s)),g.isFog?(m.fogNear.value=g.near,m.fogFar.value=g.far):g.isFogExp2&&(m.fogDensity.value=g.density)}function i(m,g,v,S,y){g.isNodeMaterial?g.uniformsNeedUpdate=!1:g.isMeshBasicMaterial?r(m,g):g.isMeshLambertMaterial?(r(m,g),g.envMap&&(m.envMapIntensity.value=g.envMapIntensity)):g.isMeshToonMaterial?(r(m,g),d(m,g)):g.isMeshPhongMaterial?(r(m,g),h(m,g),g.envMap&&(m.envMapIntensity.value=g.envMapIntensity)):g.isMeshStandardMaterial?(r(m,g),u(m,g),g.isMeshPhysicalMaterial&&f(m,g,y)):g.isMeshMatcapMaterial?(r(m,g),p(m,g)):g.isMeshDepthMaterial?r(m,g):g.isMeshDistanceMaterial?(r(m,g),_(m,g)):g.isMeshNormalMaterial?r(m,g):g.isLineBasicMaterial?(a(m,g),g.isLineDashedMaterial&&o(m,g)):g.isPointsMaterial?l(m,g,v,S):g.isSpriteMaterial?c(m,g):g.isShadowMaterial?(m.color.value.copy(g.color),m.opacity.value=g.opacity):g.isShaderMaterial&&(g.uniformsNeedUpdate=!1)}function r(m,g){m.opacity.value=g.opacity,g.color&&m.diffuse.value.copy(g.color),g.emissive&&m.emissive.value.copy(g.emissive).multiplyScalar(g.emissiveIntensity),g.map&&(m.map.value=g.map,e(g.map,m.mapTransform)),g.alphaMap&&(m.alphaMap.value=g.alphaMap,e(g.alphaMap,m.alphaMapTransform)),g.bumpMap&&(m.bumpMap.value=g.bumpMap,e(g.bumpMap,m.bumpMapTransform),m.bumpScale.value=g.bumpScale,g.side===Ke&&(m.bumpScale.value*=-1)),g.normalMap&&(m.normalMap.value=g.normalMap,e(g.normalMap,m.normalMapTransform),m.normalScale.value.copy(g.normalScale),g.side===Ke&&m.normalScale.value.negate()),g.displacementMap&&(m.displacementMap.value=g.displacementMap,e(g.displacementMap,m.displacementMapTransform),m.displacementScale.value=g.displacementScale,m.displacementBias.value=g.displacementBias),g.emissiveMap&&(m.emissiveMap.value=g.emissiveMap,e(g.emissiveMap,m.emissiveMapTransform)),g.specularMap&&(m.specularMap.value=g.specularMap,e(g.specularMap,m.specularMapTransform)),g.alphaTest>0&&(m.alphaTest.value=g.alphaTest);let v=t.get(g),S=v.envMap,y=v.envMapRotation;S&&(m.envMap.value=S,m.envMapRotation.value.setFromMatrix4(JS.makeRotationFromEuler(y)).transpose(),S.isCubeTexture&&S.isRenderTargetTexture===!1&&m.envMapRotation.value.premultiply(fg),m.reflectivity.value=g.reflectivity,m.ior.value=g.ior,m.refractionRatio.value=g.refractionRatio),g.lightMap&&(m.lightMap.value=g.lightMap,m.lightMapIntensity.value=g.lightMapIntensity,e(g.lightMap,m.lightMapTransform)),g.aoMap&&(m.aoMap.value=g.aoMap,m.aoMapIntensity.value=g.aoMapIntensity,e(g.aoMap,m.aoMapTransform))}function a(m,g){m.diffuse.value.copy(g.color),m.opacity.value=g.opacity,g.map&&(m.map.value=g.map,e(g.map,m.mapTransform))}function o(m,g){m.dashSize.value=g.dashSize,m.totalSize.value=g.dashSize+g.gapSize,m.scale.value=g.scale}function l(m,g,v,S){m.diffuse.value.copy(g.color),m.opacity.value=g.opacity,m.size.value=g.size*v,m.scale.value=S*.5,g.map&&(m.map.value=g.map,e(g.map,m.uvTransform)),g.alphaMap&&(m.alphaMap.value=g.alphaMap,e(g.alphaMap,m.alphaMapTransform)),g.alphaTest>0&&(m.alphaTest.value=g.alphaTest)}function c(m,g){m.diffuse.value.copy(g.color),m.opacity.value=g.opacity,m.rotation.value=g.rotation,g.map&&(m.map.value=g.map,e(g.map,m.mapTransform)),g.alphaMap&&(m.alphaMap.value=g.alphaMap,e(g.alphaMap,m.alphaMapTransform)),g.alphaTest>0&&(m.alphaTest.value=g.alphaTest)}function h(m,g){m.specular.value.copy(g.specular),m.shininess.value=Math.max(g.shininess,1e-4)}function d(m,g){g.gradientMap&&(m.gradientMap.value=g.gradientMap)}function u(m,g){m.metalness.value=g.metalness,g.metalnessMap&&(m.metalnessMap.value=g.metalnessMap,e(g.metalnessMap,m.metalnessMapTransform)),m.roughness.value=g.roughness,g.roughnessMap&&(m.roughnessMap.value=g.roughnessMap,e(g.roughnessMap,m.roughnessMapTransform)),g.envMap&&(m.envMapIntensity.value=g.envMapIntensity)}function f(m,g,v){m.ior.value=g.ior,g.diffuseRoughness>0&&(m.diffuseRoughness.value=g.diffuseRoughness,g.diffuseRoughnessMap&&(m.diffuseRoughnessMap.value=g.diffuseRoughnessMap,e(g.diffuseRoughnessMap,m.diffuseRoughnessMapTransform))),g.sheen>0&&(m.sheenColor.value.copy(g.sheenColor).multiplyScalar(g.sheen),m.sheenRoughness.value=g.sheenRoughness,g.sheenColorMap&&(m.sheenColorMap.value=g.sheenColorMap,e(g.sheenColorMap,m.sheenColorMapTransform)),g.sheenRoughnessMap&&(m.sheenRoughnessMap.value=g.sheenRoughnessMap,e(g.sheenRoughnessMap,m.sheenRoughnessMapTransform))),g.clearcoat>0&&(m.clearcoat.value=g.clearcoat,m.clearcoatRoughness.value=g.clearcoatRoughness,g.clearcoatMap&&(m.clearcoatMap.value=g.clearcoatMap,e(g.clearcoatMap,m.clearcoatMapTransform)),g.clearcoatRoughnessMap&&(m.clearcoatRoughnessMap.value=g.clearcoatRoughnessMap,e(g.clearcoatRoughnessMap,m.clearcoatRoughnessMapTransform)),g.clearcoatNormalMap&&(m.clearcoatNormalMap.value=g.clearcoatNormalMap,e(g.clearcoatNormalMap,m.clearcoatNormalMapTransform),m.clearcoatNormalScale.value.copy(g.clearcoatNormalScale),g.side===Ke&&m.clearcoatNormalScale.value.negate())),g.dispersion>0&&(m.dispersion.value=g.dispersion),g.retroreflectivity>0&&(m.retroreflectivity.value=g.retroreflectivity),g.iridescence>0&&(m.iridescence.value=g.iridescence,m.iridescenceIOR.value=g.iridescenceIOR,m.iridescenceThicknessMinimum.value=g.iridescenceThicknessMinimum,m.iridescenceThicknessMaximum.value=g.iridescenceThicknessMaximum,g.iridescenceMap&&(m.iridescenceMap.value=g.iridescenceMap,e(g.iridescenceMap,m.iridescenceMapTransform)),g.iridescenceThicknessMap&&(m.iridescenceThicknessMap.value=g.iridescenceThicknessMap,e(g.iridescenceThicknessMap,m.iridescenceThicknessMapTransform))),g.transmission>0&&(m.transmission.value=g.transmission,m.transmissionSamplerMap.value=v.texture,m.transmissionSamplerSize.value.set(v.width,v.height),g.transmissionMap&&(m.transmissionMap.value=g.transmissionMap,e(g.transmissionMap,m.transmissionMapTransform)),m.thickness.value=g.thickness,g.thicknessMap&&(m.thicknessMap.value=g.thicknessMap,e(g.thicknessMap,m.thicknessMapTransform)),m.attenuationDistance.value=g.attenuationDistance,m.attenuationColor.value.copy(g.attenuationColor)),g.anisotropy>0&&(m.anisotropyVector.value.set(g.anisotropy*Math.cos(g.anisotropyRotation),g.anisotropy*Math.sin(g.anisotropyRotation)),g.anisotropyMap&&(m.anisotropyMap.value=g.anisotropyMap,e(g.anisotropyMap,m.anisotropyMapTransform))),m.specularIntensity.value=g.specularIntensity,m.specularColor.value.copy(g.specularColor),g.specularColorMap&&(m.specularColorMap.value=g.specularColorMap,e(g.specularColorMap,m.specularColorMapTransform)),g.specularIntensityMap&&(m.specularIntensityMap.value=g.specularIntensityMap,e(g.specularIntensityMap,m.specularIntensityMapTransform))}function p(m,g){g.matcap&&(m.matcap.value=g.matcap)}function _(m,g){let v=t.get(g).light;m.referencePosition.value.setFromMatrixPosition(v.matrixWorld),m.nearDistance.value=v.shadow.camera.near,m.farDistance.value=v.shadow.camera.far}return{refreshFogUniforms:n,refreshMaterialUniforms:i}}function KS(s,t,e,n){let i={},r={};function a(v,S){let y=S.program;n.uniformBlockBinding(v,y,i[v.id])}function o(v,S){let y=i[v.id];y===void 0&&(p(v),y=l(v),i[v.id]=y,v.addEventListener("dispose",m));let A=S.program;n.updateUBOMapping(v,A);let E=t.render.frame;r[v.id]!==E&&(c(v),r[v.id]=E)}function l(v){let S=s.createBuffer(),y=v.__size,A=v.usage;return s.bindBuffer(s.UNIFORM_BUFFER,S),s.bufferData(s.UNIFORM_BUFFER,y,A),s.bindBuffer(s.UNIFORM_BUFFER,null),S}function c(v){let S=i[v.id],y=v.uniforms,A=v.__cache;s.bindBuffer(s.UNIFORM_BUFFER,S);for(let E=0,x=y.length;E<x;E++){let b=y[E];if(Array.isArray(b))for(let I=0,R=b.length;I<R;I++)h(b[I],E,I,A);else h(b,E,0,A)}s.bindBuffer(s.UNIFORM_BUFFER,null)}function h(v,S,y,A){if(u(v,S,y,A)===!0){let E=v.__offset,x=v.value;if(Array.isArray(x)){let b=0;for(let I=0;I<x.length;I++){let R=x[I],L=_(R,!0);d(R,v.__data,b),b+=L.storage/Float32Array.BYTES_PER_ELEMENT}}else d(x,v.__data,0);s.bufferSubData(s.UNIFORM_BUFFER,E,v.__data)}}function d(v,S,y){typeof v=="number"||typeof v=="boolean"?S[y]=v:v.isMatrix3?(S[y]=v.elements[0],S[y+1]=v.elements[1],S[y+2]=v.elements[2],S[y+3]=0,S[y+4]=v.elements[3],S[y+5]=v.elements[4],S[y+6]=v.elements[5],S[y+7]=0,S[y+8]=v.elements[6],S[y+9]=v.elements[7],S[y+10]=v.elements[8],S[y+11]=0):ArrayBuffer.isView(v)?S.set(v.subarray(0,S.length-y),y):v.toArray(S,y)}function u(v,S,y,A){let E=v.value,x=S+"_"+y;if(Array.isArray(E)){A[x]===void 0&&(A[x]=[]);let b=A[x],I=!1;for(let R=0;R<E.length;R++)f(E[R],b,R)===!0&&(I=!0);return I}return f(E,A,x)}function f(v,S,y){if(S[y]===void 0)return typeof v=="number"||typeof v=="boolean"?S[y]=v:ArrayBuffer.isView(v)?S[y]=v.slice():S[y]=v.clone(),!0;{let A=S[y];if(typeof v=="number"||typeof v=="boolean"){if(A!==v)return S[y]=v,!0}else{if(ArrayBuffer.isView(v))return!0;if(A.equals(v)===!1)return A.copy(v),!0}}return!1}function p(v){let S=v.uniforms,y=0,A=16;for(let x=0,b=S.length;x<b;x++){let I=Array.isArray(S[x])?S[x]:[S[x]];for(let R=0,L=I.length;R<L;R++){let F=I[R],H=Array.isArray(F.value)?F.value:[F.value],D=Array.isArray(S[x])||Array.isArray(F.value),k=y;for(let G=0,nt=H.length;G<nt;G++){let W=H[G],Q=_(W,D),tt=y%A,At=tt%Q.boundary,zt=tt+At;y+=At,zt!==0&&A-zt<Q.storage&&(y+=A-zt),G===0&&(k=y),y+=Q.storage}let X=F.type==="int"?Int32Array:F.type==="uint"?Uint32Array:Float32Array;F.__data=new X((y-k)/Float32Array.BYTES_PER_ELEMENT),F.__offset=k}}let E=y%A;return E>0&&(y+=A-E),v.__size=y,v.__cache={},this}function _(v,S){let y={boundary:0,storage:0};return typeof v=="number"||typeof v=="boolean"?(y.boundary=4,y.storage=4):v.isVector2?(y.boundary=8,y.storage=8):v.isVector3||v.isColor?(y.boundary=16,y.storage=12):v.isVector4?(y.boundary=16,y.storage=16):v.isMatrix3?(y.boundary=16,y.storage=48):v.isMatrix4?(y.boundary=16,y.storage=64):v.isTexture?gt("WebGLRenderer: Texture samplers can not be part of an uniforms group."):ArrayBuffer.isView(v)?(y.boundary=16,y.storage=v.byteLength):gt("WebGLRenderer: Unsupported uniform value type.",v),S===!0&&(y.boundary=16,y.storage=Math.ceil(y.storage/16)*16),y}function m(v){let S=v.target;S.removeEventListener("dispose",m),s.deleteBuffer(i[S.id]),delete i[S.id],delete r[S.id]}function g(){for(let v in i)s.deleteBuffer(i[v]);i={},r={}}return{bind:a,update:o,dispose:g}}var QS=new Uint16Array([12469,15057,12620,14925,13266,14620,13807,14376,14323,13990,14545,13625,14713,13328,14840,12882,14931,12528,14996,12233,15039,11829,15066,11525,15080,11295,15085,10976,15082,10705,15073,10495,13880,14564,13898,14542,13977,14430,14158,14124,14393,13732,14556,13410,14702,12996,14814,12596,14891,12291,14937,11834,14957,11489,14958,11194,14943,10803,14921,10506,14893,10278,14858,9960,14484,14039,14487,14025,14499,13941,14524,13740,14574,13468,14654,13106,14743,12678,14818,12344,14867,11893,14889,11509,14893,11180,14881,10751,14852,10428,14812,10128,14765,9754,14712,9466,14764,13480,14764,13475,14766,13440,14766,13347,14769,13070,14786,12713,14816,12387,14844,11957,14860,11549,14868,11215,14855,10751,14825,10403,14782,10044,14729,9651,14666,9352,14599,9029,14967,12835,14966,12831,14963,12804,14954,12723,14936,12564,14917,12347,14900,11958,14886,11569,14878,11247,14859,10765,14828,10401,14784,10011,14727,9600,14660,9289,14586,8893,14508,8533,15111,12234,15110,12234,15104,12216,15092,12156,15067,12010,15028,11776,14981,11500,14942,11205,14902,10752,14861,10393,14812,9991,14752,9570,14682,9252,14603,8808,14519,8445,14431,8145,15209,11449,15208,11451,15202,11451,15190,11438,15163,11384,15117,11274,15055,10979,14994,10648,14932,10343,14871,9936,14803,9532,14729,9218,14645,8742,14556,8381,14461,8020,14365,7603,15273,10603,15272,10607,15267,10619,15256,10631,15231,10614,15182,10535,15118,10389,15042,10167,14963,9787,14883,9447,14800,9115,14710,8665,14615,8318,14514,7911,14411,7507,14279,7198,15314,9675,15313,9683,15309,9712,15298,9759,15277,9797,15229,9773,15166,9668,15084,9487,14995,9274,14898,8910,14800,8539,14697,8234,14590,7790,14479,7409,14367,7067,14178,6621,15337,8619,15337,8631,15333,8677,15325,8769,15305,8871,15264,8940,15202,8909,15119,8775,15022,8565,14916,8328,14804,8009,14688,7614,14569,7287,14448,6888,14321,6483,14088,6171,15350,7402,15350,7419,15347,7480,15340,7613,15322,7804,15287,7973,15229,8057,15148,8012,15046,7846,14933,7611,14810,7357,14682,7069,14552,6656,14421,6316,14251,5948,14007,5528,15356,5942,15356,5977,15353,6119,15348,6294,15332,6551,15302,6824,15249,7044,15171,7122,15070,7050,14949,6861,14818,6611,14679,6349,14538,6067,14398,5651,14189,5311,13935,4958,15359,4123,15359,4153,15356,4296,15353,4646,15338,5160,15311,5508,15263,5829,15188,6042,15088,6094,14966,6001,14826,5796,14678,5543,14527,5287,14377,4985,14133,4586,13869,4257,15360,1563,15360,1642,15358,2076,15354,2636,15341,3350,15317,4019,15273,4429,15203,4732,15105,4911,14981,4932,14836,4818,14679,4621,14517,4386,14359,4156,14083,3795,13808,3437,15360,122,15360,137,15358,285,15355,636,15344,1274,15322,2177,15281,2765,15215,3223,15120,3451,14995,3569,14846,3567,14681,3466,14511,3305,14344,3121,14037,2800,13753,2467,15360,0,15360,1,15359,21,15355,89,15346,253,15325,479,15287,796,15225,1148,15133,1492,15008,1749,14856,1882,14685,1886,14506,1783,14324,1608,13996,1398,13702,1183]),Qn=null;function jS(){return Qn===null&&(Qn=new sn(QS,16,16,pi,En),Qn.name="DFG_LUT",Qn.minFilter=xe,Qn.magFilter=xe,Qn.wrapS=nn,Qn.wrapT=nn,Qn.generateMipmaps=!1,Qn.needsUpdate=!0),Qn}var Kd=class{constructor(t={}){let{canvas:e=wd(),context:n=null,depth:i=!0,stencil:r=!1,alpha:a=!1,antialias:o=!1,premultipliedAlpha:l=!0,preserveDrawingBuffer:c=!1,powerPreference:h="default",failIfMajorPerformanceCaveat:d=!1,reversedDepthBuffer:u=!1,outputBufferType:f=on}=t;this.isWebGLRenderer=!0;let p;if(n!==null){if(typeof WebGLRenderingContext<"u"&&n instanceof WebGLRenderingContext)throw new Error("THREE.WebGLRenderer: WebGL 1 is not supported since r163.");p=n.getContextAttributes().alpha}else p=a;let _=f,m=new Set([Do,Lo,Nr]),g=new Set([on,_n,ys,Oi,Co,Io]),v=new Uint32Array(4),S=new Int32Array(4),y={textures:[],min:[],max:[],resolution:[]},A=null,E=null,x=[],b=[],I=null;this.domElement=e,this.debug={checkShaderErrors:!0,diagnostics:{keywords:!1},onShaderError:null},this.autoClear=!0,this.autoClearColor=!0,this.autoClearDepth=!0,this.autoClearStencil=!0,this.sortObjects=!0,this.clippingPlanes=[],this.localClippingEnabled=!1,this.toneMapping=On,this.toneMappingExposure=1,this.transmissionResolutionScale=1;let R=this,L=!1,F=null,H=null,D=null,k=null;this._outputColorSpace=en;let X=0,G=0,nt=null,W=-1,Q=null,tt=new ue,At=new ue,zt=null,Y=new bt(0),xt=0,wt=e.width,Ft=e.height,vt=1,Ot=null,_e=null,kt=new ue(0,0,wt,Ft),Kt=new ue(0,0,wt,Ft),te=!1,j=new Wn,ct=new sr,at=!1,Et=!1,_t=new Vt,qt=new C,Dt=new ue,ee={background:null,fog:null,environment:null,overrideMaterial:null,isScene:!0},ne=!1;function ae(){return nt===null?vt:1}let U=n;function we(T,N){return e.getContext(T,N)}let Qt,pe,ft,Se,Bt,Ht,w,M,B,it,K,ot,pt,Z,J,ht,P,$,q,ut,rt,lt,Nt;try{let T={alpha:!0,depth:i,stencil:r,antialias:o,premultipliedAlpha:l,preserveDrawingBuffer:c,powerPreference:h,failIfMajorPerformanceCaveat:d};if("setAttribute"in e&&e.setAttribute("data-engine",`three.js r${"187"}`),e.addEventListener("webglcontextlost",Ut,!1),e.addEventListener("webglcontextrestored",Zt,!1),e.addEventListener("webglcontextcreationerror",St,!1),U===null){let N="webgl2";if(U=we(N,T),U===null)throw we(N)?new Error("THREE.WebGLRenderer: Error creating WebGL context with your selected attributes."):new Error("THREE.WebGLRenderer: Error creating WebGL context.")}$t()}catch(T){throw e.removeEventListener("webglcontextlost",Ut,!1),e.removeEventListener("webglcontextrestored",Zt,!1),e.removeEventListener("webglcontextcreationerror",St,!1),Lt("WebGLRenderer: "+T.message),T}function $t(){Qt=new uy(U),Qt.init(),rt=new dg(U,Qt),pe=new ty(U,Qt,t,rt),ft=new XS(U,Qt),pe.reversedDepthBuffer&&u&&ft.buffers.depth.setReversed(!0),H=U.createFramebuffer(),D=U.createFramebuffer(),k=U.createFramebuffer(),Se=new py(U),Bt=new PS,Ht=new qS(U,Qt,ft,Bt,pe,rt,Se),w=new hy(R),M=new g0(U),lt=new Qv(U,M),B=new dy(U,M,Se,lt),it=new gy(U,B,M,lt,Se),$=new my(U,pe,Ht),J=new ey(Bt),K=new IS(R,w,Qt,pe,lt,J),ot=new $S(R,Bt),pt=new DS,Z=new zS(Qt),P=new Kv(R,w,ft,it,p,l),ht=new WS(R,it,pe),Nt=new KS(U,Se,pe,ft),q=new jv(U,Qt,Se),ut=new fy(U,Qt,Se),Se.programs=K.programs,R.capabilities=pe,R.extensions=Qt,R.properties=Bt,R.renderLists=pt,R.shadowMap=ht,R.state=ft,R.info=Se}_!==on&&(I=new xy(_,e.width,e.height,o,i,r));let st=new $d(R,U);this.xr=st,this.getContext=function(){return U},this.getContextAttributes=function(){return U.getContextAttributes()},this.forceContextLoss=function(){let T=Qt.get("WEBGL_lose_context");T&&T.loseContext()},this.forceContextRestore=function(){let T=Qt.get("WEBGL_lose_context");T&&T.restoreContext()},this.getPixelRatio=function(){return vt},this.setPixelRatio=function(T){T!==void 0&&(vt=T,this.setSize(wt,Ft,!1))},this.getSize=function(T){return T.set(wt,Ft)},this.setSize=function(T,N,V=!0){if(st.isPresenting){gt("WebGLRenderer: Can't change size while VR device is presenting.");return}wt=T,Ft=N,e.width=Math.floor(T*vt),e.height=Math.floor(N*vt),V===!0&&(e.style.width=T+"px",e.style.height=N+"px"),I!==null&&I.setSize(e.width,e.height),this.setViewport(0,0,T,N)},this.getDrawingBufferSize=function(T){return T.set(wt*vt,Ft*vt).floor()},this.setDrawingBufferSize=function(T,N,V){wt=T,Ft=N,vt=V,e.width=Math.floor(T*V),e.height=Math.floor(N*V),this.setViewport(0,0,T,N)},this.setEffects=function(T){if(_===on){Lt("WebGLRenderer: setEffects() requires outputBufferType set to HalfFloatType or FloatType.");return}if(T){for(let N=0;N<T.length;N++)if(T[N].isOutputPass===!0){gt("WebGLRenderer: OutputPass is not needed in setEffects(). Tone mapping and color space conversion are applied automatically.");break}}I.setEffects(T||[])},this.getCurrentViewport=function(T){return T.copy(tt)},this.getViewport=function(T){return T.copy(kt)},this.setViewport=function(T,N,V,O){T.isVector4?kt.set(T.x,T.y,T.z,T.w):kt.set(T,N,V,O),ft.viewport(tt.copy(kt).multiplyScalar(ae()).round())},this.getScissor=function(T){return T.copy(Kt)},this.setScissor=function(T,N,V,O){T.isVector4?Kt.set(T.x,T.y,T.z,T.w):Kt.set(T,N,V,O),ft.scissor(At.copy(Kt).multiplyScalar(ae()).round())},this.getScissorTest=function(){return te},this.setScissorTest=function(T){ft.setScissorTest(te=T)},this.setOpaqueSort=function(T){Ot=T},this.setTransparentSort=function(T){_e=T},this.getClearColor=function(T){return T.copy(P.getClearColor())},this.setClearColor=function(){P.setClearColor(...arguments)},this.getClearAlpha=function(){return P.getClearAlpha()},this.setClearAlpha=function(){P.setClearAlpha(...arguments)},this.clear=function(T=!0,N=!0,V=!0){let O=0;if(T){let z=!1;if(nt!==null){let mt=nt.texture.format;z=m.has(mt)}if(z){let mt=nt.texture.type,Rt=g.has(mt),dt=P.getClearColor(),Mt=P.getClearAlpha(),Pt=dt.r,Xt=dt.g,ie=dt.b;Rt?(v[0]=Pt,v[1]=Xt,v[2]=ie,v[3]=Mt,U.clearBufferuiv(U.COLOR,0,v)):(S[0]=Pt,S[1]=Xt,S[2]=ie,S[3]=Mt,U.clearBufferiv(U.COLOR,0,S))}else O|=U.COLOR_BUFFER_BIT}N&&(O|=U.DEPTH_BUFFER_BIT,this.state.buffers.depth.setMask(!0)),V&&(O|=U.STENCIL_BUFFER_BIT,this.state.buffers.stencil.setMask(4294967295)),O!==0&&U.clear(O)},this.clearColor=function(){this.clear(!0,!1,!1)},this.clearDepth=function(){this.clear(!1,!0,!1)},this.clearStencil=function(){this.clear(!1,!1,!0)},this.setNodesHandler=function(T){T.setRenderer(this),F=T},this.dispose=function(){e.removeEventListener("webglcontextlost",Ut,!1),e.removeEventListener("webglcontextrestored",Zt,!1),e.removeEventListener("webglcontextcreationerror",St,!1),P.dispose(),pt.dispose(),Z.dispose(),Ht.dispose(),Bt.dispose(),w.dispose(),it.dispose(),B.dispose(),lt.dispose(),Nt.dispose(),K.dispose(),st.dispose(),st.removeEventListener("sessionstart",tf),st.removeEventListener("sessionend",ef),Bi.stop()};function Ut(T){T.preventDefault(),Qs("WebGLRenderer: Context Lost."),L=!0}function Zt(){Qs("WebGLRenderer: Context Restored."),L=!1;let T=Se.autoReset,N=ht.enabled,V=ht.autoUpdate,O=ht.needsUpdate,z=ht.type;$t(),Se.autoReset=T,ht.enabled=N,ht.autoUpdate=V,ht.needsUpdate=O,ht.type=z}function St(T){Lt("WebGLRenderer: A WebGL context could not be created. Reason: ",T.statusMessage)}function de(T){let N=T.target;N.removeEventListener("dispose",de),Fe(N)}function Fe(T){mi(T),Bt.remove(T)}function mi(T){let N=Bt.get(T).programs;N!==void 0&&(N.forEach(function(V){K.releaseProgram(V)}),T.isShaderMaterial&&K.releaseShaderCache(T))}this.renderBufferDirect=function(T,N,V,O,z,mt){N===null&&(N=ee);let Rt=z.isMesh&&z.matrixWorld.determinantAffine()<0,dt=gg(T,N,V,O,z);ft.setMaterial(O,Rt);let Mt=V.index,Pt=1;if(O.wireframe===!0){if(Mt=B.getWireframeAttribute(V),Mt===void 0)return;Pt=2}let Xt=V.drawRange,ie=V.attributes.position,Ct=Xt.start*Pt,se=(Xt.start+Xt.count)*Pt;mt!==null&&(Ct=Math.max(Ct,mt.start*Pt),se=Math.min(se,(mt.start+mt.count)*Pt)),Mt!==null?(Ct=Math.max(Ct,0),se=Math.min(se,Mt.count)):ie!=null&&(Ct=Math.max(Ct,0),se=Math.min(se,ie.count));let Re=se-Ct;if(Re<0||Re===1/0)return;lt.setup(z,O,dt,V,Mt);let ge,me=q;if(Mt!==null&&(ge=M.get(Mt),me=ut,me.setIndex(ge)),z.isMesh)O.wireframe===!0?(ft.setLineWidth(O.wireframeLinewidth*ae()),me.setMode(U.LINES)):me.setMode(U.TRIANGLES);else if(z.isLine){let He=O.linewidth;He===void 0&&(He=1),ft.setLineWidth(He*ae()),z.isLineSegments?me.setMode(U.LINES):z.isLineLoop?me.setMode(U.LINE_LOOP):me.setMode(U.LINE_STRIP)}else z.isPoints?me.setMode(U.POINTS):z.isSprite&&me.setMode(U.TRIANGLES);if(z.isBatchedMesh)if(Qt.get("WEBGL_multi_draw"))me.renderMultiDraw(z._multiDrawStarts,z._multiDrawCounts,z._multiDrawCount);else{let He=z._multiDrawStarts,It=z._multiDrawCounts,je=z._multiDrawCount,le=Mt?M.get(Mt).bytesPerElement:1,zi=Bt.get(O).currentProgram.getUniforms();for(let We=0;We<je;We++)zi.setValue(U,"_gl_DrawID",We),me.render(He[We]/le,It[We])}else if(z.isInstancedMesh)me.renderInstances(Ct,Re,z.count);else if(V.isInstancedBufferGeometry){let He=V._maxInstanceCount!==void 0?V._maxInstanceCount:1/0,It=Math.min(V.instanceCount,He);me.renderInstances(Ct,Re,It)}else me.render(Ct,Re)};function jd(T,N,V,O){F!==null&&T.isNodeMaterial&&F.setObject(O,T),at===!0&&J.setState(T,V,!1),T.transparent===!0&&T.side===Fn&&T.forceSinglePass===!1?(T.side=Ke,T.needsUpdate=!0,Wr(T,N,O),T.side=fi,T.needsUpdate=!0,Wr(T,N,O),T.side=Fn):Wr(T,N,O)}this.compile=function(T,N,V=null){V===null&&(V=T),F!==null&&F.renderStart(T,N,V),E=Z.get(V),E.init(N),b.push(E),V.traverseVisible(function(z){z.isLight&&z.layers.test(N.layers)&&(E.pushLight(z),z.castShadow&&E.pushShadow(z))}),T!==V&&T.traverseVisible(function(z){z.isLight&&z.layers.test(N.layers)&&(E.pushLight(z),z.castShadow&&E.pushShadow(z))}),E.setupLights(),F!==null&&F.updateLights(E.state.lightsArray),Et=this.localClippingEnabled,at=J.init(this.clippingPlanes,Et),at===!0&&J.setGlobalState(this.clippingPlanes,N),F!==null&&ht.render(E.state.shadowsArray,V,N);let O=new Set;return T.traverse(function(z){if(!(z.isMesh||z.isPoints||z.isLine||z.isSprite))return;let mt=z.material;if(mt)if(Array.isArray(mt))for(let Rt=0;Rt<mt.length;Rt++){let dt=mt[Rt];jd(dt,V,N,z),O.add(dt)}else jd(mt,V,N,z),O.add(mt)}),E=b.pop(),F!==null&&F.renderEnd(),O},this.compileAsync=function(T,N,V=null){let O=this.compile(T,N,V);return new Promise(z=>{function mt(){if(O.forEach(function(Rt){let Mt=Bt.get(Rt).currentProgram;(Mt===void 0||Mt.isReady())&&O.delete(Rt)}),O.size===0){z(T);return}setTimeout(mt,10)}Qt.get("KHR_parallel_shader_compile")!==null?mt():setTimeout(mt,10)})};let Zh=null;function pg(T){Zh&&Zh(T)}function tf(){Bi.stop()}function ef(){Bi.start()}let Bi=new ng;Bi.setAnimationLoop(pg),typeof self<"u"&&Bi.setContext(self),this.setAnimationLoop=function(T){Zh=T,st.setAnimationLoop(T),T===null?Bi.stop():Bi.start()},st.addEventListener("sessionstart",tf),st.addEventListener("sessionend",ef),this.render=function(T,N){if(N!==void 0&&N.isCamera!==!0){Lt("WebGLRenderer.render: camera is not an instance of THREE.Camera.");return}if(L===!0)return;F!==null&&F.renderStart(T,N);let V=st.enabled===!0&&st.isPresenting===!0,O=I!==null&&(nt===null||V)&&I.begin(R,nt);if(T.matrixWorldAutoUpdate===!0&&T.updateMatrixWorld(),N.parent===null&&N.matrixWorldAutoUpdate===!0&&N.updateMatrixWorld(),st.enabled===!0&&st.isPresenting===!0&&(I===null||I.isCompositing()===!1)&&(st.cameraAutoUpdate===!0&&st.updateCamera(N),N=st.getCamera()),T.isScene===!0&&T.onBeforeRender(R,T,N,nt),E=Z.get(T,b.length),E.init(N),E.state.textureUnits=Ht.getTextureUnits(),b.push(E),_t.multiplyMatrices(N.projectionMatrix,N.matrixWorldInverse),N.isArrayCamera?ct.setFromArrayCamera(N):j.setFromProjectionMatrix(_t,hn,N.reversedDepth),Et=this.localClippingEnabled,at=J.init(this.clippingPlanes,Et),A=pt.get(T,x.length),A.init(),x.push(A),this.info.render.frame++,st.enabled===!0&&st.isPresenting===!0){let Rt=R.xr.getDepthSensingMesh();Rt!==null&&Jh(Rt,N,-1/0,R.sortObjects)}Jh(T,N,0,R.sortObjects),A.finish(),F!==null&&F.updateLights(E.state.lightsArray),R.sortObjects===!0&&A.sort(Ot,_e),ne=st.enabled===!1||st.isPresenting===!1||st.hasDepthSensing()===!1,ne&&P.addToRenderList(A,T),this.info.autoReset===!0&&this.info.reset(),at===!0&&J.beginShadows();let z=E.state.shadowsArray;if(ht.render(z,T,N),at===!0&&J.endShadows(),(O&&I.hasRenderPass())===!1){let Rt=A.opaque,dt=A.transmissive;if(E.setupLights(),N.isArrayCamera){let Mt=N.cameras;if(dt.length>0)for(let Pt=0,Xt=Mt.length;Pt<Xt;Pt++){let ie=Mt[Pt];sf(Rt,dt,T,ie)}ne&&P.render(T);for(let Pt=0,Xt=Mt.length;Pt<Xt;Pt++){let ie=Mt[Pt];nf(A,T,ie,ie.viewport)}}else dt.length>0&&sf(Rt,dt,T,N),ne&&P.render(T),nf(A,T,N)}nt!==null&&G===0&&(Ht.updateMultisampleRenderTarget(nt),Ht.updateRenderTargetMipmap(nt)),O&&I.end(R),T.isScene===!0&&T.onAfterRender(R,T,N),lt.resetDefaultState(),W=-1,Q=null,b.pop(),b.length>0?(E=b[b.length-1],Ht.setTextureUnits(E.state.textureUnits),at===!0&&J.setGlobalState(R.clippingPlanes,E.state.camera)):E=null,x.pop(),x.length>0?A=x[x.length-1]:A=null,F!==null&&F.renderEnd()};function Jh(T,N,V,O){if(T.visible===!1)return;if(T.layers.test(N.layers)){if(T.isGroup)V=T.renderOrder;else if(T.isLOD)T.autoUpdate===!0&&T.update(N);else if(T.isLight)E.pushLight(T),T.castShadow&&E.pushShadow(T);else if(T.isSprite){let Rt=N.isArrayCamera?ct:j;if(!T.frustumCulled||T.intersectsFrustum(Rt)){O&&Dt.setFromMatrixPosition(T.matrixWorld).applyMatrix4(_t);let dt=it.update(T),Mt=T.material;Mt.visible&&A.push(T,dt,Mt,V,Dt.z,null,N)}}else if(T.isMesh||T.isLine||T.isPoints){let Rt=N.isArrayCamera?ct:j;if(!T.frustumCulled||T.intersectsFrustum(Rt)){let dt=it.update(T),Mt=T.material;if(O&&(T.boundingSphere!==void 0?(T.boundingSphere===null&&T.computeBoundingSphere(),Dt.copy(T.boundingSphere.center)):(dt.boundingSphere===null&&dt.computeBoundingSphere(),Dt.copy(dt.boundingSphere.center)),Dt.applyMatrix4(T.matrixWorld).applyMatrix4(_t)),Array.isArray(Mt)){let Pt=dt.groups;for(let Xt=0,ie=Pt.length;Xt<ie;Xt++){let Ct=Pt[Xt],se=Mt[Ct.materialIndex];se&&se.visible&&A.push(T,dt,se,V,Dt.z,Ct,N)}}else Mt.visible&&A.push(T,dt,Mt,V,Dt.z,null,N)}}}let mt=T.children;for(let Rt=0,dt=mt.length;Rt<dt;Rt++)Jh(mt[Rt],N,V,O)}function nf(T,N,V,O){let{opaque:z,transmissive:mt,transparent:Rt}=T;E.setupLightsView(V),at===!0&&J.setGlobalState(R.clippingPlanes,V),O&&ft.viewport(tt.copy(O)),z.length>0&&gl(z,N,V),mt.length>0&&gl(mt,N,V),Rt.length>0&&gl(Rt,N,V),ft.buffers.depth.setTest(!0),ft.buffers.depth.setMask(!0),ft.buffers.color.setMask(!0),ft.setPolygonOffset(!1)}function sf(T,N,V,O){if((V.isScene===!0?V.overrideMaterial:null)!==null)return;if(E.state.transmissionRenderTarget[O.id]===void 0){let Ct=Qt.has("EXT_color_buffer_half_float")||Qt.has("EXT_color_buffer_float");E.state.transmissionRenderTarget[O.id]=new $e(1,1,{generateMipmaps:!0,type:Ct?En:on,minFilter:Tn,samples:Math.max(4,pe.samples),stencilBuffer:r,resolveDepthBuffer:!1,resolveStencilBuffer:!1,storeMultisampledDepthBuffer:!1,storeMultisampledStencilBuffer:!1,colorSpace:jt.workingColorSpace})}let mt=E.state.transmissionRenderTarget[O.id],Rt=O.viewport||tt;mt.setSize(Rt.z*R.transmissionResolutionScale,Rt.w*R.transmissionResolutionScale);let dt=R.getRenderTarget(),Mt=R.getActiveCubeFace(),Pt=R.getActiveMipmapLevel();R.setRenderTarget(mt),R.getClearColor(Y),xt=R.getClearAlpha(),xt<1&&R.setClearColor(16777215,.5),R.clear(),ne&&P.render(V);let Xt=R.toneMapping;R.toneMapping=On;let ie=O.viewport;if(O.viewport!==void 0&&(O.viewport=void 0),E.setupLightsView(O),at===!0&&J.setGlobalState(R.clippingPlanes,O),gl(T,V,O),Ht.updateMultisampleRenderTarget(mt),Ht.updateRenderTargetMipmap(mt),Qt.has("WEBGL_multisampled_render_to_texture")===!1){let Ct=!1;for(let se=0,Re=N.length;se<Re;se++){let ge=N[se],{object:me,geometry:He,material:It,group:je}=ge;if(It.side===Fn&&me.layers.test(O.layers)){let le=It.side;It.side=Ke,It.needsUpdate=!0,rf(me,V,O,He,It,je),It.side=le,It.needsUpdate=!0,Ct=!0}}Ct===!0&&(Ht.updateMultisampleRenderTarget(mt),Ht.updateRenderTargetMipmap(mt))}R.setRenderTarget(dt,Mt,Pt),R.setClearColor(Y,xt),ie!==void 0&&(O.viewport=ie),R.toneMapping=Xt}function gl(T,N,V){let O=N.isScene===!0?N.overrideMaterial:null;for(let z=0,mt=T.length;z<mt;z++){let Rt=T[z],{object:dt,geometry:Mt,group:Pt}=Rt,Xt=Rt.material;Xt.allowOverride===!0&&O!==null&&(Xt=O),dt.layers.test(V.layers)&&rf(dt,N,V,Mt,Xt,Pt)}}function rf(T,N,V,O,z,mt){F!==null&&z.isNodeMaterial&&F.setObject(T,z),T.onBeforeRender(R,N,V,O,z,mt),T.modelViewMatrix.multiplyMatrices(V.matrixWorldInverse,T.matrixWorld),T.normalMatrix.getNormalMatrix(T.modelViewMatrix),z.onBeforeRender(R,N,V,O,T,mt),z.transparent===!0&&z.side===Fn&&z.forceSinglePass===!1?(z.side=Ke,z.needsUpdate=!0,R.renderBufferDirect(V,N,O,z,T,mt),z.side=fi,z.needsUpdate=!0,R.renderBufferDirect(V,N,O,z,T,mt),z.side=Fn):R.renderBufferDirect(V,N,O,z,T,mt),T.onAfterRender(R,N,V,O,z,mt)}function af(T){let N=0;for(let V of T)V.texture!==null&&N++;return N}function Wr(T,N,V){N.isScene!==!0&&(N=ee);let O=Bt.get(T),z=E.state.lights,mt=E.state.shadowsArray,Rt=z.state.version,dt=K.getParameters(T,z.state,mt,N,V,E.state.lightProbeGridArray),Mt=K.getProgramCacheKey(dt),Pt=O.programs;O.environment=T.isMeshStandardMaterial||T.isMeshLambertMaterial||T.isMeshPhongMaterial?N.environment:null,O.fog=N.fog;let Xt=T.isMeshStandardMaterial||T.isMeshLambertMaterial&&!T.envMap||T.isMeshPhongMaterial&&!T.envMap;O.envMap=w.get(T.envMap||O.environment,Xt),O.envMapRotation=O.environment!==null&&T.envMap===null?N.environmentRotation:T.envMapRotation,Pt===void 0&&(T.addEventListener("dispose",de),Pt=new Map,O.programs=Pt,O.programVariants=new Map);let ie=Pt.get(Mt);if(ie!==void 0){if(O.currentProgram===ie&&O.lightsStateVersion===Rt)return lf(T,dt),ie}else dt.uniforms=K.getUniforms(T),F!==null&&T.isNodeMaterial&&F.build(T,V,dt),T.onBeforeCompile(dt,R),ie=K.acquireProgram(dt,Mt),Pt.set(Mt,ie),O.uniforms=dt.uniforms;let Ct=O.uniforms;return(!T.isShaderMaterial&&!T.isRawShaderMaterial||T.clipping===!0)&&(Ct.clippingPlanes=J.uniform),lf(T,dt),O.needsLights=xg(T),O.lightsStateVersion=Rt,O.needsLights&&(Ct.ambientLightColor.value=z.state.ambient,Ct.lightProbe.value=z.state.probe,Ct.sunLights.value=z.state.sun,Ct.sunLightShadows.value=z.state.sunShadow,Ct.directionalLights.value=z.state.directional,Ct.directionalLightShadows.value=z.state.directionalShadow,Ct.spotLights.value=z.state.spot,Ct.spotLightShadows.value=z.state.spotShadow,Ct.rectAreaLights.value=z.state.rectArea,Ct.ltc_1.value=z.state.rectAreaLTC1,Ct.ltc_2.value=z.state.rectAreaLTC2,Ct.pointLights.value=z.state.point,Ct.pointLightShadows.value=z.state.pointShadow,Ct.hemisphereLights.value=z.state.hemi,Ct.sunShadowMatrix.value=z.state.sunShadowMatrix,Ct.sunShadowCascade.value=z.state.sunShadowCascade,Ct.directionalShadowMatrix.value=z.state.directionalShadowMatrix,Ct.spotLightMatrix.value=z.state.spotLightMatrix,Ct.spotLightMap.value=z.state.spotLightMap,Ct.pointShadowMatrix.value=z.state.pointShadowMatrix),O.numLightProbeGrids=af(E.state.lightProbeGridArray),O.currentProgram=ie,O.uniformsList=null,ie}function mg(T,N,V,O,z){let mt=Bt.get(T),Rt=mt.currentProgram.id+","+O+","+z,dt=mt.programVariants.get(Rt);return dt===void 0?(dt=Wr(T,N,V),mt.programVariants.set(Rt,dt)):(mt.currentProgram=dt,mt.uniformsList=null,mt.outputColorSpace=O,mt.toneMapping=z),dt}function of(T){if(T.uniformsList===null){let N=T.currentProgram.getUniforms();T.uniformsList=Gr.seqWithValue(N.seq,T.uniforms)}return T.uniformsList}function lf(T,N){let V=Bt.get(T);V.outputColorSpace=N.outputColorSpace,V.batching=N.batching,V.batchingColor=N.batchingColor,V.instancing=N.instancing,V.instancingColor=N.instancingColor,V.instancingMorph=N.instancingMorph,V.skinning=N.skinning,V.morphTargets=N.morphTargets,V.morphNormals=N.morphNormals,V.morphColors=N.morphColors,V.morphTargetsCount=N.morphTargetsCount,V.numClippingPlanes=N.numClippingPlanes,V.numIntersection=N.numClipIntersection,V.vertexAlphas=N.vertexAlphas,V.vertexTangents=N.vertexTangents,V.toneMapping=N.toneMapping}function gg(T,N,V,O,z){N.isScene!==!0&&(N=ee),Ht.resetTextureUnits();let mt=N.fog,Rt=O.isMeshStandardMaterial||O.isMeshLambertMaterial||O.isMeshPhongMaterial?N.environment:null,dt=nt===null?R.outputColorSpace:nt.isXRRenderTarget===!0?nt.texture.colorSpace:jt.workingColorSpace,Mt=O.isMeshStandardMaterial||O.isMeshLambertMaterial&&!O.envMap||O.isMeshPhongMaterial&&!O.envMap,Pt=w.get(O.envMap||Rt,Mt),Xt=O.vertexColors===!0&&!!V.attributes.color&&V.attributes.color.itemSize===4,ie=!!V.attributes.tangent&&(!!O.normalMap||O.anisotropy>0),Ct=!!V.morphAttributes.position,se=!!V.morphAttributes.normal,Re=!!V.morphAttributes.color,ge=On;O.toneMapped&&(nt===null||nt.isXRRenderTarget===!0)&&(ge=R.toneMapping);let me=V.morphAttributes.position||V.morphAttributes.normal||V.morphAttributes.color,He=me!==void 0?me.length:0,It=Bt.get(O),je=E.state.lights;if(at===!0&&(Et===!0||T!==Q)){let ve=T===Q&&O.id===W;J.setState(O,T,ve)}let le=!1,zi=!1;O.version===It.__version?It.needsLights&&It.lightsStateVersion!==je.state.version||z.isBatchedMesh&&It.batching===!1||!z.isBatchedMesh&&It.batching===!0||z.isBatchedMesh&&It.batchingColor===!0&&z._colorsTexture===null||z.isBatchedMesh&&It.batchingColor===!1&&z._colorsTexture!==null||z.isInstancedMesh&&It.instancing===!1||!z.isInstancedMesh&&It.instancing===!0||z.isSkinnedMesh&&It.skinning===!1||!z.isSkinnedMesh&&It.skinning===!0||z.isInstancedMesh&&It.instancingColor===!0&&z.instanceColor===null||z.isInstancedMesh&&It.instancingColor===!1&&z.instanceColor!==null||z.isInstancedMesh&&It.instancingMorph===!0&&z.morphTexture===null||z.isInstancedMesh&&It.instancingMorph===!1&&z.morphTexture!==null||It.envMap!==Pt||O.fog===!0&&It.fog!==mt||It.numClippingPlanes!==void 0&&(It.numClippingPlanes!==J.numPlanes||It.numIntersection!==J.numIntersection)||It.vertexAlphas!==Xt||It.vertexTangents!==ie||It.morphTargets!==Ct||It.morphNormals!==se||It.morphColors!==Re||It.morphTargetsCount!==He||It.numLightProbeGrids!==af(E.state.lightProbeGridArray)?le=!0:(It.outputColorSpace!==dt||It.toneMapping!==ge)&&(zi=!0):(le=!0,It.__version=O.version);let We=It.currentProgram;(le===!0||zi===!0)&&(We=zi===!0?mg(O,N,z,dt,ge):Wr(O,N,z),F&&O.isNodeMaterial&&F.onUpdateProgram(O,We,It));let _l=!1,gi=!1,ki=!1,re=We.getUniforms(),Ge=It.uniforms;if(ft.useProgram(We.program)&&(_l=!0,gi=!0,ki=!0),O.id!==W&&(W=O.id,gi=!0),_l||Q!==T){ft.buffers.depth.getReversed()&&T.reversedDepth!==!0&&(T._reversedDepth=!0,T.updateProjectionMatrix()),re.setValue(U,"projectionMatrix",T.projectionMatrix),re.setValue(U,"viewMatrix",T.matrixWorldInverse);let Oe=re.map.cameraPosition;Oe!==void 0&&Oe.setValue(U,qt.setFromMatrixPosition(T.matrixWorld)),pe.logarithmicDepthBuffer&&re.setValue(U,"logDepthBufFC",2/(Math.log(T.far+1)/Math.LN2)),(O.isMeshPhongMaterial||O.isMeshToonMaterial||O.isMeshLambertMaterial||O.isMeshBasicMaterial||O.isMeshStandardMaterial||O.isShaderMaterial)&&re.setValue(U,"isOrthographic",T.isOrthographicCamera===!0),Q!==T&&(Q=T,gi=!0,ki=!0)}if(It.needsLights&&(je.state.sunShadowMap.length>0&&re.setValue(U,"sunShadowMap",je.state.sunShadowMap,Ht),je.state.directionalShadowMap.length>0&&re.setValue(U,"directionalShadowMap",je.state.directionalShadowMap,Ht),je.state.spotShadowMap.length>0&&re.setValue(U,"spotShadowMap",je.state.spotShadowMap,Ht),je.state.pointShadowMap.length>0&&re.setValue(U,"pointShadowMap",je.state.pointShadowMap,Ht)),z.isSkinnedMesh){re.setOptional(U,z,"bindMatrix"),re.setOptional(U,z,"bindMatrixInverse");let ve=z.skeleton;ve&&(ve.boneTexture===null&&ve.computeBoneTexture(),re.setValue(U,"boneTexture",ve.boneTexture,Ht))}z.isBatchedMesh&&(re.setOptional(U,z,"batchingTexture"),re.setValue(U,"batchingTexture",z._matricesTexture,Ht),re.setOptional(U,z,"batchingIdTexture"),re.setValue(U,"batchingIdTexture",z._indirectTexture,Ht),re.setOptional(U,z,"batchingColorTexture"),z._colorsTexture!==null&&re.setValue(U,"batchingColorTexture",z._colorsTexture,Ht));let wn=V.morphAttributes;if((wn.position!==void 0||wn.normal!==void 0||wn.color!==void 0)&&$.update(z,V,We),(gi||It.receiveShadow!==z.receiveShadow)&&(It.receiveShadow=z.receiveShadow,re.setValue(U,"receiveShadow",z.receiveShadow)),(O.isMeshStandardMaterial||O.isMeshLambertMaterial||O.isMeshPhongMaterial)&&O.envMap===null&&N.environment!==null&&(Ge.envMapIntensity.value=N.environmentIntensity),Ge.dfgLUT!==void 0&&(Ge.dfgLUT.value=jS()),gi){if(re.setValue(U,"toneMappingExposure",R.toneMappingExposure),It.needsLights&&_g(Ge,ki),mt&&O.fog===!0&&ot.refreshFogUniforms(Ge,mt),ot.refreshMaterialUniforms(Ge,O,vt,Ft,E.state.transmissionRenderTarget[T.id]),It.needsLights&&It.numLightProbeGrids>0){let ve=y,Oe=0;for(let jn of E.state.lightProbeGridArray)jn.texture!==null&&(ve.textures[Oe]=jn.texture,ve.min[Oe]=jn.boundingBox.min,ve.max[Oe]=jn.boundingBox.max,ve.resolution[Oe]=jn.resolution,Oe++);for(let jn in ve)ve[jn].length=Oe;Ge.probesSH.value=ve.textures,Ge.probesMin.value=ve.min,Ge.probesMax.value=ve.max,Ge.probesResolution.value=ve.resolution}Gr.upload(U,of(It),Ge,Ht)}if(O.isShaderMaterial&&O.uniformsNeedUpdate===!0&&(Gr.upload(U,of(It),Ge,Ht),O.uniformsNeedUpdate=!1),O.isSpriteMaterial&&re.setValue(U,"center",z.center),re.setValue(U,"modelViewMatrix",z.modelViewMatrix),re.setValue(U,"normalMatrix",z.normalMatrix),re.setValue(U,"modelMatrix",z.matrixWorld),O.uniformsGroups!==void 0){let ve=O.uniformsGroups;for(let Oe=0,jn=ve.length;Oe<jn;Oe++){let hf=ve[Oe];Nt.update(hf,We),Nt.bind(hf,We)}}return We}function _g(T,N){T.ambientLightColor.needsUpdate=N,T.lightProbe.needsUpdate=N,T.sunLights.needsUpdate=N,T.sunLightShadows.needsUpdate=N,T.directionalLights.needsUpdate=N,T.directionalLightShadows.needsUpdate=N,T.pointLights.needsUpdate=N,T.pointLightShadows.needsUpdate=N,T.spotLights.needsUpdate=N,T.spotLightShadows.needsUpdate=N,T.rectAreaLights.needsUpdate=N,T.hemisphereLights.needsUpdate=N}function xg(T){return T.isMeshLambertMaterial||T.isMeshToonMaterial||T.isMeshPhongMaterial||T.isMeshStandardMaterial||T.isShadowMaterial||T.isShaderMaterial&&T.lights===!0}this.getActiveCubeFace=function(){return X},this.getActiveMipmapLevel=function(){return G},this.getRenderTarget=function(){return nt},this.setRenderTargetTextures=function(T,N,V){let O=Bt.get(T);O.__autoAllocateDepthBuffer=T.resolveDepthBuffer===!1,O.__autoAllocateDepthBuffer===!1&&(O.__useRenderToTexture=!1),Bt.get(T.texture).__webglTexture=N,Bt.get(T.depthTexture).__webglTexture=O.__autoAllocateDepthBuffer?void 0:V,O.__hasExternalTextures=!0},this.setRenderTargetFramebuffer=function(T,N){let V=Bt.get(T);V.__webglFramebuffer=N,V.__useDefaultFramebuffer=N===void 0},this.setRenderTarget=function(T,N=0,V=0){nt=T,X=N,G=V;let O=null,z=!1,mt=!1;if(T){let dt=Bt.get(T);if(dt.__useDefaultFramebuffer!==void 0){ft.bindFramebuffer(U.FRAMEBUFFER,dt.__webglFramebuffer),tt.copy(T.viewport),At.copy(T.scissor),zt=T.scissorTest,ft.viewport(tt),ft.scissor(At),ft.setScissorTest(zt),W=-1;return}else if(dt.__webglFramebuffer===void 0)Ht.setupRenderTarget(T);else if(dt.__hasExternalTextures)Ht.rebindTextures(T,Bt.get(T.texture).__webglTexture,Bt.get(T.depthTexture).__webglTexture);else if(T.depthBuffer){let Xt=T.depthTexture;if(dt.__boundDepthTexture!==Xt){if(Xt!==null&&Bt.has(Xt)&&(T.width!==Xt.image.width||T.height!==Xt.image.height))throw new Error("THREE.WebGLRenderer: Attached DepthTexture is initialized to the incorrect size.");Ht.setupDepthRenderbuffer(T)}}let Mt=T.texture;(Mt.isData3DTexture||Mt.isDataArrayTexture||Mt.isCompressedArrayTexture)&&(mt=!0);let Pt=Bt.get(T).__webglFramebuffer;T.isWebGLCubeRenderTarget?(Array.isArray(Pt[N])?O=Pt[N][V]:O=Pt[N],z=!0):T.samples>0&&Ht.useMultisampledRTT(T)===!1?O=Bt.get(T).__webglMultisampledFramebuffer:Array.isArray(Pt)?O=Pt[V]:O=Pt,tt.copy(T.viewport),At.copy(T.scissor),zt=T.scissorTest}else tt.copy(kt).multiplyScalar(vt).floor(),At.copy(Kt).multiplyScalar(vt).floor(),zt=te;if(V!==0&&(O=H),ft.bindFramebuffer(U.FRAMEBUFFER,O)&&ft.drawBuffers(T,O),ft.viewport(tt),ft.scissor(At),ft.setScissorTest(zt),z){let dt=Bt.get(T.texture);U.framebufferTexture2D(U.FRAMEBUFFER,U.COLOR_ATTACHMENT0,U.TEXTURE_CUBE_MAP_POSITIVE_X+N,dt.__webglTexture,V)}else if(mt){let dt=N;for(let Mt=0;Mt<T.textures.length;Mt++){let Pt=Bt.get(T.textures[Mt]);U.framebufferTextureLayer(U.FRAMEBUFFER,U.COLOR_ATTACHMENT0+Mt,Pt.__webglTexture,V,dt)}}else if(T!==null&&V!==0){let dt=Bt.get(T.texture);U.framebufferTexture2D(U.FRAMEBUFFER,U.COLOR_ATTACHMENT0,U.TEXTURE_2D,dt.__webglTexture,V)}W=-1};function cf(T){let N=Bt.get(T);return(N.__readFormat!==T.format||N.__readType!==T.type)&&(N.__readFormat=T.format,N.__readType=T.type,N.__formatReadable=pe.textureFormatReadable(T.format),N.__typeReadable=pe.textureTypeReadable(T.type)),N}this.readRenderTargetPixels=function(T,N,V,O,z,mt,Rt,dt=0){if(!(T&&T.isWebGLRenderTarget)){Lt("WebGLRenderer.readRenderTargetPixels: renderTarget is not THREE.WebGLRenderTarget.");return}let Mt=Bt.get(T).__webglFramebuffer;if(T.isWebGLCubeRenderTarget&&Rt!==void 0&&(Mt=Mt[Rt],Array.isArray(Mt)&&(Mt=Mt[0])),Mt){ft.bindFramebuffer(U.FRAMEBUFFER,Mt);try{let Pt=T.textures[dt],Xt=Pt.format,ie=Pt.type;T.textures.length>1&&U.readBuffer(U.COLOR_ATTACHMENT0+dt);let Ct=cf(Pt);if(Ct.__formatReadable===!1){Lt("WebGLRenderer.readRenderTargetPixels: renderTarget is not in RGBA or implementation defined format.");return}if(Ct.__typeReadable===!1){Lt("WebGLRenderer.readRenderTargetPixels: renderTarget is not in UnsignedByteType or implementation defined type.");return}N>=0&&N<=T.width-O&&V>=0&&V<=T.height-z&&U.readPixels(N,V,O,z,rt.convert(Xt),rt.convert(ie),mt)}finally{let Pt=nt!==null?Bt.get(nt).__webglFramebuffer:null;ft.bindFramebuffer(U.FRAMEBUFFER,Pt)}}},this.readRenderTargetPixelsAsync=async function(T,N,V,O,z,mt,Rt,dt=0){if(!(T&&T.isWebGLRenderTarget))throw new Error("THREE.WebGLRenderer.readRenderTargetPixels: renderTarget is not THREE.WebGLRenderTarget.");let Mt=Bt.get(T).__webglFramebuffer;if(T.isWebGLCubeRenderTarget&&Rt!==void 0&&(Mt=Mt[Rt],Array.isArray(Mt)&&(Mt=Mt[0])),Mt)if(N>=0&&N<=T.width-O&&V>=0&&V<=T.height-z){ft.bindFramebuffer(U.FRAMEBUFFER,Mt);let Pt=T.textures[dt],Xt=Pt.format,ie=Pt.type;T.textures.length>1&&U.readBuffer(U.COLOR_ATTACHMENT0+dt);let Ct=cf(Pt);if(Ct.__formatReadable===!1)throw new Error("THREE.WebGLRenderer.readRenderTargetPixelsAsync: renderTarget is not in RGBA or implementation defined format.");if(Ct.__typeReadable===!1)throw new Error("THREE.WebGLRenderer.readRenderTargetPixelsAsync: renderTarget is not in UnsignedByteType or implementation defined type.");let se=U.createBuffer();U.bindBuffer(U.PIXEL_PACK_BUFFER,se),U.bufferData(U.PIXEL_PACK_BUFFER,mt.byteLength,U.STREAM_READ),U.readPixels(N,V,O,z,rt.convert(Xt),rt.convert(ie),0),U.bindBuffer(U.PIXEL_PACK_BUFFER,null);let Re=nt!==null?Bt.get(nt).__webglFramebuffer:null;ft.bindFramebuffer(U.FRAMEBUFFER,Re);let ge=U.fenceSync(U.SYNC_GPU_COMMANDS_COMPLETE,0);return U.flush(),await Mm(U,ge,4),U.bindBuffer(U.PIXEL_PACK_BUFFER,se),U.getBufferSubData(U.PIXEL_PACK_BUFFER,0,mt),U.bindBuffer(U.PIXEL_PACK_BUFFER,null),U.deleteBuffer(se),U.deleteSync(ge),mt}else throw new Error("THREE.WebGLRenderer.readRenderTargetPixelsAsync: requested read bounds are out of range.")},this.copyFramebufferToTexture=function(T,N=null,V=0){let O=Math.pow(2,-V),z=Math.floor(T.image.width*O),mt=Math.floor(T.image.height*O),Rt=N!==null?N.x:0,dt=N!==null?N.y:0;Ht.setTexture2D(T,0),U.copyTexSubImage2D(U.TEXTURE_2D,V,0,0,Rt,dt,z,mt),ft.unbindTexture()},this.copyTextureToTexture=function(T,N,V=null,O=null,z=0,mt=0){let Rt,dt,Mt,Pt,Xt,ie,Ct,se,Re,ge=T.isCompressedTexture?T.mipmaps[mt]:T.image;if(V!==null)Rt=V.max.x-V.min.x,dt=V.max.y-V.min.y,Mt=V.isBox3?V.max.z-V.min.z:1,Pt=V.min.x,Xt=V.min.y,ie=V.isBox3?V.min.z:0;else{let re=Math.pow(2,-z);Rt=Math.floor(ge.width*re),dt=Math.floor(ge.height*re),T.isDataArrayTexture?Mt=ge.depth:T.isData3DTexture?Mt=Math.floor(ge.depth*re):Mt=1,Pt=0,Xt=0,ie=0}O!==null?(Ct=O.x,se=O.y,Re=O.z):(Ct=0,se=0,Re=0);let me=rt.convert(N.format),He=rt.convert(N.type),It;N.isData3DTexture?(Ht.setTexture3D(N,0),It=U.TEXTURE_3D):N.isDataArrayTexture||N.isCompressedArrayTexture?(Ht.setTexture2DArray(N,0),It=U.TEXTURE_2D_ARRAY):(Ht.setTexture2D(N,0),It=U.TEXTURE_2D),ft.activeTexture(U.TEXTURE0),ft.pixelStorei(U.UNPACK_FLIP_Y_WEBGL,N.flipY),ft.pixelStorei(U.UNPACK_PREMULTIPLY_ALPHA_WEBGL,N.premultiplyAlpha),ft.pixelStorei(U.UNPACK_ALIGNMENT,N.unpackAlignment);let je=ft.getParameter(U.UNPACK_ROW_LENGTH),le=ft.getParameter(U.UNPACK_IMAGE_HEIGHT),zi=ft.getParameter(U.UNPACK_SKIP_PIXELS),We=ft.getParameter(U.UNPACK_SKIP_ROWS),_l=ft.getParameter(U.UNPACK_SKIP_IMAGES);ft.pixelStorei(U.UNPACK_ROW_LENGTH,ge.width),ft.pixelStorei(U.UNPACK_IMAGE_HEIGHT,ge.height),ft.pixelStorei(U.UNPACK_SKIP_PIXELS,Pt),ft.pixelStorei(U.UNPACK_SKIP_ROWS,Xt),ft.pixelStorei(U.UNPACK_SKIP_IMAGES,ie);let gi=T.isDataArrayTexture||T.isData3DTexture,ki=N.isDataArrayTexture||N.isData3DTexture;if(T.isDepthTexture){let re=Bt.get(T),Ge=Bt.get(N),wn=Bt.get(re.__renderTarget),ve=Bt.get(Ge.__renderTarget);ft.bindFramebuffer(U.READ_FRAMEBUFFER,wn.__webglFramebuffer),ft.bindFramebuffer(U.DRAW_FRAMEBUFFER,ve.__webglFramebuffer);for(let Oe=0;Oe<Mt;Oe++)gi&&(U.framebufferTextureLayer(U.READ_FRAMEBUFFER,U.COLOR_ATTACHMENT0,Bt.get(T).__webglTexture,z,ie+Oe),U.framebufferTextureLayer(U.DRAW_FRAMEBUFFER,U.COLOR_ATTACHMENT0,Bt.get(N).__webglTexture,mt,Re+Oe)),U.blitFramebuffer(Pt,Xt,Pt+Rt,Xt+dt,Ct,se,Ct+Rt,se+dt,U.DEPTH_BUFFER_BIT,U.NEAREST);ft.bindFramebuffer(U.READ_FRAMEBUFFER,null),ft.bindFramebuffer(U.DRAW_FRAMEBUFFER,null)}else if(z!==0||T.isRenderTargetTexture||Bt.has(T)){let re=Bt.get(T),Ge=Bt.get(N);ft.bindFramebuffer(U.READ_FRAMEBUFFER,D),ft.bindFramebuffer(U.DRAW_FRAMEBUFFER,k);for(let wn=0;wn<Mt;wn++)gi?U.framebufferTextureLayer(U.READ_FRAMEBUFFER,U.COLOR_ATTACHMENT0,re.__webglTexture,z,ie+wn):U.framebufferTexture2D(U.READ_FRAMEBUFFER,U.COLOR_ATTACHMENT0,U.TEXTURE_2D,re.__webglTexture,z),ki?U.framebufferTextureLayer(U.DRAW_FRAMEBUFFER,U.COLOR_ATTACHMENT0,Ge.__webglTexture,mt,Re+wn):U.framebufferTexture2D(U.DRAW_FRAMEBUFFER,U.COLOR_ATTACHMENT0,U.TEXTURE_2D,Ge.__webglTexture,mt),z!==0?U.blitFramebuffer(Pt,Xt,Pt+Rt,Xt+dt,Ct,se,Ct+Rt,se+dt,U.COLOR_BUFFER_BIT,U.NEAREST):ki?U.copyTexSubImage3D(It,mt,Ct,se,Re+wn,Pt,Xt,Rt,dt):U.copyTexSubImage2D(It,mt,Ct,se,Pt,Xt,Rt,dt);ft.bindFramebuffer(U.READ_FRAMEBUFFER,null),ft.bindFramebuffer(U.DRAW_FRAMEBUFFER,null)}else ki?T.isDataTexture||T.isData3DTexture?U.texSubImage3D(It,mt,Ct,se,Re,Rt,dt,Mt,me,He,ge.data):N.isCompressedArrayTexture?U.compressedTexSubImage3D(It,mt,Ct,se,Re,Rt,dt,Mt,me,ge.data):U.texSubImage3D(It,mt,Ct,se,Re,Rt,dt,Mt,me,He,ge):T.isDataTexture?U.texSubImage2D(U.TEXTURE_2D,mt,Ct,se,Rt,dt,me,He,ge.data):T.isCompressedTexture?U.compressedTexSubImage2D(U.TEXTURE_2D,mt,Ct,se,ge.width,ge.height,me,ge.data):U.texSubImage2D(U.TEXTURE_2D,mt,Ct,se,Rt,dt,me,He,ge);ft.pixelStorei(U.UNPACK_ROW_LENGTH,je),ft.pixelStorei(U.UNPACK_IMAGE_HEIGHT,le),ft.pixelStorei(U.UNPACK_SKIP_PIXELS,zi),ft.pixelStorei(U.UNPACK_SKIP_ROWS,We),ft.pixelStorei(U.UNPACK_SKIP_IMAGES,_l),mt===0&&N.generateMipmaps===!0&&N.mipmapsAutoUpdate===!0&&U.generateMipmap(It),ft.unbindTexture()},this.initRenderTarget=function(T){Bt.get(T).__webglFramebuffer===void 0&&Ht.setupRenderTarget(T)},this.initTexture=function(T){T.isCubeTexture?Ht.setTextureCube(T,0):T.isData3DTexture?Ht.setTexture3D(T,0):T.isDataArrayTexture||T.isCompressedArrayTexture?Ht.setTexture2DArray(T,0):Ht.setTexture2D(T,0),ft.unbindTexture()},this.resetState=function(){X=0,G=0,nt=null,ft.reset(),lt.reset()},typeof __THREE_DEVTOOLS__<"u"&&__THREE_DEVTOOLS__.dispatchEvent(new CustomEvent("observe",{detail:this}))}get coordinateSystem(){return hn}get outputColorSpace(){return this._outputColorSpace}set outputColorSpace(t){this._outputColorSpace=t;let e=this.getContext();e.drawingBufferColorSpace=jt._getDrawingBufferColorSpace(t),e.unpackColorSpace=jt._getUnpackColorSpace()}};window.THREE=Qd;})();
 </script>
-<script>window.addEventListener("keydown",function(e){if(e.key==="Escape")try{parent.postMessage({type:"dsh-wall-escape"},"*")}catch(_){}});window.GAME={"title":"Void Lance","rules":{"hearts":5,"playerSpeed":15,"boostSpeed":55,"yawRate":1.55,"pitchRate":1.2,"laserDamage":2.5,"fireInterval":0.095,"energyMax":100,"energyCost":5,"energyRegen":15,"missileAmmo":3,"missileMax":4,"missileDamage":30,"repairHeal":1,"overhaulChance":0.05,"bossEvery":5,"radarRange":360,"seed":11,"lockTime":0.5,"lockCone":25,"lockKeepCone":30,"enemyCountBase":2,"enemyCountStep":0.8,"enemyCountMax":10,"enemyHpStart":0.5,"enemyHpStep":0.22,"enemyHpMax":8,"enemySpeedStart":0.4,"enemySpeedStep":0.075,"enemySpeedMax":1.35,"enemyTurnStart":0.48,"enemyTurnStep":0.06,"enemyTurnMax":1.5,"enemyFireStart":2,"enemyFireStep":0.095,"enemyFireMin":0.5,"enemySpreadStart":2.2,"enemySpreadStep":0.2,"enemySpreadMin":0.28,"enemyLeadStart":0.15,"enemyLeadStep":0.07,"enemyLeadMax":1,"enemyBoltStart":44,"enemyBoltStep":2.6,"enemyBoltMax":108,"enemyAttackStart":1.5,"enemyAttackStep":0.08,"enemyAttackMax":3.4,"enemyBreakStart":2.8,"enemyBreakStep":0.07,"enemyBreakMin":1.2,"enemySeekerStart":9.5,"enemySeekerStep":0.22,"enemySeekerMin":4.2,"dock":{"creditsPerScore":1,"speedCost":200,"speedCostStep":140,"speedStep":0.06,"speedMax":5,"damageCost":220,"damageCostStep":170,"damageStep":0.15,"damageMax":5,"rechargeCost":180,"rechargeCostStep":150,"rechargeStep":0.12,"rechargeMax":5,"missileCost":260,"missileCostStep":200,"missileStep":1,"missileMax":4,"maxHealthCost":320,"maxHealthCostStep":260,"maxHealthStep":1,"maxHealthMax":4,"repairCost":100,"repairHeal":1,"rocketCost":60,"rocketPack":1},"damageFx":{"damaged":0.5,"smoke":0.4,"fire":0.3},"online":{"maxPlayers":12,"botFill":8,"freezeSeconds":15,"roundOverSeconds":10,"arenaRadius":900,"arenaFlatten":0.45,"spawnMinDistance":240,"tickRate":60,"snapshotRate":15,"interpolationMs":100,"radarRange":900,"hull":100,"maxHullStep":20,"laserDamage":9,"missileDamage":40,"energyRegen":18,"startingCredits":250,"killReward":150,"assistReward":50,"leaderBounty":100,"walletCap":5000,"keepWallet":true,"keepUpgrades":true,"suddenDeathAt":480,"suddenDeathSeconds":120,"readySkip":true,"assistScore":30}},"slots":{"background":{"tile":false,"custom":false}},"assets":{"background":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDI0IiBoZWlnaHQ9IjUxMiIgdmlld0JveD0iMCAwIDEwMjQgNTEyIj48IS0tIFBsYWNlaG9sZGVyIGZvciAiU3BhY2UgYmFja2Ryb3AiOyBkcmF3IG92ZXIgdGhpcyBmaWxlIG9yIGdlbmVyYXRlIGFydCBmb3IgdGhlIHNsb3QuIC0tPjxyZWN0IHdpZHRoPSIxMDI0IiBoZWlnaHQ9IjUxMiIgZmlsbD0iaHNsKDc5IDMwJSA3OCUpIi8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGRvbWluYW50LWJhc2VsaW5lPSJjZW50cmFsIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjcwMCIgZm9udC1zaXplPSIxODQiIGZpbGw9ImhzbCg3OSA0NSUgMjIlKSI+UzwvdGV4dD48L3N2Zz4K"}};</script>
+<script>window.addEventListener("keydown",function(e){if(e.key==="Escape")try{parent.postMessage({type:"dsh-wall-escape"},"*")}catch(_){}});window.GAME={"title":"Void Lance","rules":{"hearts":5,"playerSpeed":15,"boostSpeed":55,"yawRate":1.55,"pitchRate":1.2,"laserDamage":2.5,"fireInterval":0.095,"energyMax":100,"energyCost":5,"energyRegen":15,"missileAmmo":3,"missileMax":4,"missileDamage":30,"repairHeal":1,"overhaulChance":0.05,"bossEvery":5,"radarRange":360,"seed":11,"lockTime":0.5,"lockCone":25,"lockKeepCone":30,"enemyCountBase":2,"enemyCountStep":0.8,"enemyCountMax":10,"enemyHpStart":0.5,"enemyHpStep":0.22,"enemyHpMax":8,"enemySpeedStart":0.4,"enemySpeedStep":0.075,"enemySpeedMax":1.35,"enemyTurnStart":0.48,"enemyTurnStep":0.06,"enemyTurnMax":1.5,"enemyFireStart":2,"enemyFireStep":0.095,"enemyFireMin":0.5,"enemySpreadStart":2.2,"enemySpreadStep":0.2,"enemySpreadMin":0.28,"enemyLeadStart":0.15,"enemyLeadStep":0.07,"enemyLeadMax":1,"enemyBoltStart":44,"enemyBoltStep":2.6,"enemyBoltMax":108,"enemyAttackStart":1.5,"enemyAttackStep":0.08,"enemyAttackMax":3.4,"enemyBreakStart":2.8,"enemyBreakStep":0.07,"enemyBreakMin":1.2,"enemySeekerStart":9.5,"enemySeekerStep":0.22,"enemySeekerMin":4.2,"dock":{"creditsPerScore":1,"speedCost":200,"speedCostStep":140,"speedStep":0.06,"speedMax":5,"damageCost":220,"damageCostStep":170,"damageStep":0.15,"damageMax":5,"rechargeCost":180,"rechargeCostStep":150,"rechargeStep":0.12,"rechargeMax":5,"missileCost":260,"missileCostStep":200,"missileStep":1,"missileMax":4,"maxHealthCost":320,"maxHealthCostStep":260,"maxHealthStep":1,"maxHealthMax":4,"repairCost":100,"repairHeal":1,"rocketCost":60,"rocketPack":1},"damageFx":{"damaged":0.5,"smoke":0.4,"fire":0.3},"online":{"maxPlayers":12,"botFill":8,"freezeSeconds":15,"roundOverSeconds":10,"arenaRadius":900,"arenaFlatten":0.45,"spawnMinDistance":240,"tickRate":60,"snapshotRate":15,"interpolationMs":100,"radarRange":900,"hull":100,"maxHullStep":20,"laserDamage":9,"missileDamage":40,"energyRegen":18,"startingCredits":250,"killReward":150,"assistReward":50,"leaderBounty":100,"walletCap":5000,"keepWallet":true,"keepUpgrades":true,"suddenDeathAt":240,"suddenDeathSeconds":90,"readySkip":true,"assistScore":30,"botSkill":0.25,"botAimError":0.05,"botFireCone":0.975,"botFireRange":300}},"slots":{"background":{"tile":false,"custom":false}},"assets":{"background":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDI0IiBoZWlnaHQ9IjUxMiIgdmlld0JveD0iMCAwIDEwMjQgNTEyIj48IS0tIFBsYWNlaG9sZGVyIGZvciAiU3BhY2UgYmFja2Ryb3AiOyBkcmF3IG92ZXIgdGhpcyBmaWxlIG9yIGdlbmVyYXRlIGFydCBmb3IgdGhlIHNsb3QuIC0tPjxyZWN0IHdpZHRoPSIxMDI0IiBoZWlnaHQ9IjUxMiIgZmlsbD0iaHNsKDc5IDMwJSA3OCUpIi8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGRvbWluYW50LWJhc2VsaW5lPSJjZW50cmFsIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjcwMCIgZm9udC1zaXplPSIxODQiIGZpbGw9ImhzbCg3OSA0NSUgMjIlKSI+UzwvdGV4dD48L3N2Zz4K"}};</script>
 <script>/* Void Lance — a 3D arcade space-combat game built on the dsh-game-studio
  * "voxel" runtime (three.js is provided by the page as window.THREE).
  * Classic script: the page supplies window.GAME = { title, rules, slots, assets }.
@@ -4684,51 +4684,174 @@ void main() {
     return sprite;
   }
 
+  /* The Vanguard was modeled in Forma and exported as a watertight GLB.
+   * Its quantized, base64 mesh is embedded below from the Forma export;
+   * this standalone classic script never fetches a mesh or uses a GLTF loader. */
+  /* Forma v2 export; 0.1 mm quantized vertices + triangle indices, base64 little-endian. */
+  var VANGUARD_FORMA = {
+    "armor_spine": "kAAC78b4JfRL8cb4bvZL8SI9bvYC7yI9JfRL8cb4bva1Dsb4bva1DiI9bvZL8SI9bva1Dsb4bvb+EMb4JfT+ECI9JfS1DiI9bvb+EMb4JfT+EMb4o/P+ECI9o/P+ECI9JfT+EMb4o/O1Dsb4WvG1DiI9WvH+ECI9o/O1Dsb4WvFL8cb4WvFL8SI9WvG1DiI9WvFL8cb4WvEC78b4o/MC7yI9o/NL8SI9WvEC78b4o/MC78b4JfQC7yI9JfQC7yI9o/MC78b4JfQC78b4o/NL8cb4WvG1Dsb4WvH+EMb4o/P+EMb4JfS1Dsb4bvZL8cb4bvYC7yI9o/MC7yI9JfRL8SI9bva1DiI9bvb+ECI9JfT+ECI9o/O1DiI9WvFL8SI9WvEAAAEAAgAAAAIAAwAEAAUABgAEAAYABwAIAAkACgAIAAoACwAMAA0ADgAMAA4ADwAQABEAEgAQABIAEwAUABUAFgAUABYAFwAYABkAGgAYABoAGwAcAB0AHgAcAB4AHwAgACEAIgAgACIAIwAgACMAJAAgACQAJQAgACUAJgAmACcAIAAoACkAKgAoACoAKwAoACsALAAoACwALQAoAC0ALgAuAC8AKAA=",
+    "canopy": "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Ze75AtcE0O6/AtcE/+15AtcEoe0aAtcETu2nAdcECu0jAdcE1+yUANcEuOwAANcEruxs/9cEuOzd/tcE1+xZ/tcECu3m/dcETu2H/dcEoe1B/dcE/+0W/dcEZe4H/dcE0O4W/dcEO+9B/dcEoe+H/dcE/+/m/dcEUvBZ/tcElvDd/tcEyfBs/9cE6PAAANcE8vCUANcE6PAjAdcEyfCnAdcElvAaAtcEUvB5AtcE/++/AtcEoe/qAtcEO+8AAHgF0O4AAAEAAgAAAAMAAQAAAAQAAwAAAAUABAAAAAYABQAAAAcABgAAAAgABwAAAAkACAAAAAoACQAAAAsACgAAAAwACwAAAA0ADAAAAA4ADQAAAA8ADgAAABAADwAAABEAEAAAABIAEQAAABMAEgAAABQAEwAAABUAFAAAABYAFQAAABcAFgAAABgAFwAAABkAGAAAABoAGQAAABsAGgAAABwAGwAAAB0AHAAAAB4AHQAAAB8AHgAAACAAHwAAAAIAIAACAAEAIQACACEAIgABAAMAIwABACMAIQADAAQAJAADACQAIwAEAAUAJQAEACUAJAAFAAYAJgAFACYAJQAGAAcAJwAGACcAJgAHAAgAKAAHACgAJwAIAAkAKQAIACkAKAAKACoAKQAKACkACQALACsAKgALACoACgAMACwAKwAMACsACwANAC0ALAANACwADAAOAC4ALQAOAC0ADQAPAC8ALgAPAC4ADgAQADAALwAQAC8ADwARADEAMAARADAAEAARABIAMgARADIAMQASABMAMwASADMAMgATABQANAATADQAMwAUABUANQAUADUANAAVABYANgAVADYANQAWABcANwAWADcANgAXABgAOAAXADgANwAYABkAOQAYADkAOAAaADoAOQAaADkAGQAbADsAOgAbADoAGgAcADwAOwAcADsAGwAdAD0APAAdADwAHAAeAD4APQAeAD0AHQAfAD8APgAfAD4AHgAgAEAAPwAgAD8AHwACACIAQAACAEAAIAAiACEAQQAiAEEAQgAhACMAQwAhAEMAQQAjACQARAAjAEQAQwAkACUARQAkAEUARAAlACYARgAlAEYARQAmACcARwAmAEcARgAnACgASAAnAEgARwAoACkASQAoAEkASAAqAEoASQAqAEkAKQArAEsASgArAEoAKgAsAEwASwAsAEsAKwAtAE0ATAAtAEwALAAuAE4ATQAuAE0ALQAvAE8ATgAvAE4ALgAwAFAATwAwAE8ALwAxAFEAUAAxAFAAMAAxADIAUgAxAFIAUQAyADMAUwAyAFMAUgAzADQAVAAzAFQAUwA0ADUAVQA0AFUAVAA1ADYAVgA1AFYAVQA2ADcAVwA2AFcAVgA3ADgAWAA3AFgAVwA4ADkAWQA4AFkAWAA6AFoAWQA6AFkAOQA7AFsAWgA7AFoAOgA8AFwAWwA8AFsAOwA9AF0AXAA9AFwAPAA+AF4AXQA+AF0APQA/AF8AXgA/AF4APgBAAGAAXwBAAF8APwAiAEIAYAAiAGAAQABCAEEAYQBCAGEAYgBBAEMAYwBBAGMAYQBDAEQAZABDAGQAYwBEAEUAZQBEAGUAZABFAEYAZgBFAGYAZQBGAEcAZwBGAGcAZgBHAEgAaABHAGgAZwBIAEkAaQBIAGkAaABKAGoAaQBKAGkASQBLAGsAagBLAGoASgBMAGwAawBMAGsASwBNAG0AbABNAGwATABOAG4AbQBOAG0ATQBPAG8AbgBPAG4ATgBQAHAAbwBQAG8ATwBRAHEAcABRAHAAUABRAFIAcgBRAHIAcQBSAFMAcwBSAHMAcgBTAFQAdABTAHQAcwBUAFUAdQBUAHUAdABVAFYAdgBVAHYAdQBWAFcAdwBWAHcAdgBXAFgAeABXAHgAdwBYAFkAeQBYAHkAeABaAHoAeQBaAHkAWQBbAHsAegBbAHoAWgBcAHwAewBcAHsAWwBdAH0AfABdAHwAXABeAH4AfQBeAH0AXQBfAH8AfgBfAH4AXgBgAIAAfwBgAH8AXwBCAGIAgABCAIAAYABiAGEAgQBiAIEAggBhAGMAgwBhAIMAgQBjAGQAhABjAIQAgwBkAGUAhQBkAIUAhABlAGYAhgBlAIYAhQBmAGcAhwBmAIcAhgBnAGgAiABnAIgAhwBoAGkAiQBoAIkAiABqAIoAiQBqAIkAaQBrAIsAigBrAIoAagBsAIwAiwBsAIsAawBtAI0AjABtAIwAbABuAI4AjQBuAI0AbQBvAI8AjgBvAI4AbgBwAJAAjwBwAI8AbwBxAJEAkABxAJAAcABxAHIAkgBxAJIAkQByAHMAkwByAJMAkgBzAHQAlABzAJQAkwB0AHUAlQB0AJUAlAB1AHYAlgB1AJYAlQB2AHcAlwB2AJcAlgB3AHgAmAB3AJgAlwB4AHkAmQB4AJkAmAB6AJoAmQB6AJkAeQB7AJsAmgB7AJoAegB8AJwAmwB8AJsAewB9AJ0AnAB9AJwAfAB+AJ4AnQB+AJ0AfQB/AJ8AngB/AJ4AfgCAAKAAnwCAAJ8AfwBiAIIAoABiAKAAgACCAIEAoQCCAKEAogCBAIMAowCBAKMAoQCDAIQApACDAKQAowCEAIUApQCEAKUApACFAIYApgCFAKYApQCGAIcApwCGAKcApgCHAIgAqACHAKgApwCIAIkAqQCIAKkAqACKAKoAqQCKAKkAiQCLAKsAqgCLAKoAigCMAKwAqwCMAKsAiwCNAK0ArACNAKwAjACOAK4ArQCOAK0AjQCPAK8ArgCPAK4AjgCQALAArwCQAK8AjwCRALEAsACRALAAkACRAJIAsgCRALIAsQCSAJMAswCSALMAsgCTAJQAtACTALQAswCUAJUAtQCUALUAtACVAJYAtgCVALYAtQCWAJcAtwCWALcAtgCXAJgAuACXALgAtwCYAJkAuQCYALkAuACaALoAuQCaALkAmQCbALsAugCbALoAmgCcALwAuwCcALsAmwCdAL0AvACdALwAnACeAL4AvQCeAL0AnQCfAL8AvgCfAL4AngCgAMAAvwCgAL8AnwCCAKIAwACCAMAAoACiAKEAwQCiAMEAwgChAKMAwwChAMMAwQCjAKQAxACjAMQAwwCkAKUAxQCkAMUAxAClAKYAxgClAMYAxQCmAKcAxwCmAMcAxgCnAKgAyACnAMgAxwCoAKkAyQCoAMkAyACqAMoAyQCqAMkAqQCrAMsAygCrAMoAqgCsAMwAywCsAMsAqwCtAM0AzACtAMwArACuAM4AzQCuAM0ArQCvAM8AzgCvAM4ArgCwANAAzwCwAM8ArwCxANEA0ACxANAAsACxALIA0gCxANIA0QCyALMA0wCyANMA0gCzALQA1ACzANQA0wC0ALUA1QC0ANUA1AC1ALYA1gC1ANYA1QC2ALcA1wC2ANcA1gC3ALgA2AC3ANgA1wC4ALkA2QC4ANkA2AC6ANoA2QC6ANkAuQC7ANsA2gC7ANoAugC8ANwA2wC8ANsAuwC9AN0A3AC9ANwAvAC+AN4A3QC+AN0AvQC/AN8A3gC/AN4AvgDAAOAA3wDAAN8AvwCiAMIA4ACiAOAAwADCAMEA4QDCAOEA4gDBAMMA4wDBAOMA4QDDAMQA5ADDAOQA4wDEAMUA5QDEAOUA5ADFAMYA5gDFAOYA5QDGAMcA5wDGAOcA5gDHAMgA6ADHAOgA5wDIAMkA6QDIAOkA6ADKAOoA6QDKAOkAyQDLAOsA6gDLAOoAygDMAOwA6wDMAOsAywDNAO0A7ADNAOwAzADOAO4A7QDOAO0AzQDPAO8A7gDPAO4AzgDQAPAA7wDQAO8AzwDRAPEA8ADRAPAA0ADRANIA8gDRAPIA8QDSANMA8wDSAPMA8gDTANQA9ADTAPQA8wDUANUA9QDUAPUA9ADVANYA9gDVAPYA9QDWANcA9wDWAPcA9gDXANgA+ADXAPgA9wDYANkA+QDYAPkA+ADaAPoA+QDaAPkA2QDbAPsA+gDbAPoA2gDcAPwA+wDcAPsA2wDdAP0A/ADdAPwA3ADeAP4A/QDeAP0A3QDfAP8A/gDfAP4A3gDgAAAB/wDgAP8A3wDCAOIAAAHCAAAB4ADhAAEBAgHhAAIB4gDjAAMBAQHjAAEB4QDkAAQBAwHkAAMB4wDlAAUBBAHlAAQB5ADmAAYBBQHmAAUB5QDnAAcBBgHnAAYB5gDoAAgBBwHoAAcB5wDpAAkBCAHpAAgB6ADpAOoACgHpAAoBCQHqAOsACwHqAAsBCgHrAOwADAHrAAwBCwHsAO0ADQHsAA0BDAHtAO4ADgHtAA4BDQHuAO8ADwHuAA8BDgHvAPAAEAHvABABDwHwAPEAEQHwABEBEAHyABIBEQHyABEB8QDzABMBEgHzABIB8gD0ABQBEwH0ABMB8wD1ABUBFAH1ABQB9AD2ABYBFQH2ABUB9QD3ABcBFgH3ABYB9gD4ABgBFwH4ABcB9wD5ABkBGAH5ABgB+AD5APoAGgH5ABoBGQH6APsAGwH6ABsBGgH7APwAHAH7ABwBGwH8AP0AHQH8AB0BHAH9AP4AHgH9AB4BHQH+AP8AHwH+AB8BHgH/AAABIAH/ACABHwEAAeIAAgEAAQIBIAEBASEBIgEBASIBAgEDASMBIQEDASEBAQEEASQBIwEEASMBAwEFASUBJAEFASQBBAEGASYBJQEGASUBBQEHAScBJgEHASYBBgEIASgBJwEIAScBBwEJASkBKAEJASgBCAEJAQoBKgEJASoBKQEKAQsBKwEKASsBKgELAQwBLAELASwBKwEMAQ0BLQEMAS0BLAENAQ4BLgENAS4BLQEOAQ8BLwEOAS8BLgEPARABMAEPATABLwEQAREBMQEQATEBMAESATIBMQESATEBEQETATMBMgETATIBEgEUATQBMwEUATMBEwEVATUBNAEVATQBFAEWATYBNQEWATUBFQEXATcBNgEXATYBFgEYATgBNwEYATcBFwEZATkBOAEZATgBGAEZARoBOgEZAToBOQEaARsBOwEaATsBOgEbARwBPAEbATwBOwEcAR0BPQEcAT0BPAEdAR4BPgEdAT4BPQEeAR8BPwEeAT8BPgEfASABQAEfAUABPwEgAQIBIgEgASIBQAEhAUEBQgEhAUIBIgEjAUMBQQEjAUEBIQEkAUQBQwEkAUMBIwElAUUBRAElAUQBJAEmAUYBRQEmAUUBJQEnAUcBRgEnAUYBJgEoAUgBRwEoAUcBJwEpAUkBSAEpAUgBKAEpASoBSgEpAUoBSQEqASsBSwEqAUsBSgErASwBTAErAUwBSwEsAS0BTQEsAU0BTAEtAS4BTgEtAU4BTQEuAS8BTwEuAU8BTgEvATABUAEvAVABTwEwATEBUQEwAVEBUAEyAVIBUQEyAVEBMQEzAVMBUgEzAVIBMgE0AVQBUwE0AVMBMwE1AVUBVAE1AVQBNAE2AVYBVQE2AVUBNQE3AVcBVgE3AVYBNgE4AVgBVwE4AVcBNwE5AVkBWAE5AVgBOAE5AToBWgE5AVoBWQE6ATsBWwE6AVsBWgE7ATwBXAE7AVwBWwE8AT0BXQE8AV0BXAE9AT4BXgE9AV4BXQE+AT8BXwE+AV8BXgE/AUABYAE/AWABXwFAASIBQgFAAUIBYAFBAWEBYgFBAWIBQgFDAWMBYQFDAWEBQQFEAWQBYwFEAWMBQwFFAWUBZAFFAWQBRAFGAWYBZQFGAWUBRQFHAWcBZgFHAWYBRgFIAWgBZwFIAWcBRwFJAWkBaAFJAWgBSAFJAUoBagFJAWoBaQFKAUsBawFKAWsBagFLAUwBbAFLAWwBawFMAU0BbQFMAW0BbAFNAU4BbgFNAW4BbQFOAU8BbwFOAW8BbgFPAVABcAFPAXABbwFQAVEBcQFQAXEBcAFSAXIBcQFSAXEBUQFTAXMBcgFTAXIBUgFUAXQBcwFUAXMBUwFVAXUBdAFVAXQBVAFWAXYBdQFWAXUBVQFXAXcBdgFXAXYBVgFYAXgBdwFYAXcBVwFZAXkBeAFZAXgBWAFZAVoBegFZAXoBeQFaAVsBewFaAXsBegFbAVwBfAFbAXwBewFcAV0BfQFcAX0BfAFdAV4BfgFdAX4BfQFeAV8BfwFeAX8BfgFfAWABgAFfAYABfwFgAUIBYgFgAWIBgAFhAYEBggFhAYIBYgFjAYMBgQFjAYEBYQFkAYQBgwFkAYMBYwFlAYUBhAFlAYQBZAFmAYYBhQFmAYUBZQFnAYcBhgFnAYYBZgFoAYgBhwFoAYcBZwFpAYkBiAFpAYgBaAFpAWoBigFpAYoBiQFqAWsBiwFqAYsBigFrAWwBjAFrAYwBiwFsAW0BjQFsAY0BjAFtAW4BjgFtAY4BjQFuAW8BjwFuAY8BjgFvAXABkAFvAZABjwFwAXEBkQFwAZEBkAFyAZIBkQFyAZEBcQFzAZMBkgFzAZIBcgF0AZQBkwF0AZMBcwF1AZUBlAF1AZQBdAF2AZYBlQF2AZUBdQF3AZcBlgF3AZYBdgF4AZgBlwF4AZcBdwF5AZkBmAF5AZgBeAF5AXoBmgF5AZoBmQF6AXsBmwF6AZsBmgF7AXwBnAF7AZwBmwF8AX0BnQF8AZ0BnAF9AX4BngF9AZ4BnQF+AX8BnwF+AZ8BngF/AYABoAF/AaABnwGAAWIBggGAAYIBoAGBAaEBogGBAaIBggGDAaMBoQGDAaEBgQGEAaQBowGEAaMBgwGFAaUBpAGFAaQBhAGGAaYBpQGGAaUBhQGHAacBpgGHAaYBhgGIAagBpwGIAacBhwGJAakBqAGJAagBiAGJAYoBqgGJAaoBqQGKAYsBqwGKAasBqgGLAYwBrAGLAawBqwGMAY0BrQGMAa0BrAGNAY4BrgGNAa4BrQGOAY8BrwGOAa8BrgGPAZABsAGPAbABrwGQAZEBsQGQAbEBsAGSAbIBsQGSAbEBkQGTAbMBsgGTAbIBkgGUAbQBswGUAbMBkwGVAbUBtAGVAbQBlAGWAbYBtQGWAbUBlQGXAbcBtgGXAbYBlgGYAbgBtwGYAbcBlwGZAbkBuAGZAbgBmAGZAZoBugGZAboBuQGaAZsBuwGaAbsBugGbAZwBvAGbAbwBuwGcAZ0BvQGcAb0BvAGdAZ4BvgGdAb4BvQGeAZ8BvwGeAb8BvgGfAaABwAGfAcABvwGgAYIBogGgAaIBwAGhAcEBwgGhAcIBogGjAcMBwQGjAcEBoQGkAcQBwwGkAcMBowGlAcUBxAGlAcQBpAGmAcYBxQGmAcUBpQGnAccBxgGnAcYBpgGoAcgBxwGoAccBpwGpAckByAGpAcgBqAGpAaoBygGpAcoByQGqAasBywGqAcsBygGrAawBzAGrAcwBywGsAa0BzQGsAc0BzAGtAa4BzgGtAc4BzQGuAa8BzwGuAc8BzgGvAbAB0AGvAdABzwGwAbEB0QGwAdEB0AGyAdIB0QGyAdEBsQGzAdMB0gGzAdIBsgG0AdQB0wG0AdMBswG1AdUB1AG1AdQBtAG2AdYB1QG2AdUBtQG3AdcB1gG3AdYBtgG4AdgB1wG4AdcBtwG5AdkB2AG5AdgBuAG5AboB2gG5AdoB2QG6AbsB2wG6AdsB2gG7AbwB3AG7AdwB2wG8Ab0B3QG8Ad0B3AG9Ab4B3gG9Ad4B3QG+Ab8B3wG+Ad8B3gG/AcAB4AG/AeAB3wHAAaIBwgHAAcIB4AHhAcIBwQHhAcEBwwHhAcMBxAHhAcQBxQHhAcUBxgHhAcYBxwHhAccByAHhAcgByQHhAckBygHhAcoBywHhAcsBzAHhAcwBzQHhAc0BzgHhAc4BzwHhAc8B0AHhAdAB0QHhAdEB0gHhAdIB0wHhAdMB1AHhAdQB1QHhAdUB1gHhAdYB1wHhAdcB2AHhAdgB2QHhAdkB2gHhAdoB2wHhAdsB3AHhAdwB3QHhAd0B3gHhAd4B3wHhAd8B4AHhAeABwgE=",
+    "core": "PgE4/8SM9AEBAMSM9AEMAby3mAh++by3mAjIAMSM8gGaCLy3mAjlAMSMKgH5Dby3gAblAMSMKgEBAcSMYwClDby39P75Dby3gAYeAcSMnP9RDby3aPceAcSMnP/IAMSMOP+CBry3oPZRDby3aPf//8SMOP/0/ry3oPY2/8SMOP9m97y3oPbj/sSMn/+Y8ry3gPnj/sSMn////sSMZgBE8ry3DAGY8ry3gPkc/8SMLQHw8by3mAgc/8SMLQHw8by3mAjbAMQJuAt99cQJuAs4DMQJuAupFcQJBgo7FMQJv/6pFcQJBgrNEsQJefODCsQJ/O/NEsQJefMl/8QJ/O/I88QJ/O/87MQJK/XI88QJ/O+O68QJcgD87MQJK/Ug6sQJuAsg6sQJuAvk/4A+/AiS9oA+/Ag2CYA+/AiIEoA+/AgKEoA+6f+IEoA+/AhPEYA+n/ZuCYA+EPVPEYA+n/YcAIA+EPXI88QJ/O/K9oA+EPW17oA+Z/b77YA+sf+17oA+Z/ZA7YA+/AhA7YA+/AiGAPBVFAXF+/BVFAVHBfBVFAXyCPBVCATHCPBVSP/yCPBVCAScCPBViPo7BPBVJPqcCPBViPp6//BVJPq5+vBVJPpb9/BVlPsv9/BVVABb9/BVlPsE9/BVFAUE9/BVFAX//sSMZgDj/sSMn/82/8SMOP8c/8SMLQE4/8SM9AH//8SMOP/IAMSMOP8eAcSMnP8BAcSMYwDlAMSMKgHIAMSM8gEBAMSM9AGGAPBVFAVHBfBVFAXyCPBVCATF+/BVFAUE9/BVFAXHCPBVSP+cCPBViPo7BPBVJPp6//BVJPq5+vBVJPpb9/BVlPsv9/BVVAAAAAEAAgAAAAIAAwAEAAUAAgAEAAIAAQAGAAcABQAGAAUABAAIAAkACgAIAAoACwAMAA0ACgAMAAoACQAOAA8AEAAOABAAEQAPABIAEwAPABMAEAAUABUAEwAUABMAEgAWABcAFQAWABUAFAAYABkAGgAYABoAGwAcAB0AGgAcABoAGQAeAAAAAwAeAAMAHwADAAIAIAADACAAIQAFACIAIAAFACAAAgAHACMAIgAHACIABQALAAoAJAALACQAJQANACYAJAANACQACgARABAAJwARACcAKAAQABMAKQAQACkAJwAVACoAKQAVACkAEwAXACsALAAXACwAFQAbABoALQAbAC0ALgAdAC8ALQAdAC0AGgAfAAMAIQAfACEAMAAgADEAMgAgADIAIQAgACIAMwAgADMAMQAiACMANAAiADQAMwAkADUANgAkADYAJQAkACYANwAkADcANQAnADgAOQAnADkAKAApADoAOAApADgAJwApADsAPAApADwAOgAqACsAPQAqAD0APAAtAD4APwAtAD8ALgAtAC8AQAAtAEAAPgAhADIAQQAhAEEAMAAxAEIAQwAxAEMAMgAxADMARAAxAEQAQgAzADQARQAzAEUARAA1AEYARwA1AEcANgA1ADcASAA1AEgARgA4AEkASgA4AEoAOQA6AEsASQA6AEkAOAA6ADwATAA6AEwASwA8AD0ATQA8AE0ATAA+AE4ATwA+AE8APwA+AEAAUAA+AFAATgAyAEMAUQAyAFEAQQBSAFMAVABVAFIAVABWAFUAVABWAFQAVwBWAFcAWABWAFgAWQBWAFkAWgBWAFoAWwBWAFsAXABcAF0AVgBeAF8AYABhAF4AYABiAGEAYABiAGAAYwBiAGMAZABiAGQAZQBiAGUAZgBiAGYAZwBnAGgAaQBnAGkAYgA=",
+    "engine_left": "kABA7aw/cu2G6x5Gcu2G6x5GdhZA7aw/dhbO5tZKcu3O5tZKdhZc4JBMcu1c4JBMdhbq2dZKcu3q2dZKdhYy1R5Gcu0y1R5GdhZ406w/cu1406w/dhYy1To5cu0y1To5dhbq2YI0cu3q2YI0dhZc4Mgycu1c4MgydhbO5oI0cu3O5oI0dhaG6zo5cu2G6zo5dhZA7aw/cu2G6zo5cu3O5oI0cu1c4Mgycu3q2YI0cu0y1To5cu1406w/cu0y1R5Gcu3q2dZKcu1c4JBMcu3O5tZKcu2G6x5Gcu2G6zo5dhZA7aw/dhaG6x5GdhbO5tZKdhZc4JBMdhbq2dZKdhYy1R5GdhZ406w/dhYy1To5dhbq2YI0dhZc4MgydhbO5oI0dhYAAAEAAgAAAAIAAwABAAQABQABAAUAAgAEAAYABwAEAAcABQAGAAgACQAGAAkABwAIAAoACwAIAAsACQAKAAwADQAKAA0ACwAMAA4ADwAMAA8ADQAOABAAEQAOABEADwAQABIAEwAQABMAEQASABQAFQASABUAEwAUABYAFwAUABcAFQAWAAAAAwAWAAMAFwAYABkAGgAYABoAGwAYABsAHAAYABwAHQAYAB0AHgAYAB4AHwAYAB8AIAAYACAAIQAYACEAIgAiACMAGAAkACUAJgAkACYAJwAkACcAKAAkACgAKQAkACkAKgAkACoAKwAkACsALAAkACwALQAkAC0ALgAuAC8AJAA=",
+    "engine_right": "kACILKw/cu3OKh5Gcu3OKh5GdhaILKw/dhYWJtZKcu0WJtZKdhakH5BMcu2kH5BMdhYyGdZKcu0yGdZKdhZ6FB5Gcu16FB5GdhbAEqw/cu3AEqw/dhZ6FDo5cu16FDo5dhYyGYI0cu0yGYI0dhakH8gycu2kH8gydhYWJoI0cu0WJoI0dhbOKjo5cu3OKjo5dhaILKw/cu3OKjo5cu0WJoI0cu2kH8gycu0yGYI0cu16FDo5cu3AEqw/cu16FB5Gcu0yGdZKcu2kH5BMcu0WJtZKcu3OKh5Gcu3OKjo5dhaILKw/dhbOKh5GdhYWJtZKdhakH5BMdhYyGdZKdhZ6FB5GdhbAEqw/dhZ6FDo5dhYyGYI0dhakH8gydhYWJoI0dhYAAAEAAgAAAAIAAwABAAQABQABAAUAAgAEAAYABwAEAAcABQAGAAgACQAGAAkABwAIAAoACwAIAAsACQAKAAwADQAKAA0ACwAMAA4ADwAMAA8ADQAOABAAEQAOABEADwAQABIAEwAQABMAEQASABQAFQASABUAEwAUABYAFwAUABcAFQAWAAAAAwAWAAMAFwAYABkAGgAYABoAGwAYABsAHAAYABwAHQAYAB0AHgAYAB4AHwAYAB8AIAAYACAAIQAYACEAIgAiACMAGAAkACUAJgAkACYAJwAkACcAKAAkACgAKQAkACkAKgAkACoAKwAkACsALAAkACwALQAkAC0ALgAuAC8AJAA=",
+    "gun_left": "SABcxzgY6ANkzjgY6ANkzjgY4PxcxzgY4Pxcx9jc6ANcx9jc4Pxkztjc4Pxkztjc6ANcx9jc6ANkztjc6ANkzjgY6ANcxzgY6ANkztjc4Pxcx9jc4PxcxzgY4PxkzjgY4Pxcx9jc4Pxcx9jc6ANcxzgY6ANcxzgY4Pxkztjc6ANkztjc4PxkzjgY4PxkzjgY6AMAAAEAAgAAAAIAAwAEAAUABgAEAAYABwAIAAkACgAIAAoACwAMAA0ADgAMAA4ADwAQABEAEgAQABIAEwAUABUAFgAUABYAFwA=",
+    "gun_right": "SACcMTgY6AOkODgY6AOkODgY4PycMTgY4PycMdjc6AOcMdjc4PykONjc4PykONjc6AOcMdjc6AOkONjc6AOkODgY6AOcMTgY6AOkONjc4PycMdjc4PycMTgY4PykODgY4PycMdjc4PycMdjc6AOcMTgY6AOcMTgY4PykONjc6AOkONjc4PykODgY4PykODgY6AMAAAEAAgAAAAIAAwAEAAUABgAEAAYABwAIAAkACgAIAAoACwAMAA0ADgAMAA4ADwAQABEAEgAQABIAEwAUABUAFgAUABYAFwA=",
+    "gun_tip_left": "kACZzm7dRP2Zzm7dhAMsz0jbhAMsz0jbRP0GzQHfRP0GzQHfhAPgypTfRP3gypTfhAO6yAHfRP26yAHfhAMnx27dRP0nx27dhAOUxkjbRP2UxkjbhAMnxyLZRP0nxyLZhAO6yI/XRP26yI/XhAPgyvzWRP3gyvzWhAMGzY/XRP0GzY/XhAOZziLZRP2ZziLZhAMsz0jbRP2ZziLZRP0GzY/XRP3gyvzWRP26yI/XRP0nxyLZRP2UxkjbRP0nx27dRP26yAHfRP3gypTfRP0GzQHfRP2Zzm7dRP2ZziLZhAMsz0jbhAOZzm7dhAMGzQHfhAPgypTfhAO6yAHfhAMnx27dhAOUxkjbhAMnxyLZhAO6yI/XhAPgyvzWhAMGzY/XhAMAAAEAAgAAAAIAAwAEAAUAAQAEAAEAAAAEAAYABwAEAAcABQAGAAgACQAGAAkABwAIAAoACwAIAAsACQAKAAwADQAKAA0ACwAMAA4ADwAMAA8ADQAOABAAEQAOABEADwAQABIAEwAQABMAEQASABQAFQASABUAEwAUABYAFwAUABcAFQAWAAMAAgAWAAIAFwAYABkAGgAYABoAGwAYABsAHAAYABwAHQAYAB0AHgAYAB4AHwAYAB8AIAAYACAAIQAYACEAIgAiACMAGAAkACUAJgAkACYAJwAkACcAKAAkACgAKQAkACkAKgAkACoAKwAkACsALAAkACwALQAkAC0ALgAuAC8AJAA=",
+    "gun_tip_right": "kADZOG7dRP3ZOG7dhANsOUjbhANsOUjbRP1GNwHfRP1GNwHfhAMgNZTfRP0gNZTfhAP6MgHfRP36MgHfhANnMW7dRP1nMW7dhAPUMEjbRP3UMEjbhANnMSLZRP1nMSLZhAP6Mo/XRP36Mo/XhAMgNfzWRP0gNfzWhANGN4/XRP1GN4/XhAPZOCLZRP3ZOCLZhANsOUjbRP3ZOCLZRP1GN4/XRP0gNfzWRP36Mo/XRP1nMSLZRP3UMEjbRP1nMW7dRP36MgHfRP0gNZTfRP1GNwHfRP3ZOG7dRP3ZOCLZhANsOUjbhAPZOG7dhANGNwHfhAMgNZTfhAP6MgHfhANnMW7dhAPUMEjbhANnMSLZhAP6Mo/XhAMgNfzWhANGN4/XhAMAAAEAAgAAAAIAAwAEAAUAAQAEAAEAAAAEAAYABwAEAAcABQAGAAgACQAGAAkABwAIAAoACwAIAAsACQAKAAwADQAKAA0ACwAMAA4ADwAMAA8ADQAOABAAEQAOABEADwAQABIAEwAQABMAEQASABQAFQASABUAEwAUABYAFwAUABcAFQAWAAMAAgAWAAIAFwAYABkAGgAYABoAGwAYABsAHAAYABwAHQAYAB0AHgAYAB4AHwAYAB8AIAAYACAAIQAYACEAIgAiACMAGAAkACUAJgAkACYAJwAkACcAKAAkACgAKQAkACkAKgAkACoAKwAkACsALAAkACwALQAkAC0ALgAuAC8AJAA=",
+    "nozzle_left": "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MwA0ADUALQA0AC0ALAA2AC4ALwA2AC8ANwAwADgAOQAwADkAMQA6ADIAMwA6ADMAOwA8AD0ANQA8ADUANAA+ADYANwA+ADcAPwA4AEAAQQA4AEEAOQBCADoAOwBCADsAQwA8AEQARQA8AEUAPQA+AD8ARgA+AEYARwBAAEgASQBAAEkAQQBKAEIAQwBKAEMASwBMAE0ARQBMAEUARABOAEcARgBOAEYATwBIAFAAUQBIAFEASQBSAEoASwBSAEsAUwBMAFQAVQBMAFUATQBOAE8AVgBOAFYAVwBQAFgAWQBQAFkAUQBaAFIAUwBaAFMAWwBUAFwAXQBUAF0AVQBXAFYAXgBXAF4AXwBYAGAAYQBYAGEAWQBiAFoAWwBiAFsAYwBcAGQAZQBcAGUAXQBfAF4AZgBfAGYAZwBgAGgAaQBgAGkAYQBqAGIAYwBqAGMAawBsAG0AZQBsAGUAZABuAGcAZgBuAGYAbwBoAHAAcQBoAHEAaQByAGoAawByAGsAcwB0AHUAbQB0AG0AbAB2AG4AbwB2AG8AdwB4AHkAcQB4AHEAcAB6AHIAcwB6AHMAewB8AH0AdQB8AHUAdAB+AHYAdwB+AHcAfwB4AIAAgQB4AIEAeQCCAHoAewCCAHsAgwB8AIQAhQB8AIUAfQB+AH8AhgB+AIYAhwCAAIgAiQCAAIkAgQCKAIIAgwCKAIMAiwCMAI0AhQCMAIUAhACOAIcAhgCOAIYAjwCQAJEAiQCQAIkAiACSAIoAiwCSAIsAkwCMAJQAlQCMAJUAjQCOAI8AlgCOAJYAlwCQAJgAmQCQAJkAkQCaAJIAkwCaAJMAmwCUAJwAnQCUAJ0AlQCXAJYAngCXAJ4AnwCYAKAAoQCYAKEAmQCiAJoAmwCiAJsAowCcAKQApQCcAKUAnQCfAJ4ApgCfAKYApwCgAKgAqQCgAKkAoQCqAKIAowCqAKMAqwCsAK0ApQCsAKUApACuAKcApgCuAKYArwCoALAAsQCoALEAqQCyAKoAqwCyAKsAswC0ALUArQC0AK0ArAC2AK4ArwC2AK8AtwCwALgAuQCwALkAsQC6ALIAswC6ALMAuwC0ALwAvQC0AL0AtQC2ALcAvgC2AL4AvwC4AMAAwQC4AMEAuQDCALoAuwDCALsAwwDEAMUAvQDEAL0AvADGAL8AvgDGAL4AxwDAAMgAyQDAAMkAwQDKAMIAwwDKAMMAywDMAM0AxQDMAMUAxADOAMYAxwDOAMcAzwDIANAA0QDIANEAyQDSAMoAywDSAMsA0wDMANQA1QDMANUAzQDOAM8A1gDOANYA1wDQANgA2QDQANkA0QDaANIA0wDaANMA2wDcAN0A1QDcANUA1ADeANcA1gDeANYA3wDYAOAA4QDYAOEA2QDiANoA2wDiANsA4wDcAOQA5QDcAOUA3QDeAN8A5gDeAOYA5wDgAOgA6QDgAOkA4QDqAOIA4wDqAOMA6wDsAO0A5QDsAOUA5ADuAOcA5gDuAOYA7wDoAPAA8QDoAPEA6QDqAOsA8gDqAPIA8wDsAPQA9QDsAPUA7QDuAO8A9gDuAPYA9wDwAPgA+QDwAPkA8QD6APMA8gD6APIA+wD0APwA/QD0AP0A9QD3APYA/gD3AP4A/wD4AAAAAwD4AAMA+QAFAPoA+wAFAPsABgD8AAgACwD8AAsA/QD/AP4ADQD/AA0ADAA=",
+    "nozzle_right": "AAMkLIxV1P7nK/xX1P7nK/xXFAUkLIxVFAV0KE1X1P6gKIxV1P6gKIxVFAV0KE1XFAXnK/xXFAV0KE1XFAWgKIxVFAUkLIxVFAXnK/xX1P4kLIxV1P6gKIxV1P50KE1X1P4wK1Va1P4wK1VaFAXxJ/xY1P7xJ/xYFAUwK1VaFAXxJ/xYFAXxJ/xY1P4wK1Va1P4JKn5c1P4JKn5cFAUcJ4paFAUcJ4pa1P4JKn5cFAUcJ4paFAUcJ4pa1P4JKn5c1P57KGNe1P57KGNeFAX+JeZb1P7+JeZbFAV7KGNeFAX+JeZbFAX+JeZb1P57KGNe1P6WJvFf1P6WJvFfFAWiJARd1P6iJARdFAWWJvFfFAWiJARdFAWWJvFf1P6iJARd1P5tJBhh1P5tJBhhFAUUI9ld1P4UI9ldFAVtJBhhFAUUI9ldFAVtJBhh1P4UI9ld1P4UIs9h1P4UIs9hFAVlIVxe1P5lIVxeFAUUIs9hFAVlIVxeFAUUIs9h1P5lIVxe1P6kHwxi1P6kHwxiFAWkH4he1P6kH4heFAWkHwxiFAWkH4heFAWkH4he1P6kHwxi1P40Hc9h1P40Hc9hFAXjHVxe1P7jHVxeFAU0Hc9hFAXjHVxeFAU0Hc9h1P7jHVxe1P7bGhhh1P7bGhhhFAU0HNld1P40HNldFAXbGhhhFAU0HNldFAU0HNld1P7bGhhh1P6yGPFf1P6yGPFfFAWmGgRd1P6mGgRdFAWyGPFfFAWmGgRdFAWmGgRd1P6yGPFf1P7NFmNe1P7NFmNeFAVKGeZb1P5KGeZbFAXNFmNeFAVKGeZbFAVKGeZb1P7NFmNe1P4/FX5c1P4/FX5cFAUsGIpa1P4sGIpaFAU/FX5cFAUsGIpaFAU/FX5c1P4sGIpa1P4YFFVa1P4YFFVaFAVXF/xY1P5XF/xYFAUYFFVaFAVXF/xYFAUYFFVa1P5XF/xY1P5hE/xX1P5hE/xXFAXUFk1X1P7UFk1XFAVhE/xXFAXUFk1XFAVhE/xX1P7UFk1X1P4kE4xV1P4kE4xVFAWoFoxV1P6oFoxVFAUkE4xVFAWoFoxVFAUkE4xV1P6oFoxV1P5hExxT1P5hExxTFAXUFstT1P7UFstTFAVhExxTFAXUFstTFAXUFstT1P5hExxT1P4YFMNQ1P4YFMNQFAVXFxxS1P5XFxxSFAUYFMNQFAVXFxxSFAVXFxxS1P4YFMNQ1P4/FZpO1P4/FZpOFAUsGI5Q1P4sGI5QFAU/FZpOFAUsGI5QFAUsGI5Q1P4/FZpO1P7NFrVM1P7NFrVMFAVKGTJP1P5KGTJPFAXNFrVMFAVKGTJPFAVKGTJP1P7NFrVM1P6yGCdL1P6yGCdLFAWmGhRO1P6mGhROFAWyGCdLFAWmGhROFAWyGCdL1P6mGhRO1P7bGgBK1P7bGgBKFAU0HD9N1P40HD9NFAXbGgBKFAU0HD9NFAXbGgBK1P40HD9N1P40HUlJ1P40HUlJFAXjHbxM1P7jHbxMFAU0HUlJFAXjHbxMFAXjHbxM1P40HUlJ1P6kHwxJ1P6kHwxJFAWkH5BM1P6kH5BMFAWkHwxJFAWkH5BMFAWkHwxJ1P6kH5BM1P4UIklJ1P4UIklJFAVlIbxM1P5lIbxMFAUUIklJFAVlIbxMFAUUIklJ1P5lIbxM1P5tJABK1P5tJABKFAUUIz9N1P4UIz9NFAVtJABKFAUUIz9NFAUUIz9N1P5tJABK1P6WJidL1P6WJidLFAWiJBRO1P6iJBROFAWWJidLFAWiJBROFAWWJidL1P6iJBRO1P57KLVM1P57KLVMFAX+JTJP1P7+JTJPFAV7KLVMFAX+JTJPFAX+JTJP1P57KLVM1P4JKppO1P4JKppOFAUcJ45Q1P4cJ45QFAUJKppOFAUcJ45QFAUJKppO1P4cJ45Q1P4wK8NQ1P4wK8NQFAXxJxxSFAXxJxxS1P4wK8NQFAXxJxxSFAUwK8NQ1P7xJxxS1P7nKxxT1P7nKxxTFAV0KMtT1P50KMtTFAXnKxxTFAV0KMtTFAV0KMtT1P7nKxxT1P4AAAEAAgAAAAIAAwAEAAUABgAEAAYABwAIAAkACgAIAAoACwAMAA0ADgAMAA4ADwABABAAEQABABEAAgASAAQABwASAAcAEwAIABQAFQAIABUACQAMAA8AFgAMABYAFwAQABgAGQAQABkAEQASABMAGgASABoAGwAUABwAHQAUAB0AFQAXABYAHgAXAB4AHwAYACAAIQAYACEAGQAiABsAGgAiABoAIwAcACQAJQAcACUAHQAfAB4AJgAfACYAJwAgACgAKQAgACkAIQAqACIAIwAqACMAKwAsAC0AJQAsACUAJAAuACcAJgAuACYALwAoADAAMQAoADEAKQAyACoAKwAyACsAMwA0ADUALQA0AC0ALAA2AC4ALwA2AC8ANwAwADgAOQAwADkAMQA6ADIAMwA6ADMAOwA8AD0ANQA8ADUANAA+ADYANwA+ADcAPwA4AEAAQQA4AEEAOQBCADoAOwBCADsAQwA8AEQARQA8AEUAPQA+AD8ARgA+AEYARwBAAEgASQBAAEkAQQBKAEIAQwBKAEMASwBMAE0ARQBMAEUARABOAEcARgBOAEYATwBIAFAAUQBIAFEASQBSAEoASwBSAEsAUwBMAFQAVQBMAFUATQBOAE8AVgBOAFYAVwBQAFgAWQBQAFkAUQBaAFIAUwBaAFMAWwBUAFwAXQBUAF0AVQBXAFYAXgBXAF4AXwBYAGAAYQBYAGEAWQBiAFoAWwBiAFsAYwBcAGQAZQBcAGUAXQBfAF4AZgBfAGYAZwBgAGgAaQBgAGkAYQBqAGIAYwBqAGMAawBsAG0AZQBsAGUAZABuAGcAZgBuAGYAbwBoAHAAcQBoAHEAaQByAGoAawByAGsAcwB0AHUAbQB0AG0AbAB2AG4AbwB2AG8AdwB4AHkAcQB4AHEAcAB6AHIAcwB6AHMAewB0AHwAfQB0AH0AdQB+AHYAdwB+AHcAfwB4AIAAgQB4AIEAeQCCAHoAewCCAHsAgwCEAIUAfQCEAH0AfACGAH4AfwCGAH8AhwCAAIgAiQCAAIkAgQCKAIIAgwCKAIMAiwCEAIwAjQCEAI0AhQCGAIcAjgCGAI4AjwCQAJEAiQCQAIkAiACSAIoAiwCSAIsAkwCMAJQAlQCMAJUAjQCPAI4AlgCPAJYAlwCQAJgAmQCQAJkAkQCaAJIAkwCaAJMAmwCUAJwAnQCUAJ0AlQCXAJYAngCXAJ4AnwCYAKAAoQCYAKEAmQCiAJoAmwCiAJsAowCcAKQApQCcAKUAnQCfAJ4ApgCfAKYApwCgAKgAqQCgAKkAoQCqAKIAowCqAKMAqwCsAK0ApQCsAKUApACuAKcApgCuAKYArwCoALAAsQCoALEAqQCyAKoAqwCyAKsAswC0ALUArQC0AK0ArAC2AK4ArwC2AK8AtwCwALgAuQCwALkAsQC6ALIAswC6ALMAuwC0ALwAvQC0AL0AtQC2ALcAvgC2AL4AvwC4AMAAwQC4AMEAuQDCALoAuwDCALsAwwDEAMUAvQDEAL0AvADGAL8AvgDGAL4AxwDAAMgAyQDAAMkAwQDKAMIAwwDKAMMAywDMAM0AxQDMAMUAxADOAMYAxwDOAMcAzwDIANAA0QDIANEAyQDSAMoAywDSAMsA0wDMANQA1QDMANUAzQDOAM8A1gDOANYA1wDQANgA2QDQANkA0QDaANIA0wDaANMA2wDcAN0A1QDcANUA1ADeANcA1gDeANYA3wDYAOAA4QDYAOEA2QDiANoA2wDiANsA4wDcAOQA5QDcAOUA3QDeAN8A5gDeAOYA5wDgAOgA6QDgAOkA4QDqAOIA4wDqAOMA6wDsAO0A5QDsAOUA5ADuAOcA5gDuAOYA7wDoAPAA8QDoAPEA6QDqAOsA8gDqAPIA8wD0APUA7QD0AO0A7AD2AO4A7wD2AO8A9wDwAPgA+QDwAPkA8QD6APMA8gD6APIA+wD0APwA/QD0AP0A9QD2APcA/gD2AP4A/wD4AAAAAwD4AAMA+QAFAPoA+wAFAPsABgD8AAsACgD8AAoA/QD/AP4ADgD/AA4ADQA=",
+    "rocket_1": "kAC04qgW+PgG4jIZ+PgG4jIZABm04qgWABkq4A4b+Pgq4A4bABmg3bwb+Pig3bwbABkW2w4b+PgW2w4bABk62TIZ+Pg62TIZABmM2KgW+PiM2KgWABk62R4U+Pg62R4UABkW20IS+PgW20ISABmg3ZQR+Pig3ZQRABkq4EIS+Pgq4EISABkG4h4U+PgG4h4UABm04qgW+PgG4h4U+Pgq4EIS+Pig3ZQR+PgW20IS+Pg62R4U+PiM2KgW+Pg62TIZ+PgW2w4b+Pig3bwb+Pgq4A4b+PgG4jIZ+PgG4h4UABm04qgWABkG4jIZABkq4A4bABmg3bwbABkW2w4bABk62TIZABmM2KgWABk62R4UABkW20ISABmg3ZQRABkq4EISABkAAAEAAgAAAAIAAwABAAQABQABAAUAAgAEAAYABwAEAAcABQAGAAgACQAGAAkABwAIAAoACwAIAAsACQAKAAwADQAKAA0ACwAMAA4ADwAMAA8ADQAOABAAEQAOABEADwAQABIAEwAQABMAEQASABQAFQASABUAEwAUABYAFwAUABcAFQAWAAAAAwAWAAMAFwAYABkAGgAYABoAGwAYABsAHAAYABwAHQAYAB0AHgAYAB4AHwAYAB8AIAAYACAAIQAYACEAIgAiACMAGAAkACUAJgAkACYAJwAkACcAKAAkACgAKQAkACkAKgAkACoAKwAkACsALAAkACwALQAkAC0ALgAuAC8AJAA=",
+    "rocket_2": "kAB0J6gW+PjGJjIZ+PjGJjIZABl0J6gWABnqJA4b+PjqJA4bABlgIrwb+PhgIrwbABnWHw4b+PjWHw4bABn6HTIZ+Pj6HTIZABlMHagW+PhMHagWABn6HR4U+Pj6HR4UABnWH0IS+PjWH0ISABlgIpQR+PhgIpQRABnqJEIS+PjqJEISABnGJh4U+PjGJh4UABl0J6gW+PjGJh4U+PjqJEIS+PhgIpQR+PjWH0IS+Pj6HR4U+PhMHagW+Pj6HTIZ+PjWHw4b+PhgIrwb+PjqJA4b+PjGJjIZ+PjGJh4UABl0J6gWABnGJjIZABnqJA4bABlgIrwbABnWHw4bABn6HTIZABlMHagWABn6HR4UABnWH0ISABlgIpQRABnqJEISABkAAAEAAgAAAAIAAwABAAQABQABAAUAAgAEAAYABwAEAAcABQAGAAgACQAGAAkABwAIAAoACwAIAAsACQAKAAwADQAKAA0ACwAMAA4ADwAMAA8ADQAOABAAEQAOABEADwAQABIAEwAQABMAEQASABQAFQASABUAEwAUABYAFwAUABcAFQAWAAAAAwAWAAMAFwAYABkAGgAYABoAGwAYABsAHAAYABwAHQAYAB0AHgAYAB4AHwAYAB8AIAAYACAAIQAYACEAIgAiACMAGAAkACUAJgAkACYAJwAkACcAKAAkACgAKQAkACkAKgAkACoAKwAkACsALAAkACwALQAkAC0ALgAuAC8AJAA=",
+    "tail_left": "VAAA56hI0vYwxrBP0vYwxrBPVvoA56hIVvowxrBP0vZEy6BB0vZEy6BBVvowxrBPVvqQ6KAo0vaQ6KAoVvqw6yAc0vaw6yAcVvqQ6KAoVvqQ6KAo0vaw6yAc0vYA56hI0vYA56hIVvqw6yAcVvoA56hI0vaw6yAc0vaQ6KAo0vZEy6BB0vYwxrBP0vYA56hIVvowxrBPVvpEy6BBVvqQ6KAoVvqw6yAcVvoAAAEAAgAAAAIAAwAEAAUABgAEAAYABwAFAAgACQAFAAkABgAKAAsADAAKAAwADQAOAA8AEAAOABAAEQASABMAFAASABQAFQAVABYAEgAXABgAGQAXABkAGgAXABoAGwA=",
+    "tail_right": "VABQFCAc0vZwF6Ao0vZwF6AoVvpQFCAcVvpwF6Ao0va8NKBB0va8NKBBVvpwF6AoVvrQObBP0vbQObBPVvrQObBP0vYAGahI0vYAGahIVvrQObBPVvoAGahI0vZQFCAc0vZQFCAcVvoAGahIVvoAGahI0vbQObBP0va8NKBB0vZwF6Ao0vZQFCAc0vYAGahIVvpQFCAcVvpwF6AoVvq8NKBBVvrQObBPVvoAAAEAAgAAAAIAAwAEAAUABgAEAAYABwAFAAgACQAFAAkABgAKAAsADAAKAAwADQAOAA8AEAAOABAAEQASABMAFAASABQAFQASABUAFgAXABgAGQAXABkAGgAaABsAFwA=",
+    "wing_left": "ZgBA7VQ9fPxEyyA1fPxEyyA1hANA7VQ9hAOEnzBDfPyEnzBDhAOkibg9fPykibg9hAM0pGgQfPw0pGgQhAOkibg9hAOkibg9fPwk4UDtfPwk4UDthAM071jpfPw071jphAM071jpfPxA7VQ9fPxA7VQ9hAM071jphANA7VQ9fPw071jpfPwk4UDtfPw0pGgQfPykibg9fPyEnzBDfPxEyyA1fPw071jphANA7VQ9hANEyyA1hAOEnzBDhAOkibg9hAM0pGgQhAMk4UDthAMAAAEAAgAAAAIAAwABAAQABQABAAUAAgAEAAYABwAEAAcABQAIAAkACgAIAAoACwAIAAwADQAIAA0ACQAMAA4ADwAMAA8ADQAQABEAEgAQABIAEwAUABUAFgAUABYAFwAXABgAGQAXABkAGgAXABoAFAAbABwAHQAbAB0AHgAbAB4AHwAbAB8AIAAgACEAGwA=",
+    "wing_line_left": "QgD0nQwX8vn0nQwX5vsMmmAi5vsMmmAi8vn0nQwX8vmg3bjy8vmg3bjy5vv0nQwX5vuc5mzu8vmc5mzu5vuc5mzu8vkMmmAi8vkMmmAi5vuc5mzu5vug3bjy8vn0nQwX8vkMmmAi8vmc5mzu8vkMmmAi5vv0nQwX5vug3bjy5vuc5mzu5vsAAAEAAgAAAAIAAwAEAAUABgAEAAYABwAFAAgACQAFAAkABgAKAAsADAAKAAwADQAOAA8AEAAOABAAEQASABMAFAASABQAFQA=",
+    "wing_line_right": "QgBkGWzu8vlgIrjy8vlgIrjy5vtkGWzu5vsMYgwX8vkMYgwX5vsMYgwX8vn0ZWAi8vn0ZWAi5vsMYgwX5vv0ZWAi8vlkGWzu8vlkGWzu5vv0ZWAi5vv0ZWAi8vkMYgwX8vlgIrjy8vlkGWzu8vlgIrjy5vsMYgwX5vv0ZWAi5vtkGWzu5vsAAAEAAgAAAAIAAwABAAQABQABAAUAAgAGAAcACAAGAAgACQAKAAsADAAKAAwADQAOAA8AEAAOABAAEQASABMAFAASABQAFQA=",
+    "wing_right": "ZgDMEFjpfPzcHkDtfPzcHkDthAPMEFjphAPMW2gQfPzMW2gQhANcdrg9fPxcdrg9hANcdrg9fPx8YDBDfPx8YDBDhANcdrg9hAO8NCA1fPy8NCA1hAPAElQ9fPzAElQ9hAPAElQ9fPzMEFjpfPzMEFjphAPAElQ9hAPMEFjpfPzAElQ9fPy8NCA1fPx8YDBDfPxcdrg9fPzMW2gQfPzcHkDtfPzAElQ9hAPMEFjphAPcHkDthAPMW2gQhANcdrg9hAN8YDBDhAO8NCA1hAMAAAEAAgAAAAIAAwABAAQABQABAAUAAgAEAAYABwAEAAcABQAIAAkACgAIAAoACwAJAAwADQAJAA0ACgAMAA4ADwAMAA8ADQAQABEAEgAQABIAEwAUABUAFgAUABYAFwAUABcAGAAUABgAGQAZABoAFAAbABwAHQAbAB0AHgAeAB8AIAAeACAAIQAeACEAGwA="
+  };
+  var formaGeometries = {};
+  function formaGeometry(name) {
+    if (formaGeometries[name]) return formaGeometries[name];
+    var bytes = atob(VANGUARD_FORMA[name]);
+    var view = new DataView(new ArrayBuffer(bytes.length));
+    var k, i, indices = [], floats, positions;
+    for (k = 0; k < bytes.length; k++) view.setUint8(k, bytes.charCodeAt(k));
+    floats = view.getUint16(0, true);
+    positions = new Float32Array(floats);
+    for (i = 0; i < floats; i++) positions[i] = view.getInt16(2 + i * 2, true) / 10000;
+    for (i = 2 + floats * 2; i < bytes.length; i += 2) indices.push(view.getUint16(i, true));
+    var geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setIndex(indices);
+    geo = geo.toNonIndexed();
+    geo.computeVertexNormals();
+    geo.userData.formaShared = true;
+    formaGeometries[name] = geo;
+    return geo;
+  }
+  /* The Forma export keeps the hull's long axis on Y with the nose at -Y, while
+   * the game flies along -Z with +Y as up (see plateGeometry). Rotating every
+   * hull part +90° about X remaps model Y onto scene Z (engines aft) and model
+   * Z onto scene -Y, which lifts the canopy and armor spine on top instead of
+   * jamming the nose straight down. Missile meshes are exempt — they already
+   * sit on the pod's flight axis (see buildPlayer). */
+  function addForma(parent, name, material) {
+    return addPart(parent, formaGeometry(name), material, 0, 0, 0, Math.PI / 2, 0, 0);
+  }
   function buildPlayer() {
     var g = new THREE.Group();
-    var hull = metal(0x6d7c96, 0.34, 0.66);
-    var dark = metal(0x232b3a, 0.55, 0.62);
-    var accent = neonMat(0x35c8e8);
-    var accentDim = neonMat(0x1e7fa8);
-    // fuselage + nose
-    addPart(g, new THREE.BoxGeometry(1.0, 0.66, 3.2), hull, 0, 0, 0.25);
-    addPart(g, new THREE.ConeGeometry(0.52, 2.6, 4), hull, 0, 0, -2.36, -Math.PI / 2, 0, Math.PI / 4);
-    addPart(g, new THREE.BoxGeometry(0.9, 0.2, 2.2), dark, 0, -0.34, 0.4);
-    // cockpit canopy
-    addPart(g, new THREE.BoxGeometry(0.56, 0.4, 1.2), glassMat(), 0, 0.46, -0.55);
-    addPart(g, new THREE.BoxGeometry(0.2, 0.33, 1.9), accent, 0, 0.4, 0.75);
-    // swept delta wings
-    var wingOutline = [[0.42, 1.55], [0.42, -0.5], [2.85, 0.95], [2.85, 1.75]];
-    addPart(g, plateGeometry(wingOutline, 0.16), hull, 0, 0.06, 0);
-    addPart(g, plateGeometry([[-1 * 0.42, 1.55], [-1 * 0.42, -0.5], [-2.85, 0.95], [-2.85, 1.75]], 0.16), hull, 0, 0.06, 0);
-    // wing leading-edge lights
-    addPart(g, plateGeometry([[0.45, -0.5], [2.85, 0.95], [2.85, 1.14], [0.45, -0.24]], 0.09), accent, 0, 0.15, 0);
-    addPart(g, plateGeometry([[-0.45, -0.5], [-2.85, 0.95], [-2.85, 1.14], [-0.45, -0.24]], 0.09), accent, 0, 0.15, 0);
-    // canards
-    addPart(g, plateGeometry([[0.5, -1.3], [1.25, -0.55], [1.25, -0.3], [0.5, -1.05]], 0.08), accentDim, 0, 0.1, 0);
-    addPart(g, plateGeometry([[-0.5, -1.3], [-1.25, -0.55], [-1.25, -0.3], [-0.5, -1.05]], 0.08), accentDim, 0, 0.1, 0);
-    // twin tails
-    var tail = plateGeometry([[0, 0.2], [0.95, 0.15], [0.95, 1.35], [0, 1.6]], 0.1);
-    var tailL = addPart(g, tail, dark, -0.42, 0.2, 0);
-    tailL.rotation.z = -0.16;
-    var tailR = addPart(g, tail, dark, 0.42, 0.2, 0);
-    tailR.rotation.z = 0.16;
-    // engine housings + nozzles
-    addPart(g, new THREE.CylinderGeometry(0.28, 0.33, 1.0, 12), dark, -0.74, -0.06, 1.72, Math.PI / 2, 0, 0);
-    addPart(g, new THREE.CylinderGeometry(0.28, 0.33, 1.0, 12), dark, 0.74, -0.06, 1.72, Math.PI / 2, 0, 0);
-    addPart(g, new THREE.TorusGeometry(0.29, 0.05, 8, 18), accent, -0.74, -0.06, 2.1);
-    addPart(g, new THREE.TorusGeometry(0.29, 0.05, 8, 18), accent, 0.74, -0.06, 2.1);
-    // gun rails
-    addPart(g, new THREE.BoxGeometry(0.14, 0.14, 1.3), dark, -1.55, 0.06, 0.35);
-    addPart(g, new THREE.BoxGeometry(0.14, 0.14, 1.3), dark, 1.55, 0.06, 0.35);
-    addPart(g, new THREE.SphereGeometry(0.11, 8, 6), neonMat(C.ice), -1.55, 0.06, -0.32);
-    addPart(g, new THREE.SphereGeometry(0.11, 8, 6), neonMat(C.ice), 1.55, 0.06, -0.32);
+    var hull = metal(0x728da7, 0.32, 0.76);
+    var wing = metal(0x35485f, 0.35, 0.72);
+    var dark = metal(0x1b2c3c, 0.36, 0.82);
+    var nacelle = metal(0x1d303e, 0.31, 0.85);
+    var laser = neonMat(0x4becff);
+    var stripe = neonMat(0x12a9dc);
+    var exhaust = neonMat(0x56e5ff);
+    var armorMat = metal(0x354251, 0.31, 0.8);
+    var missileMat = metal(0xd0d5c7, 0.38, 0.72);
+    var i, x, side, pod, tip;
+    addForma(g, 'core', hull);
+    addForma(g, 'canopy', glassMat());
+    addForma(g, 'armor_spine', dark);
+    addForma(g, 'wing_left', wing);
+    addForma(g, 'wing_right', wing);
+    addForma(g, 'wing_line_left', stripe);
+    addForma(g, 'wing_line_right', stripe);
+    addForma(g, 'tail_left', dark);
+    addForma(g, 'tail_right', dark);
+    addForma(g, 'engine_left', nacelle);
+    addForma(g, 'engine_right', nacelle);
+    addForma(g, 'nozzle_left', exhaust);
+    addForma(g, 'nozzle_right', exhaust);
+    addForma(g, 'gun_left', dark);
+    addForma(g, 'gun_right', dark);
+    addForma(g, 'gun_tip_left', laser);
+    addForma(g, 'gun_tip_right', laser);
+    // Eight fixed hardpoints: fitted missiles appear/disappear without replacing
+    // the ship, so pilot orientation, damage rig and net nameplates stay intact.
+    var racks = [];
+    var mountGeo = new THREE.BoxGeometry(0.12, 0.14, 0.7);
+    var tipGeo = new THREE.ConeGeometry(0.125, 0.26, 10);
+    for (i = 0; i < 8; i++) {
+      side = i % 2 ? 1 : -1;
+      x = side * (0.9 + Math.floor(i / 2) * 0.49);
+      pod = new THREE.Group();
+      pod.position.set(x, -0.28, 0.49 + Math.floor(i / 2) * 0.13);
+      addPart(pod, mountGeo, dark, 0, 0.1, 0);
+      // Forma missiles export already aligned with Z, so they join the pod
+      // without the +90° X remap that addForma applies to hull parts.
+      addPart(pod, formaGeometry('rocket_1'), missileMat, 0.88, 0.05, -0.58);
+      tip = addPart(pod, tipGeo, metal(0xffa957, 0.42, 0.65), 0, -0.01, -0.53, -Math.PI / 2);
+      tip.name = 'warhead';
+      g.add(pod);
+      racks.push(pod);
+    }
+    var armor = [], armorGeo = plateGeometry([[0.67, -0.16], [1.43, 0.34], [2.31, 1.23], [1.28, 1.12], [0.7, 0.84]], 0.065);
+    var armorRibGeo = new THREE.BoxGeometry(0.28, 0.18, 1.0);
+    for (side = -1; side <= 1; side += 2) {
+      for (i = 0; i < 2; i++) {
+        var plate = addPart(g, i ? armorRibGeo : armorGeo,
+          armorMat, side * (i ? 0.4 : 0), i ? 0.42 : 0.18, i ? 0.78 : 0);
+        if (!i && side < 0) plate.scale.x = -1;
+        plate.visible = false;
+        armor.push(plate);
+      }
+    }
+    var coils = [], coilGeo = new THREE.BoxGeometry(0.27, 0.035, 0.075);
+    for (side = -1; side <= 1; side += 2) {
+      for (i = 0; i < 3; i++) {
+        var coil = addPart(g, coilGeo, laser,
+          side * 1.36, 0.105, -0.42 + i * 0.18);
+        coil.visible = false;
+        coils.push(coil);
+      }
+    }
+    var boosters = [];
+    var boosterGeo = new THREE.CylinderGeometry(0.17, 0.21, 0.78, 12);
+    var boosterRingGeo = new THREE.TorusGeometry(0.18, 0.045, 6, 12);
+    for (side = -1; side <= 1; side += 2) {
+      var boosterPod = new THREE.Group();
+      boosterPod.position.set(side * 1.45, -0.15, 1.58);
+      addPart(boosterPod, boosterGeo, nacelle, 0, 0, 0, Math.PI / 2);
+      addPart(boosterPod, boosterRingGeo, exhaust, 0, 0, 0.41);
+      boosterPod.visible = false;
+      g.add(boosterPod);
+      boosters.push(boosterPod);
+    }
+    g.userData.racks = racks;
+    g.userData.armor = armor;
+    g.userData.coils = coils;
+    g.userData.boosters = boosters;
+    g.userData.wingMaterial = wing;
+    g.userData.hullMaterial = hull;
+    g.userData.laserMaterial = laser;
     g.userData.engines = [
-      engineGlow(g, -0.74, -0.06, 2.3, 1.25, C.cyan),
-      engineGlow(g, 0.74, -0.06, 2.3, 1.25, C.cyan)
+      engineGlow(g, -0.81, -0.05, 2.34, 1.25, C.cyan),
+      engineGlow(g, 0.81, -0.05, 2.34, 1.25, C.cyan)
     ];
     g.userData.radius = 2.6;
+    updatePlayerLoadout(g, { speed: 0, damage: 0, recharge: 0, maxHealth: 0 }, R.missileAmmo, R.missileMax);
     return g;
+  }
+
+  function updatePlayerLoadout(node, ranks, ammo, capacity) {
+    if (!node || !node.userData.racks) return;
+    var data = node.userData, i, count = Math.max(1, Math.min(8, capacity || 1));
+    var armor = Math.max(0, ranks.maxHealth || 0), fire = Math.max(0, ranks.recharge || 0);
+    var power = Math.max(0, ranks.speed || 0), damage = Math.max(0, ranks.damage || 0);
+    for (i = 0; i < data.racks.length; i++) {
+      data.racks[i].visible = i < count && i < Math.max(0, ammo);
+    }
+    for (i = 0; i < data.armor.length; i++) data.armor[i].visible = armor > Math.floor(i / 2);
+    for (i = 0; i < data.coils.length; i++) data.coils[i].visible = fire > i % 3;
+    for (i = 0; i < data.boosters.length; i++) data.boosters[i].visible = power >= 2;
+    for (i = 0; i < data.engines.length; i++) data.engines[i].material.color.setHex(power >= 3 ? 0xffb965 : C.cyan);
+    // Anodized treatment changes with rank, not with missing hull pips; scars
+    // and flame remain driven separately by the existing battle-damage rig.
+    data.wingMaterial.color.setHex(armor >= 3 ? 0x9ca5bd : armor ? 0x667b97 : 0x35485f);
+    data.hullMaterial.color.setHex(armor >= 3 ? 0xc5cdda : armor ? 0x94a9bb : 0x728da7);
+    data.laserMaterial.color.setHex(damage >= 3 || fire >= 4 ? 0xffc971 : 0x4becff);
+    data.loadout = { rockets: Math.min(count, ammo), capacity: count, armor: armor, recharge: fire, speed: power, damage: damage };
   }
 
   function buildRaider(scale) {
@@ -5356,6 +5479,22 @@ void main() {
     'border-color:rgba(120,220,255,.55);background:rgba(50,170,255,.14);color:#cdefff;',
     'text-shadow:0 0 10px rgba(90,220,255,.8);font-size:clamp(8px,1.05vmin,12px)}',
     '#vl-hud #vl-thr-up{left:5.5vmin;bottom:30vmin}',
+    '#vl-hud #vl-spectate{position:absolute;left:50%;bottom:3vmin;transform:translateX(-50%);display:none;gap:2vmin;pointer-events:auto}',
+    '#vl-hud #vl-spectate.on{display:flex}',
+    '#vl-hud #vl-spectate .sp{width:clamp(54px,8vmin,84px);height:clamp(54px,8vmin,84px);border-radius:50%;',
+    'touch-action:none;background:rgba(6,16,32,.72);border:1px solid rgba(94,242,255,.45);color:#9ff4ff;',
+    'font:inherit;font-size:clamp(14px,2vmin,22px);pointer-events:auto;cursor:pointer}',
+    '#vl-hud #vl-spectate .sp:active{background:rgba(40,180,255,.35)}',
+    '#vl-hud #vl-watch{position:absolute;left:50%;bottom:2.4vmin;transform:translateX(-50%);display:none;',
+    'align-items:center;gap:0.7em;pointer-events:auto;padding:0.45em 0.8em;border-radius:999px;',
+    'background:rgba(4,12,26,.72);border:1px solid rgba(94,242,255,.3);color:#9ff4ff;',
+    'font-size:clamp(8px,1.1vmin,13px);letter-spacing:0.16em;font-weight:800}',
+    '#vl-hud #vl-watch.on{display:flex}',
+    '#vl-hud #vl-watch b{color:#eafcff}',
+    '#vl-hud #vl-watch button{pointer-events:auto;touch-action:none;background:rgba(6,16,32,.7);',
+    'border:1px solid rgba(94,242,255,.4);border-radius:6px;color:#9ff4ff;font:inherit;font-size:1.05em;',
+    'padding:0.1em 0.5em;cursor:pointer}',
+    '#vl-hud #vl-watch button:active{background:rgba(40,180,255,.35)}',
     '#vl-hud #vl-thr-down{left:calc(5.5vmin + clamp(54px,8.4vmin,82px));bottom:30vmin}',
     '#vl-hud #vl-hint{position:absolute;left:50%;bottom:1.2vmin;transform:translateX(-50%);color:#7fb9d6;opacity:.5;font-size:.86em;white-space:nowrap}',
     '#vl-hud .credits{color:#ffd166;font-weight:800;text-shadow:0 0 12px rgba(255,190,80,.55)}',
@@ -5425,8 +5564,8 @@ void main() {
   hud.id = 'vl-hud';
   hud.innerHTML =
     '<div id="vl-vignette"></div><div id="vl-scan"></div><div id="vl-damage"></div>' +
-    '<div class="panel tl"><div class="label">Sector</div><div class="num" id="vl-sector">01</div>' +
-    '<div class="row"><span class="k">HOSTILES</span><span id="vl-hostiles">3</span></div>' +
+    '<div class="panel tl"><div class="label" id="vl-sector-label">Sector</div><div class="num" id="vl-sector">01</div>' +
+    '<div class="row"><span class="k" id="vl-hostiles-label">HOSTILES</span><span id="vl-hostiles">3</span></div>' +
     '<div class="row"><span class="k">SCORE</span><span id="vl-score">0</span></div>' +
     '<div class="row"><span class="k">CREDITS</span><span class="credits" id="vl-credits">$0</span></div>' +
     '<div class="row"><span class="k">HDG</span><span id="vl-hdg">000°</span></div></div>' +
@@ -5446,7 +5585,12 @@ void main() {
     '<div id="vl-banner"><b></b><em></em></div>' +
     '<div id="vl-touch"><div id="vl-joy"><i></i></div>' +
     '<div class="btn" id="vl-thr-up">THR+</div><div class="btn" id="vl-thr-down">THR-</div>' +
-    '<div class="btn" id="vl-fire">FIRE</div><div class="btn" id="vl-msl">MSL</div></div>' +
+    '<div class="btn" id="vl-fire">FIRE</div><div class="btn" id="vl-msl">MSL</div>' +
+    '<div id="vl-spectate"><button type="button" class="sp" id="vl-sp-prev">◀</button>' +
+    '<button type="button" class="sp" id="vl-sp-next">▶</button></div></div>' +
+    '<div id="vl-watch"><span id="vl-watch-label"></span>' +
+    '<button type="button" id="vl-watch-prev">◀</button>' +
+    '<button type="button" id="vl-watch-next">▶</button></div>' +
     '<div id="vl-hint">W/S thrust · ↑/↓ pitch (inverted, loops) · A/D yaw · Q/E or ←/→ roll · SHIFT boost · SPACE lasers · F missiles · P pause</div>' +
     '<div id="vl-ready"><button type="button" id="vl-dock-btn">' +
     '<b>SECTOR CLEAR</b><span>PRESS ENTER OR TAP TO OPEN</span><i>★ STARSHIP DOCK ★</i></button></div>' +
@@ -5463,6 +5607,7 @@ void main() {
   function $(id) { return document.getElementById(id); }
   var card = $('vl-card'), banner = $('vl-banner'), bannerTitle = banner.querySelector('b'), bannerSub = banner.querySelector('em');
   var sectorEl = $('vl-sector'), hostilesEl = $('vl-hostiles'), scoreEl = $('vl-score'), hdgEl = $('vl-hdg');
+  var sectorLabelEl = $('vl-sector-label'), hostilesLabelEl = $('vl-hostiles-label');
   var creditsEl = $('vl-credits');
   var dockWrap = $('vl-dock'), dockItemsEl = $('vl-dock-items'), dockFundsEl = $('vl-dock-funds');
   var dockSubEl = $('vl-dock-sub'), dockLaunchBtn = $('vl-dock-launch');
@@ -5502,6 +5647,9 @@ void main() {
   var tmpH = new THREE.Vector3();
   var damageEl = $('vl-damage'), touchWrap = $('vl-touch'), joy = $('vl-joy'), joyKnob = joy.querySelector('i');
   var fireBtn = $('vl-fire'), mslBtn = $('vl-msl');
+  var spectateWrap = $('vl-spectate'), spPrev = $('vl-sp-prev'), spNext = $('vl-sp-next');
+  var watchWrap = $('vl-watch'), watchLabel = $('vl-watch-label');
+  var watchPrev = $('vl-watch-prev'), watchNext = $('vl-watch-next');
   var thrUpBtn = $('vl-thr-up'), thrDownBtn = $('vl-thr-down');
   var radarCanvas = $('vl-radar'), radarCtx = radarCanvas.getContext('2d');
   var radarDpr = Math.min(2, window.devicePixelRatio || 1);
@@ -5599,6 +5747,7 @@ void main() {
   var netAccum = 0, netPending = [], netRemote = Object.create(null), netPlayerId = 0;
   var netLastPhase = '', netRoundSeen = 0;
   var netDead = false, netSpectateId = 0, netSpectateName = '';
+  var netSpectateList = [], netQueued = false, netSpectateAttached = false;
   var netHull = 0, netMaxHull = 100;
   var netUpgrades = { speed: 0, damage: 0, recharge: 0, missiles: 0, maxHealth: 0 };
   var netMaxMissiles = R.missileMax || 4;
@@ -6137,7 +6286,8 @@ void main() {
     lockTarget = null; lockProgress = 0; lockState = 'idle'; aimTarget = null; noLockFlash = 0;
     netPending.length = 0; netLastAck = -1; netAccum = 0; netSeenVersion = 0; netSeq = 0;
     netLastPhase = '';
-    netDead = false; netSpectateId = 0; netSpectateName = '';
+    netDead = false; netQueued = false; netSpectateId = 0; netSpectateName = '';
+    netSpectateList = [];
     netLockTargetId = null; netFireFxCd = 0; netMissileRequest = false;
     clearNetProjectiles();
     clearRemoteShips();
@@ -6229,6 +6379,9 @@ void main() {
     var you = NET.you;
     if (!you || !you.pos) return;
     netSeenVersion = NET.youVersion;
+    // While watching, the server's copy of "you" sits at the spawn point with
+    // no ship; reconciling to it would drag the spectate camera back there.
+    if (netDead || netQueued) return;
     if (typeof you.ack === 'number' && you.ack < netLastAck) return;
     if (typeof you.ack === 'number') netLastAck = you.ack;
     while (netPending.length && netPending[0].seq <= you.ack) netPending.shift();
@@ -6285,9 +6438,27 @@ void main() {
     }
     if (NET.youVersion !== netSeenVersion) reconcileOnline();
 
+    // A late joiner waits in the queue until the next freeze. Keep the ship
+    // hidden and let the spectate camera show the live round meanwhile.
+    var queuedNow = !!(NET.you && NET.you.queued) && NET.phase !== 'freeze';
+    if (queuedNow !== netQueued) {
+      netQueued = queuedNow;
+      player.node.visible = !netQueued && !netDead;
+      netSpectateAttached = false;
+      if (netQueued) {
+        netSpectateId = 0;
+        netSpectateName = '';
+        NET.spectateName = '';
+        showBanner('NEXT ROUND', 'QUEUED · WATCHING THE FIGHT');
+      } else if (!netDead) {
+        NET.spectateIndex = 0;
+        NET.spectateCount = 0;
+      }
+    }
+
     var events = NET.drainEvents();
     for (var ei = 0; ei < events.length; ei++) handleNetEvent(events[ei]);
-    if (NET.phase === 'live' && NET.you && NET.you.alive === false && !netDead) onLocalDeath(null);
+    if (NET.phase === 'live' && NET.you && NET.you.alive === false && !netDead && !netQueued) onLocalDeath(null);
 
     netFireFxCd = Math.max(0, netFireFxCd - dt);
     noLockFlash = Math.max(0, noLockFlash - dt);
@@ -6299,7 +6470,7 @@ void main() {
       throttle = 0;
       player.bank = VLFlight.damp(player.bank, 0, 2, dt);
     } else if (NET.phase === 'live') {
-      if (netDead) {
+      if (netDead || netQueued) {
         netAccum = 0;
       } else {
         netAccum = Math.min(netAccum + dt, 0.2);
@@ -6338,13 +6509,14 @@ void main() {
     updateNetBolts(dt);
     updateNetMissiles(dt);
     updateRemoteShips();
-    if (netDead) updateSpectate(dt);
+    if (spectating()) updateSpectate(dt);
     resolveNetLock();
 
     if (NET.phase !== netLastPhase) {
       netLastPhase = NET.phase;
       if (NET.phase === 'live') {
-        if (netDead) showBanner('SPECTATING', netSpectateName || 'THE SURVIVORS');
+        if (netQueued) showBanner('NEXT ROUND', 'QUEUED · WATCHING');
+        else if (netDead) showBanner('SPECTATING', netSpectateName || 'THE SURVIVORS');
         else showBanner('FIGHT', 'ROUND ' + NET.round);
       } else if (NET.phase === 'freeze') {
         showBanner('ROUND ' + NET.round, 'FREEZE');
@@ -6356,19 +6528,47 @@ void main() {
     }
   }
 
-  function updateSpectate(dt) {
-    if (!netDead) return;
-    var target = netRemote[netSpectateId];
-    if (!target || !target.node.visible) {
-      target = null;
-      for (var id in netRemote) {
-        if (netRemote[id].node.visible) {
-          target = netRemote[id];
-          netSpectateId = Number(id);
-          break;
-        }
-      }
+  /* Spectating is on both when the player is dead and while a late joiner is
+   * queued for the next freeze: either way they watch the live ships. */
+  function spectating() {
+    return ONLINE && (netDead || netQueued);
+  }
+
+  function spectateTargets() {
+    var list = [];
+    for (var id in netRemote) {
+      var remote = netRemote[id];
+      if (remote && remote.node.visible) list.push(Number(id));
     }
+    list.sort(function (a, b) { return a - b; });
+    return list;
+  }
+
+  function spectateIndex() {
+    for (var i = 0; i < netSpectateList.length; i++) {
+      if (netSpectateList[i] === netSpectateId) return i;
+    }
+    return -1;
+  }
+
+  /* Pick the next/previous alive ship. Wraps around, so two survivors cycle
+   * rather than dead-ending. */
+  function cycleSpectate(dir) {
+    var list = spectateTargets();
+    if (!list.length) return false;
+    var index = -1;
+    for (var i = 0; i < list.length; i++) if (list[i] === netSpectateId) index = i;
+    if (index < 0) index = 0;
+    else index = (index + (dir >= 0 ? 1 : -1) + list.length) % list.length;
+    netSpectateId = list[index];
+    var target = netRemote[netSpectateId];
+    if (target) attachSpectate(target);
+    return true;
+  }
+
+  /* Cut straight to the new ship instead of sweeping the camera across the
+   * arena: a long glide reads as a bug when the ships are 400 units apart. */
+  function attachSpectate(target) {
     if (!target) return;
     player.pos.copy(target.pos);
     player.quat.copy(target.quat);
@@ -6376,13 +6576,60 @@ void main() {
     player.throttle = 0;
     throttle = 0;
     player.bank = 0;
+    snapCameraToPlayer();
     netSpectateName = target.name || 'PILOT';
     NET.spectateName = netSpectateName;
+    netSpectateAttached = true;
+  }
+
+  function updateSpectate(dt) {
+    if (!spectating()) return;
+    netSpectateList = spectateTargets();
+    var target = netRemote[netSpectateId];
+    if (!target || !target.node.visible) {
+      netSpectateId = netSpectateList.length ? netSpectateList[0] : 0;
+      target = netRemote[netSpectateId];
+      netSpectateAttached = false;
+    }
+    if (target && !netSpectateAttached) attachSpectate(target);
+    if (spectateWrap) {
+      var padClass = touchWrap.classList.contains('on') ? 'on' : '';
+      if (spectateWrap.className !== padClass) spectateWrap.className = padClass;
+    }
+    var wrap = $('vl-watch');
+    if (!target) {
+      if (wrap) wrap.className = netQueued ? 'on queued' : '';
+      if (watchLabel) setText(watchLabel, 'watchLabel', netQueued ? 'NEXT ROUND · WAITING FOR A SHIP' : 'SPECTATING · NO SHIPS LEFT');
+      return;
+    }
+    // A chase cam, not a hard attach: after the initial cut the ship is
+    // followed with a little lag so boosts and turns read as motion.
+    var followRate = 1 - Math.exp(-9 * dt);
+    player.pos.lerp(target.pos, followRate);
+    player.quat.slerp(target.quat, followRate);
+    player.speed = target.speed || 0;
+    player.throttle = 0;
+    throttle = 0;
+    player.bank = 0;
+    netSpectateName = target.name || 'PILOT';
+    NET.spectateName = netSpectateName;
+    NET.spectateIndex = Math.max(0, spectateIndex());
+    NET.spectateCount = netSpectateList.length;
+    if (wrap) {
+      var cls = 'on' + (netQueued ? ' queued' : '');
+      if (wrap.className !== cls) wrap.className = cls;
+    }
+    if (watchLabel) {
+      var prefix = netQueued ? 'NEXT ROUND · WATCHING ' : 'SPECTATING ';
+      setText(watchLabel, 'watchLabel', prefix + netSpectateName.toUpperCase() +
+        ' (' + (Math.max(0, spectateIndex()) + 1) + '/' + netSpectateList.length + ')');
+    }
   }
 
   function onLocalDeath(ev) {
     if (netDead) return;
     netDead = true;
+    netSpectateAttached = false;
     netSpectateId = ev && ev.killerId ? ev.killerId : 0;
     netSpectateName = ev && ev.killerName ? ev.killerName : '';
     NET.spectateName = netSpectateName;
@@ -6449,6 +6696,16 @@ void main() {
         if (netRemote[ev.victimId]) netRemote[ev.victimId].node.visible = false;
       }
       if (ev.killerId === NET.id) showToast('TARGET DESTROYED +$' + (ev.reward || 0), '#ffd166');
+      try {
+        window.dispatchEvent(new CustomEvent('vl-kill', { detail: ev }));
+      } catch (e) { /* older embedded browsers */ }
+    }
+    if (ev.kind === 'sudden') {
+      showToast('SUDDEN DEATH · ARENA CLOSING', '#ff5f8d');
+      sfxLevel();
+      try {
+        window.dispatchEvent(new CustomEvent('vl-sudden', { detail: ev }));
+      } catch (e) { /* older embedded browsers */ }
     }
   }
 
@@ -6653,7 +6910,8 @@ void main() {
   }
   function disposeTree(node) {
     node.traverse(function (child) {
-      if (child.geometry && child.geometry !== rockGeo && child.geometry !== partGeo) child.geometry.dispose();
+      if (child.geometry && child.geometry !== rockGeo && child.geometry !== partGeo &&
+          !child.geometry.userData.formaShared) child.geometry.dispose();
     });
   }
 
@@ -6882,6 +7140,19 @@ void main() {
   };
   window.addEventListener('keydown', function (event) {
     if (event.code === 'KeyM') { muted = !muted; return; }
+    if (ONLINE && spectating()) {
+      // While watching, the roll keys are free: use them to cycle ships.
+      if (event.code === 'ArrowLeft' || event.code === 'KeyA') {
+        cycleSpectate(-1);
+        event.preventDefault();
+        return;
+      }
+      if (event.code === 'ArrowRight' || event.code === 'KeyD') {
+        cycleSpectate(1);
+        event.preventDefault();
+        return;
+      }
+    }
     if (ONLINE) {
       if (event.code === 'Enter' || event.code === 'NumpadEnter') {
         if (NET.status === 'ready' && NET.phase === 'freeze') {
@@ -6915,7 +7186,7 @@ void main() {
     }
     if (event.code === 'KeyF' || event.code === 'KeyX') {
       if (ONLINE) {
-        if (phase === 'playing' && NET.phase === 'live' && !netDead) netMissileRequest = true;
+        if (phase === 'playing' && NET.phase === 'live' && !netDead && !netQueued) netMissileRequest = true;
       } else if (phase === 'playing') {
         launchMissile();
       }
@@ -6994,7 +7265,7 @@ void main() {
     event.preventDefault(); event.stopPropagation();
     initAudio();
     if (ONLINE) {
-      if (NET.phase === 'live' && !netDead) netMissileRequest = true;
+      if (NET.phase === 'live' && !netDead && !netQueued) netMissileRequest = true;
     } else if (phase === 'playing') {
       launchMissile();
     } else if (canRestart()) {
@@ -7007,6 +7278,25 @@ void main() {
     thrustHeld = 1; thrUpBtn.classList.add('down'); initAudio();
     if (phase !== 'playing' && canRestart()) start();
   });
+  function wireSpectateButtons(prev, next) {
+    if (prev) {
+      prev.addEventListener('pointerdown', function (event) {
+        event.preventDefault(); event.stopPropagation();
+        cycleSpectate(-1); initAudio();
+      });
+      prev.addEventListener('pointerup', function (event) { event.stopPropagation(); });
+    }
+    if (next) {
+      next.addEventListener('pointerdown', function (event) {
+        event.preventDefault(); event.stopPropagation();
+        cycleSpectate(1); initAudio();
+      });
+      next.addEventListener('pointerup', function (event) { event.stopPropagation(); });
+    }
+  }
+  wireSpectateButtons(spPrev, spNext);
+  wireSpectateButtons(watchPrev, watchNext);
+
   thrDownBtn.addEventListener('pointerdown', function (event) {
     event.preventDefault(); event.stopPropagation();
     thrustHeld = -1; thrDownBtn.classList.add('down'); initAudio();
@@ -7077,7 +7367,12 @@ void main() {
     var q = player.quat;
     var fwd = tmpA.copy(FORWARD).applyQuaternion(q);
     var up = tmpB.copy(UP).applyQuaternion(q);
-    var origin = tmpC.copy(player.pos).addScaledVector(fwd, -1.2).addScaledVector(up, -0.7);
+    // Fire from the next populated underside hardpoint instead of the centerline.
+    var rackIndex = Math.max(0, Math.min(7, missiles)); // missiles was decremented above
+    var side = rackIndex % 2 ? 1 : -1;
+    var right = RIGHT.clone().applyQuaternion(q);
+    var origin = tmpC.copy(player.pos).addScaledVector(fwd, 0.49 + Math.floor(rackIndex / 2) * 0.13)
+      .addScaledVector(up, -0.28).addScaledVector(right, side * (0.9 + Math.floor(rackIndex / 2) * 0.49));
     var node = new THREE.Group();
     var body = new THREE.Mesh(new THREE.ConeGeometry(0.22, 1.5, 8), neonMat(0xfff0b0));
     body.rotation.x = -Math.PI / 2;
@@ -7266,16 +7561,24 @@ void main() {
     // ---- player node
     // keep the ship on screen while the hit-invulnerability runs; the damage
     // vignette and engine flare carry the feedback instead of blinking out
-    player.node.visible = phase !== 'lost' && !(ONLINE && netDead);
+    player.node.visible = phase !== 'lost' && !(ONLINE && (netDead || netQueued));
     player.node.position.copy(player.pos);
     player.node.quaternion.copy(updateRenderQuat());
     var eng = player.node.userData.engines;
+    var equipped = ONLINE ? netUpgrades : upgrades;
+    var capacity = ONLINE ? netMaxMissiles : maxMissiles();
+    var loadout = player.node.userData.loadout;
+    if (!loadout || loadout.rockets !== Math.min(8, missiles) || loadout.capacity !== Math.min(8, capacity) ||
+        loadout.armor !== (equipped.maxHealth || 0) || loadout.recharge !== (equipped.recharge || 0) ||
+        loadout.speed !== (equipped.speed || 0) || loadout.damage !== (equipped.damage || 0)) {
+      updatePlayerLoadout(player.node, equipped, missiles, capacity);
+    }
     var flicker = 0.9 + Math.sin(t * 26) * 0.12 + Math.random() * 0.06;
     var boostK = (player.speed - cruiseSpeed()) / Math.max(1, boostSpeed() - cruiseSpeed());
     for (var ei = 0; ei < eng.length; ei++) {
       eng[ei].scale.setScalar((1.35 + boostK * 1.15) * flicker);
       eng[ei].material.opacity = 0.78 + boostK * 0.2;
-      eng[ei].material.color.setHex(invulnerable > 0 ? 0xff5a7a : C.cyan);
+      eng[ei].material.color.setHex(invulnerable > 0 ? 0xff5a7a : (equipped.speed >= 3 ? 0xffb965 : C.cyan));
     }
     updatePlayerDamage(dt, t);
     if (engineGain) engineGain.gain.value = muted ? 0 : (0.035 + boostK * 0.04);
@@ -7823,6 +8126,7 @@ void main() {
   }
 
   /* ---------------------------------------------------------------- 18. CAMERA */
+  /* Seeded just behind the ship; placeCamera lerps these to the chase pose. */
   var camPos = new THREE.Vector3(0, 6, 18);
   var camLook = new THREE.Vector3(0, 0, -20);
   var camUp = new THREE.Vector3(0, 1, 0);
@@ -7900,8 +8204,10 @@ void main() {
   buildHudStatics();
 
   function renderHud(dt, now) {
-    setText(sectorEl, 'sector', pad(level));
-    setText(hostilesEl, 'hostiles', String(enemies.length));
+    setText(sectorLabelEl, 'sectorLabel', ONLINE ? 'ROUND' : 'SECTOR');
+    setText(hostilesLabelEl, 'hostilesLabel', ONLINE ? 'ALIVE' : 'HOSTILES');
+    setText(sectorEl, 'sector', ONLINE ? pad(NET.round || level || 1) : pad(level));
+    setText(hostilesEl, 'hostiles', ONLINE ? String(NET.alive || 0) : String(enemies.length));
     setText(scoreEl, 'score', String(score));
     setText(creditsEl, 'credits', '$' + dollars);
     // horizontal heading — makes yaw input readable in empty space
@@ -8259,6 +8565,11 @@ void main() {
       hull: ONLINE ? netHull : hearts,
       maxHull: ONLINE ? netMaxHull : maxHearts(),
       onlineDead: ONLINE ? netDead : false,
+      onlineQueued: ONLINE ? netQueued : false,
+      spectating: ONLINE ? spectating() : false,
+      spectateName: ONLINE ? netSpectateName : '',
+      spectateIndex: ONLINE ? NET.spectateIndex || 0 : 0,
+      spectateCount: ONLINE ? NET.spectateCount || 0 : 0,
       spectateName: ONLINE ? netSpectateName : '',
       winnerName: ONLINE && NET ? (NET.winnerName || '') : '',
       camera: ONLINE ? [camera.position.x, camera.position.y, camera.position.z] : null,
@@ -8296,6 +8607,22 @@ void main() {
 
   // Small QA hook: jump straight to a sector (handy for checking bosses).
   window.__vl = {
+    /* Online QA: watch a specific ship or cycle the spectate camera without a
+     * keyboard, so the camera and label can be checked deterministically. */
+    cycleSpectate: function (dir) {
+      if (!ONLINE || !spectating()) return null;
+      cycleSpectate(dir || 1);
+      return {
+        id: netSpectateId,
+        name: netSpectateName,
+        index: Math.max(0, spectateIndex()),
+        count: netSpectateList.length
+      };
+    },
+    spectateList: function () {
+      if (!ONLINE) return [];
+      return spectateTargets();
+    },
     setLevel: function (n) {
       if (phase !== 'playing') return false;
       level = Math.max(1, Math.floor(n) || 1);
@@ -8429,7 +8756,7 @@ void main() {
       cam.lookAt(center);
       slotRenderer.render(stage, cam);
       out[kind] = slotRenderer.domElement.toDataURL('image/png');
-      model.traverse(function (node) { if (node.geometry) node.geometry.dispose(); });
+      model.traverse(function (node) { if (node.geometry && !node.geometry.userData.formaShared) node.geometry.dispose(); });
     });
     return out;
   }

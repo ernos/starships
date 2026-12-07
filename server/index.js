@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { WebSocketServer } = require('ws');
 const { Room } = require('./room');
+const { createStore } = require('./store');
 const { loadConfig } = require('./config');
 
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -61,7 +62,8 @@ function serveStatic(req, res, pathname) {
 
 function createApp(overrides) {
   const config = loadConfig(overrides);
-  const room = new Room(config);
+  const store = config.noStore ? null : createStore(config.storePath);
+  const room = new Room(config, { store });
 
   const server = http.createServer((req, res) => {
     let url;
@@ -131,6 +133,14 @@ function createApp(overrides) {
       }
       room.damagePlayer(victim, 9999, killer ? killer.id : 0, victim.state.pos, 'debug', 0);
       sendJson(res, 200, { ok: true, victimId: victim.id, killerId: killer ? killer.id : null });
+      return;
+    }
+    if (url.pathname === '/leaderboard') {
+      sendJson(res, 200, {
+        allTime: store ? store.leaderboard(20) : [],
+        phase: room.phase,
+        round: room.round
+      });
       return;
     }
     if (url.pathname === '/config') {
@@ -230,13 +240,14 @@ function createApp(overrides) {
 
   function close(callback) {
     room.stop();
+    if (store) store.close();
     for (const client of wss.clients) {
       try { client.close(1001, 'server closing'); } catch (e) {}
     }
     wss.close(() => server.close(callback));
   }
 
-  return { server, wss, room, config, listen, close };
+  return { server, wss, room, config, store, listen, close };
 }
 
 if (require.main === module) {

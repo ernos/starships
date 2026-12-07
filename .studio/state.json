@@ -5,10 +5,10 @@
   "orientation": "landscape",
   "build": {
     "artifact": "/home/ubuntu/void-lance/dist/index.html",
-    "buildId": "e78d340c675e",
-    "bytes": 941846,
+    "buildId": "53a96727face",
+    "bytes": 986044,
     "title": "Void Lance",
-    "builtAt": "2026-12-04T22:40:32.214Z"
+    "builtAt": "2026-12-06T10:23:16.447Z"
   },
   "slots": {
     "background": {
@@ -35,6 +35,54 @@
   },
   "jobs": [],
   "versions": [
+    {
+      "number": 39,
+      "note": "Rebuilt from the sidebar",
+      "createdAt": "2026-12-06T10:23:16.525Z",
+      "buildId": "53a96727face"
+    },
+    {
+      "number": 38,
+      "note": "Rebuilt from the sidebar",
+      "createdAt": "2026-12-06T08:26:53.126Z",
+      "buildId": "3503191540ec"
+    },
+    {
+      "number": 37,
+      "note": "Rebuilt from the sidebar",
+      "createdAt": "2026-12-06T08:25:34.814Z",
+      "buildId": "82d2b5d22883"
+    },
+    {
+      "number": 36,
+      "note": "Rebuilt from the sidebar",
+      "createdAt": "2026-12-06T08:24:36.919Z",
+      "buildId": "b7b9edee73de"
+    },
+    {
+      "number": 35,
+      "note": "Rebuilt from the sidebar",
+      "createdAt": "2026-12-06T08:15:34.154Z",
+      "buildId": "070753fa6ae2"
+    },
+    {
+      "number": 34,
+      "note": "Spectator chase cam with target cycling, late joiners queue for next round",
+      "createdAt": "2026-12-05T00:55:12.346Z",
+      "buildId": "e3c31455b30d"
+    },
+    {
+      "number": 33,
+      "note": "M6 hardening: sudden death (shrinking arena, double damage), READY spam fix",
+      "createdAt": "2026-12-05T00:40:24.456Z",
+      "buildId": "bf9e937c4a55"
+    },
+    {
+      "number": 32,
+      "note": "M5 HUD: TAB leaderboard, final standings, kill feed, round/alive labels",
+      "createdAt": "2026-12-04T23:58:21.532Z",
+      "buildId": "e2f5e288e4a9"
+    },
     {
       "number": 31,
       "note": "M4 bots: lobby fill, bot combat/refits, takeover on disconnect, bot nameplates",
@@ -76,56 +124,8 @@
       "note": "Reset online prediction state on reconnect; 15s freeze with all-ready skip; online defaults",
       "createdAt": "2026-12-04T22:00:19.988Z",
       "buildId": "dbb50d7f0425"
-    },
-    {
-      "number": 24,
-      "note": "Add opt-in online mode (M0/M1): websocket transport, shared flight, prediction, remote ships; offline unchanged",
-      "createdAt": "2026-12-04T21:58:21.621Z",
-      "buildId": "a1eb2013f110"
-    },
-    {
-      "number": 23,
-      "note": "Make radar left/right follow the screen so inverted flight stays aligned",
-      "createdAt": "2026-12-04T20:56:51.288Z",
-      "buildId": "ea13292d8736"
-    },
-    {
-      "number": 22,
-      "note": "Amber/orange failing engines mark damage from the chase camera; expose damageState",
-      "createdAt": "2026-12-04T20:51:56.297Z",
-      "buildId": "06f40919d2dc"
-    },
-    {
-      "number": 21,
-      "note": "Steady hot breach glows so 50% damage reads at combat distance",
-      "createdAt": "2026-12-04T20:51:27.877Z",
-      "buildId": "27317361039e"
-    },
-    {
-      "number": 20,
-      "note": "Balance smoke density so the damaged ship stays readable",
-      "createdAt": "2026-12-04T20:51:02.833Z",
-      "buildId": "5feaa1c99ca7"
-    },
-    {
-      "number": 19,
-      "note": "Make smoke and scorch fractures read clearly against deep space",
-      "createdAt": "2026-12-04T20:50:33.745Z",
-      "buildId": "ac0845c1ba0e"
-    },
-    {
-      "number": 18,
-      "note": "Health-driven battle damage: scorched hull at 50%, smoke at 40%, fire at 30%",
-      "createdAt": "2026-12-04T20:49:54.945Z",
-      "buildId": "5e66a30f8078"
-    },
-    {
-      "number": 17,
-      "note": "Hide the dock prompt while paused; restore it on resume",
-      "createdAt": "2026-12-04T20:32:16.188Z",
-      "buildId": "f3e4e5470cdf"
     }
   ],
   "share": null,
-  "updatedAt": "2026-12-04T22:40:32.251Z"
+  "updatedAt": "2026-12-06T10:23:16.556Z"
 }

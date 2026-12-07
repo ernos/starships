@@ -316,9 +316,9 @@ There is only one art slot, and it is optional:
 ## Online mode (opt-in)
 
 The single-player studio build is still the canonical game, but there is now an
-opt-in online mode (M0–M4: connectivity, movement, combat, spectating, round
-restart, freeze refit economy and bot fill/takeover; leaderboard/HUD polish
-land in later milestones).
+opt-in online mode (M0–M6: connectivity, movement, combat, spectating, round
+restart, freeze refit economy, bots, leaderboard/HUD, durable profiles and
+deployment configs). Actual VPS cutover is an operator action.
 
 - **Gate:** `window.VL_NET` is loaded only by the online shell. When it is
   absent, `ONLINE` is false and every online branch in `game.js` is skipped.
@@ -333,9 +333,16 @@ land in later milestones).
 - **Run:** `cd server && npm start` (default `http://localhost:8080`). The
   first player starts a 15 s FREEZE; Enter/READY skips it when everyone is
   ready. A second browser window joins the same room.
-- **Test:** `cd server && npm test` (`node --test`: flight, room, websocket
-  integration). `NET_DELAY_MS=100` is a test-only one-way delay; keep it 0 in
-  production.
+- **Late joiners** queue for the next freeze (`queued` on the wire); they
+  watch the live round and cycle spectate targets with ←/→ (or A/D) while
+  waiting. **Spectating** (dead or queued) is a chase camera on one ship,
+  cycled with the same keys or the on-screen ◀ ▶ buttons.
+- **Test:** `cd server && npm test` (`node --test`: flight, room, combat,
+  economy, bots, store, sudden death, websocket). `NET_DELAY_MS=100` is a
+  test-only one-way delay; keep it 0 in production.
+- **Soak:** `cd server && node soak.js --clients 12 --seconds 180` starts a
+  throwaway server + store on port 8090 and reports tick/snapshot rate,
+  bandwidth and RSS. Use `SUDDEN_DEATH_AT=20` to force fast round turnover.
 - **Tuning:** `game.json` `rules.online` (arena, freeze, hull/weapons, lobby,
   economy) is read by both the client and the server. Do not duplicate those
   numbers in code.

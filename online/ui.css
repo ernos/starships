@@ -293,3 +293,253 @@
   opacity: 0.7;
   letter-spacing: 0.12em;
 }
+
+/* TAB leaderboard, final standings and kill feed. */
+#vl-online .vl-scores-btn {
+  position: absolute;
+  right: clamp(10px, 1.6vmin, 22px);
+  top: clamp(150px, 21vmin, 220px);
+  pointer-events: auto;
+  cursor: pointer;
+  padding: 0.45em 0.8em;
+  border-radius: 8px;
+  border: 1px solid rgba(94, 242, 255, 0.35);
+  background: rgba(4, 14, 30, 0.72);
+  color: #9ff4ff;
+  font: inherit;
+  font-size: clamp(8px, 1.05vmin, 12px);
+  letter-spacing: 0.18em;
+  font-weight: 800;
+  z-index: 9;
+}
+#vl-online .vl-scores-btn kbd {
+  margin-left: 0.4em;
+  padding: 0.05em 0.3em;
+  border: 1px solid rgba(94, 242, 255, 0.3);
+  border-radius: 3px;
+  color: #ffd166;
+  font: inherit;
+  font-size: 0.85em;
+}
+#vl-online .vl-scores-btn:hover {
+  border-color: rgba(94, 242, 255, 0.85);
+}
+#vl-online .vl-online-feed {
+  position: absolute;
+  right: clamp(10px, 1.6vmin, 22px);
+  top: calc(clamp(150px, 21vmin, 220px) + 38px);
+  width: min(40vw, 330px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.28em;
+  z-index: 8;
+  pointer-events: none;
+}
+#vl-online .vl-feed-row {
+  max-width: 100%;
+  padding: 0.28em 0.55em;
+  border: 1px solid rgba(255, 110, 150, 0.2);
+  border-radius: 6px;
+  background: linear-gradient(90deg, rgba(40, 8, 20, 0.35), rgba(4, 10, 22, 0.72));
+  color: #ffd1df;
+  font-size: clamp(7px, 0.98vmin, 11px);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: vlfade 0.25s ease-out;
+}
+#vl-online .vl-feed-row b {
+  color: #ff9fc0;
+  font-weight: 700;
+}
+#vl-online .vl-feed-row.victim {
+  border-color: rgba(255, 60, 90, 0.6);
+  color: #ff8095;
+}
+#vl-online .vl-feed-row.mine b:first-child {
+  color: #8dffc2;
+}
+#vl-online .vl-feed-arrow {
+  margin: 0 0.35em;
+  color: #ff5fa8;
+}
+#vl-online .vl-bot-tag {
+  display: inline-block;
+  margin-left: 0.35em;
+  padding: 0.05em 0.3em;
+  border: 1px solid rgba(255, 196, 110, 0.4);
+  border-radius: 3px;
+  color: #ffc25c;
+  font: inherit;
+  font-size: 0.72em;
+  font-style: normal;
+  letter-spacing: 0.08em;
+  vertical-align: middle;
+}
+@keyframes vlfade {
+  from { opacity: 0; transform: translateX(8px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+#vl-online .vl-online-board {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: none;
+  flex-direction: column;
+  width: min(94vw, 760px);
+  max-height: 74vh;
+  padding: clamp(12px, 1.8vmin, 22px);
+  border: 1px solid rgba(94, 242, 255, 0.38);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(5, 16, 34, 0.96), rgba(2, 6, 14, 0.95));
+  box-shadow: 0 0 70px rgba(30, 150, 255, 0.25), inset 0 0 50px rgba(30, 120, 255, 0.06);
+  backdrop-filter: blur(6px);
+  z-index: 11;
+  pointer-events: none;
+}
+#vl-online .vl-board-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1em;
+  padding-bottom: 0.6em;
+  border-bottom: 1px solid rgba(94, 242, 255, 0.18);
+  font-size: clamp(9px, 1.2vmin, 13px);
+  letter-spacing: 0.26em;
+  color: #9ff4ff;
+  font-weight: 800;
+}
+#vl-online .vl-board-head b {
+  color: #ffd166;
+  font-size: 0.9em;
+  letter-spacing: 0.14em;
+  font-weight: 700;
+}
+#vl-online .vl-board-rows {
+  overflow: auto;
+  margin-top: 0.45em;
+}
+#vl-online .vl-board-row {
+  display: grid;
+  grid-template-columns: 2.2em minmax(0, 1fr) 3.4em 4.8em 4.8em 5.4em;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.42em 0.45em;
+  border-bottom: 1px solid rgba(94, 242, 255, 0.08);
+  color: #cfe9f7;
+  font-size: clamp(8px, 1.05vmin, 13px);
+  letter-spacing: 0.06em;
+}
+#vl-online .vl-board-row span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#vl-online .vl-board-headrow {
+  color: #6f9ab0;
+  font-size: 0.78em;
+  letter-spacing: 0.2em;
+  border-bottom-color: rgba(94, 242, 255, 0.2);
+}
+#vl-online .vl-board-rank {
+  color: #7fb9d6;
+  font-weight: 700;
+}
+#vl-online .vl-board-pilot {
+  color: #eafcff;
+  font-weight: 700;
+}
+#vl-online .vl-board-score {
+  color: #ffd166;
+  font-weight: 800;
+}
+#vl-online .vl-board-alive {
+  color: #8dffc2;
+  font-weight: 700;
+}
+#vl-online .vl-board-dead {
+  color: #ff8095;
+  font-weight: 700;
+}
+#vl-online .vl-board-row.local {
+  background: rgba(40, 180, 255, 0.10);
+  border-left: 2px solid #5ef2ff;
+}
+#vl-online .vl-board-row.winner {
+  background: rgba(255, 200, 80, 0.10);
+  border-left: 2px solid #ffd166;
+}
+#vl-online .vl-board-row.down {
+  opacity: 0.62;
+}
+#vl-online .vl-board-empty {
+  padding: 1.2em;
+  text-align: center;
+  color: #7fb9d6;
+  font-size: 0.9em;
+  letter-spacing: 0.16em;
+}
+@media (max-width: 720px) {
+  #vl-online .vl-online-feed {
+    width: min(55vw, 330px);
+  }
+  #vl-online .vl-board-row {
+    grid-template-columns: 1.8em minmax(0, 1fr) 2.6em 4em 4.4em;
+  }
+  #vl-online .vl-board-row span:nth-child(5) {
+    display: none;
+  }
+  #vl-online .vl-board-headrow span:nth-child(5) {
+    display: none;
+  }
+}
+#vl-online .vl-board-divider {
+  margin: 0.8em 0 0.35em;
+  padding-top: 0.65em;
+  border-top: 1px solid rgba(255, 209, 102, 0.28);
+  color: #ffd166;
+  font-size: clamp(8px, 1.02vmin, 12px);
+  letter-spacing: 0.24em;
+  font-weight: 800;
+  opacity: 0.9;
+}
+#vl-online .vl-board-alltime-row {
+  grid-template-columns: 2.2em minmax(0, 1fr) 6em 4em;
+  opacity: 0.9;
+}
+#vl-online .vl-board-alltime-row span:nth-child(5),
+#vl-online .vl-board-alltime-row span:nth-child(6) {
+  display: none;
+}
+@media (max-width: 720px) {
+  #vl-online .vl-board-alltime-row {
+    grid-template-columns: 1.8em minmax(0, 1fr) 5em 3.4em;
+  }
+}
+
+/* Sudden death: the arena is contracting and damage is doubled. */
+#vl-online.sudden .vl-online-status {
+  border-color: rgba(255, 90, 120, 0.75);
+  box-shadow: 0 0 28px rgba(255, 60, 90, 0.35);
+  animation: vlpulse 1.4s ease-in-out infinite;
+}
+#vl-online.sudden #vl-online-phase {
+  color: #ff8095;
+}
+#vl-online.sudden #vl-online-timer {
+  color: #ffd166;
+}
+@keyframes vlpulse {
+  0%, 100% { box-shadow: 0 0 18px rgba(255, 60, 90, 0.25); }
+  50% { box-shadow: 0 0 34px rgba(255, 60, 90, 0.55); }
+}
+
+#vl-online .vl-feed-sudden {
+  border-color: rgba(255, 90, 120, 0.7);
+  color: #ff8095;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+}

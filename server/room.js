@@ -43,6 +43,7 @@ class Room {
     this.roundStartedWith = 0;
     this.profiles = new Map();
     this.botSerial = 0;
+    this.store = this.options.store || null;
     this.onPlayerCount = this.options.onPlayerCount || null;
   }
 
@@ -118,6 +119,7 @@ class Room {
         if (player.input.missile) this.fireMissile(player);
       }
       this.stepProjectiles(dt);
+      this.updateSuddenDeath(now);
       this.checkRoundEnd(now);
     } else if (this.phase === 'round_over') {
       if (now >= this.phaseEndsAt) this.startRound();
@@ -148,6 +150,7 @@ class Room {
       connected: true,
       ready: false,
       spectator: false,
+      queued: false,
       alive: true,
       inputSeq: 0,
       lastQueuedSeq: 0,
@@ -187,6 +190,28 @@ class Room {
       upgrades: upgrades
     };
 
+  }
+
+  profileFor(token) {
+    if (!token) return null;
+    if (this.store) return this.store.getProfile(token);
+    return this.profiles.get(token) || null;
+  }
+
+  persistProfile(player) {
+    if (!player || !player.token) return;
+    const patch = {
+      name: player.name,
+      wallet: player.wallet,
+      upgrades: Object.assign({}, player.upgrades),
+      wins: player.wins
+    };
+    if (this.store) this.store.saveProfile(player.token, patch);
+    else this.profiles.set(player.token, patch);
+  }
+
+  allTimeWire() {
+    return this.store ? this.store.leaderboard(10) : [];
   }
 
   humanCount() {
@@ -307,9 +332,10 @@ class Room {
     }
     const id = this.nextId++;
     const name = sanitizeName(rawName, 'Pilot-' + String(id).padStart(2, '0'));
-    const profile = token ? this.profiles.get(token) : null;
+    const profile = this.profileFor(token);
     const player = this.makePlayer(id, name, ws, token, profile, false);
     this.players.set(id, player);
+    if (token) this.persistProfile(player);
 
     if (this.phase === 'idle') {
       this.startRound();
@@ -317,14 +343,11 @@ class Room {
       this.spawnPlayer(player);
       this.balanceBots();
       this.broadcastPhase();
-    } else if (this.phase === 'live') {
-      // M2: late joiners spawn immediately. A later milestone will queue them
-      // for the next freeze; until then the round can still end normally.
-      this.spawnPlayer(player);
-      this.roundStartedWith = Math.max(2, this.roundStartedWith + 1);
-    } else if (this.phase === 'round_over') {
-      // They will get a fresh spawn when the next freeze starts.
-      this.spawnPlayer(player);
+    } else if (this.phase === 'live' || this.phase === 'round_over') {
+      // Joining mid-round would either drop a fresh ship into a fight it never
+      // entered or let it inflate the alive count. Queue it until the next
+      // freeze; until then it watches (spectates) and can cycle targets.
+      this.queuePlayer(player);
     }
 
     this.send(player, this.welcomeMessage(player));
@@ -335,13 +358,7 @@ class Room {
   removePlayer(id) {
     const player = this.players.get(id);
     if (!player) return;
-    if (player.token) {
-      this.profiles.set(player.token, {
-        wallet: player.wallet,
-        upgrades: Object.assign({}, player.upgrades),
-        wins: player.wins
-      });
-    }
+    this.persistProfile(player);
 
     // A live human ship is handed to the bot controller instead of vanishing.
     // The token is kept so a reconnect can resume the same ship.
@@ -384,6 +401,7 @@ class Room {
     for (const player of this.players.values()) {
       player.ready = false;
       player.spectator = false;
+      player.queued = false;
       player.alive = true;
       player.kills = 0;
       player.deaths = 0;
@@ -406,6 +424,8 @@ class Room {
     console.log('[room] live round=' + this.round + ' reason=' + (reason || 'direct') + ' players=' + this.players.size);
     this.phase = 'live';
     this.phaseEndsAt = 0;
+    this.liveStartedAt = now === undefined ? this.now() : now;
+    this.sudden = false;
     for (const player of this.players.values()) {
       player.input = { thrust: 0, boost: false, pitch: 0, yaw: 0, roll: 0, fire: false, missile: false };
       player.inputQueue.length = 0;
@@ -433,9 +453,63 @@ class Room {
     for (const player of this.players.values()) {
       player.input = { thrust: 0, boost: false, pitch: 0, yaw: 0, roll: 0, fire: false, missile: false };
       player.inputQueue.length = 0;
+      if (this.store && player.token) {
+        this.store.recordRound(player.token, {
+          score: player.score,
+          kills: player.kills,
+          deaths: player.deaths,
+          assists: player.assists,
+          damage: player.damage,
+          won: winner === player
+        });
+        this.persistProfile(player);
+      }
     }
     console.log('[room] round_over round=' + this.round + ' winner=' + (winner ? winner.name : 'draw'));
     this.broadcastPhase(now);
+  }
+
+  /* A round where nobody can finish the fight would otherwise run forever.
+   * After `suddenDeathAt` seconds of LIVE the arena contracts, damage doubles
+   * and a hard deadline ends the round on the score leader. */
+  updateSuddenDeath(now) {
+    const start = this.liveStartedAt || 0;
+    const at = (this.config.suddenDeathAt || 0) * 1000;
+    const duration = (this.config.suddenDeathSeconds || 0) * 1000;
+    if (!start || at <= 0) return;
+    const elapsed = (now === undefined ? this.now() : now) - start;
+    if (elapsed >= at && !this.sudden) {
+      this.sudden = true;
+      console.log('[room] sudden death round=' + this.round);
+      this.broadcastEvent({ kind: 'sudden', round: this.round, deadIn: duration / 1000 });
+      this.broadcastPhase(now);
+    }
+    if (this.sudden && duration > 0 && elapsed >= at + duration) {
+      let leader = null;
+      for (const player of this.players.values()) {
+        if (player.spectator) continue;
+        if (!leader || player.score > leader.score) leader = player;
+      }
+      this.startRoundOver(leader, now);
+    }
+  }
+
+  suddenProgress(now) {
+    if (!this.sudden) return 0;
+    const start = this.liveStartedAt || 0;
+    const at = (this.config.suddenDeathAt || 0) * 1000;
+    const duration = (this.config.suddenDeathSeconds || 0) * 1000;
+    if (!start || duration <= 0) return 0;
+    const elapsed = (now === undefined ? this.now() : now) - start - at;
+    return clamp(elapsed / duration, 0, 1);
+  }
+
+  /* The boundary contracts during sudden death, from the full arena down to
+   * 55% so ships are forced into range. */
+  arenaRadiusNow(now) {
+    const base = this.config.arenaRadius;
+    const p = this.suddenProgress(now);
+    return p <= 0 ? base : base * (1 - 0.45 * p);
   }
 
   checkRoundEnd(now) {
@@ -451,10 +525,33 @@ class Room {
     let humans = 0;
     for (const player of this.players.values()) {
       if (player.isBot) continue;
+      if (player.queued) continue; // they only join the next freeze
       humans += 1;
       if (!player.ready) return false;
     }
     return humans > 0;
+  }
+
+  /* A queued ship has no presence in the world: it is not alive, cannot be
+   * targeted and does not count toward the round. It is promoted in the next
+   * freeze, where startRound resets everyone. */
+  queuePlayer(player) {
+    player.queued = true;
+    player.alive = false;
+    player.hull = 0;
+    player.ready = false;
+    player.input = { thrust: 0, boost: false, pitch: 0, yaw: 0, roll: 0, fire: false, missile: false };
+    player.inputQueue.length = 0;
+    player.lastQueuedSeq = player.inputSeq;
+    player.state.pos = vec3(0, 0, 0);
+    player.state.vel = vec3(0, 0, 0);
+    player.state.speed = 0;
+  }
+
+  queuedCount() {
+    let n = 0;
+    for (const player of this.players.values()) if (player.queued) n += 1;
+    return n;
   }
 
   spawnPlayer(player) {
@@ -592,6 +689,7 @@ class Room {
       player.maxMissiles = this.maxMissilesFor(player);
       player.missiles = player.maxMissiles;
     }
+    this.persistProfile(player);
     this.send(player, { t: 'shop', shop: this.shopWire(player) });
   }
 
@@ -615,8 +713,12 @@ class Room {
     return this.config.energyRegen * (1 + (player.upgrades.recharge || 0) * this.config.dock.rechargeStep);
   }
 
+  suddenDamageScale() {
+    return this.sudden ? 2 : 1;
+  }
+
   laserDamageFor(player) {
-    return this.config.laserDamage * (1 + (player.upgrades.damage || 0) * this.config.dock.damageStep);
+    return this.config.laserDamage * (1 + (player.upgrades.damage || 0) * this.config.dock.damageStep) * this.suddenDamageScale();
   }
 
   randomSpawnPoint() {
@@ -635,7 +737,7 @@ class Room {
    * player does not immediately drift back out. */
   keepInsideArena(player) {
     const pos = player.state.pos;
-    const r = this.config.arenaRadius;
+    const r = this.arenaRadiusNow();
     const ry = r * this.config.arenaFlatten;
     let nx = pos.x / r, ny = pos.y / ry, nz = pos.z / r;
     const d = Math.sqrt(nx * nx + ny * ny + nz * nz);
@@ -821,7 +923,7 @@ class Room {
       speed: this.config.missileSpeed,
       turn: this.config.missileTurn,
       life: this.config.missileLife,
-      dmg: this.config.missileDamage
+      dmg: this.config.missileDamage * this.suddenDamageScale()
     });
     this.broadcastEvent({
       kind: 'shot', weapon: 'missile', id: id, ownerId: player.id,
@@ -960,6 +1062,11 @@ class Room {
       assistIds.push(id);
     }
     victim.damagers = Object.create(null);
+    if (killer && killer.token) this.persistProfile(killer);
+    for (const id of assistIds) {
+      const assister = this.players.get(id);
+      if (assister && assister.token) this.persistProfile(assister);
+    }
 
     this.broadcastEvent({
       kind: 'kill',
@@ -967,6 +1074,8 @@ class Room {
       victimId: victim.id,
       killerName: killer ? killer.name : '',
       victimName: victim.name,
+      killerBot: !!(killer && killer.isBot),
+      victimBot: !!victim.isBot,
       at: [victim.state.pos.x, victim.state.pos.y, victim.state.pos.z],
       score: killer ? killer.score : 0,
       reward: reward,
@@ -1010,7 +1119,10 @@ class Room {
   }
 
   handleReady(player) {
-    if (this.phase !== 'freeze') return;
+    if (this.phase !== 'freeze' || player.queued) return;
+    // Duplicate READY must be idempotent: re-broadcasting the phase makes
+    // every client answer with READY again, which is an amplification loop.
+    if (player.ready) return;
     player.ready = true;
     this.broadcastPhase();
     if (this.allHumansReady()) this.startLive(this.now(), 'all-ready');
@@ -1030,7 +1142,7 @@ class Room {
       winnerName: this.winnerName,
       draw: this.draw,
       serverTime: this.now(),
-      arena: { radius: this.config.arenaRadius, flatten: this.config.arenaFlatten },
+      arena: { radius: this.config.arenaRadius, flatten: this.config.arenaFlatten, now: this.arenaRadiusNow() },
       config: {
         tickRate: this.config.tickRate,
         snapshotRate: this.config.snapshotRate,
@@ -1046,7 +1158,9 @@ class Room {
       ships: this.otherShipsWire(player),
       ready: this.readyIds(),
       humans: this.humanCount(),
-      shop: this.shopWire(player)
+      shop: this.shopWire(player),
+      leaderboard: this.leaderboardWire(),
+      allTime: this.allTimeWire()
     };
   }
 
@@ -1077,6 +1191,7 @@ class Room {
       wins: player.wins,
       deaths: player.deaths,
       alive: player.alive,
+      queued: !!player.queued,
       ack: player.inputSeq,
       ready: player.ready,
       lock: {
@@ -1114,6 +1229,31 @@ class Room {
     return out;
   }
 
+  leaderboardWire() {
+    const rows = [];
+    for (const player of this.players.values()) {
+      rows.push({
+        id: player.id,
+        name: player.name,
+        isBot: !!player.isBot,
+        alive: !!player.alive,
+        kills: player.kills || 0,
+        deaths: player.deaths || 0,
+        assists: player.assists || 0,
+        score: player.score || 0,
+        damage: Math.round(player.damage || 0),
+        wins: player.wins || 0
+      });
+    }
+    rows.sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      if (b.kills !== a.kills) return b.kills - a.kills;
+      if (a.deaths !== b.deaths) return a.deaths - b.deaths;
+      return a.name.localeCompare(b.name);
+    });
+    return rows;
+  }
+
   broadcastSnapshot(now) {
     const time = now === undefined ? this.now() : now;
     const alive = this.aliveCount();
@@ -1128,12 +1268,18 @@ class Room {
         winnerId: this.winnerId,
         winnerName: this.winnerName,
         draw: this.draw,
+        sudden: !!this.sudden,
+        suddenLeft: this.sudden ? Math.max(0, (this.liveStartedAt + (this.config.suddenDeathAt + this.config.suddenDeathSeconds) * 1000) - time) / 1000 : 0,
+        arenaRadius: this.arenaRadiusNow(time),
         alive: alive,
+        queued: this.queuedCount(),
         ready: this.readyIds(),
         humans: this.humanCount(),
         you: this.playerWire(player),
         ships: this.otherShipsWire(player),
-        shop: this.shopWire(player)
+        shop: this.shopWire(player),
+        leaderboard: this.leaderboardWire(),
+        allTime: this.allTimeWire()
       });
     }
   }
@@ -1148,9 +1294,14 @@ class Room {
       winnerId: this.winnerId,
       winnerName: this.winnerName,
       draw: this.draw,
+      sudden: !!this.sudden,
+      arenaRadius: this.arenaRadiusNow(time),
+      queued: this.queuedCount(),
       serverTime: time,
       ready: this.readyIds(),
-      humans: this.humanCount()
+      humans: this.humanCount(),
+      leaderboard: this.leaderboardWire(),
+      allTime: this.allTimeWire()
     };
     for (const player of this.players.values()) this.send(player, msg);
   }
@@ -1185,10 +1336,12 @@ class Room {
       players: this.players.size,
       humans: this.humanCount(),
       bots: this.botCount(),
+      queued: this.queuedCount(),
       alive: this.aliveCount(),
       tick: this.tickCount,
       tickRate: this.config.tickRate,
       winnerId: this.winnerId,
+      store: this.store ? this.store.health() : null,
       uptime: process.uptime()
     };
   }

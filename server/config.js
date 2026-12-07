@@ -44,7 +44,15 @@ const DEFAULTS = {
   keepUpgrades: true,
   suddenDeathAt: 480,
   suddenDeathSeconds: 120,
-  readySkip: true
+  readySkip: true,
+
+  // Bot aim handicap (see bots.js handFor). botSkill is the master dial:
+  // 1 = the sharp original marksman, 0 = sprays and trails badly. The other
+  // three scale the accuracy pieces at skill 1.
+  botSkill: 0.1,
+  botAimError: 0.05,
+  botFireCone: 0.975,
+  botFireRange: 300
 };
 
 function merge(fallback, value) {
@@ -85,6 +93,7 @@ function loadConfig(overrides) {
 
   cfg.port = envNumber('PORT', cfg.port || 8080);
   cfg.host = process.env.HOST || cfg.host || '0.0.0.0';
+  cfg.storePath = process.env.STORE_PATH || path.join(__dirname, 'data', 'void-lance.json');
   cfg.maxPlayers = envNumber('MAX_PLAYERS', cfg.maxPlayers);
   cfg.botFill = envNumber('BOT_FILL', cfg.botFill);
   cfg.freezeSeconds = envNumber('FREEZE_SECONDS', cfg.freezeSeconds);
@@ -95,6 +104,10 @@ function loadConfig(overrides) {
   cfg.snapshotRate = envNumber('SNAPSHOT_RATE', cfg.snapshotRate);
   cfg.interpolationMs = envNumber('INTERPOLATION_MS', cfg.interpolationMs);
   cfg.radarRange = envNumber('RADAR_RANGE', cfg.radarRange);
+  cfg.suddenDeathAt = envNumber('SUDDEN_DEATH_AT', cfg.suddenDeathAt);
+  cfg.suddenDeathSeconds = envNumber('SUDDEN_DEATH_SECONDS', cfg.suddenDeathSeconds);
+  cfg.suddenDeathAt = Math.max(0, cfg.suddenDeathAt || 0);
+  cfg.suddenDeathSeconds = Math.max(0, cfg.suddenDeathSeconds || 0);
   cfg.freezeSeconds = Math.max(0, cfg.freezeSeconds);
   cfg.tickRate = Math.max(10, Math.min(120, cfg.tickRate));
   cfg.snapshotRate = Math.max(1, Math.min(cfg.tickRate, cfg.snapshotRate));

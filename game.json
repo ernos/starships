@@ -127,10 +127,14 @@
       "walletCap": 5000,
       "keepWallet": true,
       "keepUpgrades": true,
-      "suddenDeathAt": 480,
-      "suddenDeathSeconds": 120,
+      "suddenDeathAt": 240,
+      "suddenDeathSeconds": 90,
       "readySkip": true,
-      "assistScore": 30
+      "assistScore": 30,
+      "botSkill": 0.25,
+      "botAimError": 0.05,
+      "botFireCone": 0.975,
+      "botFireRange": 300
     }
   },
   "style": "Deep-space arcade: neon cyan and hot magenta trim on gunmetal hulls, volumetric nebula haze, hard specular highlights, cinematic bloom.",

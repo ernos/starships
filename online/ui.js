@@ -17,6 +17,12 @@
     '<div class="vl-shop-error" id="vl-shop-error"></div>' +
     '<div class="vl-shop-foot"><button type="button" id="vl-shop-ready">READY</button>' +
     '<span>ENTER to launch</span></div></div>' +
+    '<div class="vl-online-feed" id="vl-online-feed"></div>' +
+    '<button type="button" class="vl-scores-btn" id="vl-scores-btn">SCORES <kbd>TAB</kbd></button>' +
+    '<div class="vl-online-board" id="vl-online-board">' +
+    '<div class="vl-board-head"><span id="vl-board-title">LEADERBOARD</span>' +
+    '<b id="vl-board-sub">ROUND 1</b></div>' +
+    '<div class="vl-board-rows" id="vl-board-rows"></div></div>' +
     '<div class="vl-online-center" id="vl-online-center">CONNECTING TO THE SECTOR…</div>' +
     '<div class="vl-online-ready" id="vl-online-ready">' +
     '<button type="button" id="vl-online-ready-btn">READY</button>' +
@@ -35,6 +41,12 @@
   var readyWrap = document.getElementById('vl-online-ready');
   var readyBtn = document.getElementById('vl-online-ready-btn');
   var readyCountEl = document.getElementById('vl-online-ready-count');
+  var feedEl = document.getElementById('vl-online-feed');
+  var scoresBtn = document.getElementById('vl-scores-btn');
+  var boardEl = document.getElementById('vl-online-board');
+  var boardTitleEl = document.getElementById('vl-board-title');
+  var boardSubEl = document.getElementById('vl-board-sub');
+  var boardRowsEl = document.getElementById('vl-board-rows');
 
   var lastPhase = '';
   var lastTimer = '';
@@ -46,6 +58,11 @@
   var lastReadyLabel = '';
   var lastReadyCount = '';
   var lastStatus = '';
+  var boardHeld = false;
+  var boardPinned = false;
+  var boardVisible = false;
+  var lastBoardSig = '';
+  var lastBoardPhase = '';
 
   readyBtn.addEventListener('pointerdown', function (event) {
     event.preventDefault();
@@ -129,6 +146,194 @@
     }
   }
 
+  function isTyping(target) {
+    if (!target) return false;
+    var tag = (target.tagName || '').toUpperCase();
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+  }
+
+  function botTag() {
+    var em = document.createElement('em');
+    em.className = 'vl-bot-tag';
+    em.textContent = 'BOT';
+    return em;
+  }
+
+  function buildBoard() {
+    var phase = NET.phase;
+    var final = phase === 'round_over';
+    boardTitleEl.textContent = final ? 'FINAL STANDINGS' : 'LEADERBOARD';
+    boardSubEl.textContent = 'ROUND ' + NET.round + (final ? ' · COMPLETE' : ' · HOLD TAB');
+    boardRowsEl.textContent = '';
+
+    var head = document.createElement('div');
+    head.className = 'vl-board-row vl-board-headrow';
+    ['#', 'PILOT', 'K', 'SCORE', 'DMG', 'STATUS'].forEach(function (text) {
+      var cell = document.createElement('span');
+      cell.textContent = text;
+      head.appendChild(cell);
+    });
+    boardRowsEl.appendChild(head);
+
+    var rows = NET.leaderboard || [];
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      var row = document.createElement('div');
+      row.className = 'vl-board-row' + (r.id === NET.id ? ' local' : '') +
+        (final && r.id === NET.winnerId ? ' winner' : '') +
+        (r.alive ? '' : ' down');
+
+      var rank = document.createElement('span');
+      rank.className = 'vl-board-rank';
+      rank.textContent = String(i + 1);
+      row.appendChild(rank);
+
+      var pilot = document.createElement('span');
+      pilot.className = 'vl-board-pilot';
+      pilot.textContent = r.name;
+      if (r.isBot) pilot.appendChild(botTag());
+      row.appendChild(pilot);
+
+      var kills = document.createElement('span');
+      kills.textContent = String(r.kills || 0);
+      row.appendChild(kills);
+
+      var score = document.createElement('span');
+      score.className = 'vl-board-score';
+      score.textContent = String(r.score || 0);
+      row.appendChild(score);
+
+      var damage = document.createElement('span');
+      damage.className = 'vl-board-damage';
+      damage.textContent = String(r.damage || 0);
+      row.appendChild(damage);
+
+      var status = document.createElement('span');
+      status.className = r.alive ? 'vl-board-alive' : 'vl-board-dead';
+      status.textContent = r.alive ? 'ALIVE' : 'DOWN';
+      row.appendChild(status);
+
+      boardRowsEl.appendChild(row);
+    }
+    if (!rows.length) {
+      var empty = document.createElement('div');
+      empty.className = 'vl-board-empty';
+      empty.textContent = 'WAITING FOR PILOTS…';
+      boardRowsEl.appendChild(empty);
+    }
+
+    if (final && NET.allTime && NET.allTime.length) {
+      var divider = document.createElement('div');
+      divider.className = 'vl-board-divider';
+      divider.textContent = 'ALL-TIME TOP 10';
+      boardRowsEl.appendChild(divider);
+      var top = NET.allTime.slice(0, 10);
+      for (var a = 0; a < top.length; a++) {
+        var at = top[a];
+        var arow = document.createElement('div');
+        arow.className = 'vl-board-row vl-board-alltime-row';
+        var arank = document.createElement('span');
+        arank.className = 'vl-board-rank';
+        arank.textContent = String(a + 1);
+        arow.appendChild(arank);
+        var aname = document.createElement('span');
+        aname.className = 'vl-board-pilot';
+        aname.textContent = at.name;
+        arow.appendChild(aname);
+        var abest = document.createElement('span');
+        abest.className = 'vl-board-score';
+        abest.textContent = String(at.bestScore || 0);
+        arow.appendChild(abest);
+        var awins = document.createElement('span');
+        awins.className = 'vl-board-alive';
+        awins.textContent = (at.wins || 0) + 'W';
+        arow.appendChild(awins);
+        boardRowsEl.appendChild(arow);
+      }
+    }
+  }
+
+  function updateBoard() {
+    var show = boardHeld || boardPinned || NET.phase === 'round_over';
+    if (show !== boardVisible) {
+      boardVisible = show;
+      boardEl.style.display = show ? 'flex' : 'none';
+      boardEl.setAttribute('aria-hidden', show ? 'false' : 'true');
+    }
+    if (!show) return;
+    var sig = NET.leaderboardVersion + '|' + NET.allTimeVersion + '|' + NET.phase + '|' + NET.id + '|' + (NET.winnerId || '');
+    if (sig === lastBoardSig) return;
+    lastBoardSig = sig;
+    buildBoard();
+  }
+
+  function pushKill(ev) {
+    if (!ev) return;
+    var row = document.createElement('div');
+    row.className = 'vl-feed-row' +
+      (ev.killerId === NET.id ? ' mine' : '') +
+      (ev.victimId === NET.id ? ' victim' : '');
+    var killer = document.createElement('b');
+    killer.textContent = ev.killerName || 'THE VOID';
+    if (ev.killerBot) killer.appendChild(botTag());
+    var arrow = document.createElement('span');
+    arrow.className = 'vl-feed-arrow';
+    arrow.textContent = '▸';
+    var victim = document.createElement('b');
+    victim.textContent = ev.victimName || 'UNKNOWN';
+    if (ev.victimBot) victim.appendChild(botTag());
+    row.appendChild(killer);
+    row.appendChild(arrow);
+    row.appendChild(victim);
+    feedEl.insertBefore(row, feedEl.firstChild);
+    while (feedEl.children.length > 5) feedEl.removeChild(feedEl.lastChild);
+    window.setTimeout(function () {
+      if (row.parentNode) row.parentNode.removeChild(row);
+    }, 6000);
+  }
+
+  scoresBtn.addEventListener('click', function (event) {
+    event.preventDefault();
+    event.stopPropagation();
+    boardPinned = !boardPinned;
+    updateBoard();
+  });
+  scoresBtn.addEventListener('pointerdown', function (event) {
+    event.stopPropagation();
+  });
+
+  window.addEventListener('keydown', function (event) {
+    if (event.code !== 'Tab' || NET.status !== 'ready' || isTyping(event.target)) return;
+    event.preventDefault();
+    boardHeld = true;
+    updateBoard();
+  }, true);
+  window.addEventListener('keyup', function (event) {
+    if (event.code !== 'Tab') return;
+    boardHeld = false;
+    updateBoard();
+  }, true);
+  window.addEventListener('blur', function () {
+    boardHeld = false;
+    updateBoard();
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { boardHeld = false; updateBoard(); }
+  });
+  window.addEventListener('vl-kill', function (event) {
+    pushKill(event.detail);
+  });
+  window.addEventListener('vl-sudden', function (event) {
+    var row = document.createElement('div');
+    row.className = 'vl-feed-row vl-feed-sudden';
+    row.textContent = 'SUDDEN DEATH · ARENA CLOSING';
+    feedEl.insertBefore(row, feedEl.firstChild);
+    while (feedEl.children.length > 5) feedEl.removeChild(feedEl.lastChild);
+    window.setTimeout(function () {
+      if (row.parentNode) row.parentNode.removeChild(row);
+    }, 6000);
+  });
+
   function fmtTime(seconds) {
     var s = Math.max(0, Math.ceil(seconds));
     var m = Math.floor(s / 60);
@@ -157,17 +362,29 @@
     } else if (phase === 'freeze') {
       phaseText = 'ROUND ' + NET.round + ' · FREEZE';
       timerText = fmtTime(left);
-      showReady = true;
-      if (NET.readyIds && NET.readyIds.indexOf(NET.id) >= 0) {
+      showReady = !(NET.you && NET.you.queued);
+      if (NET.you && NET.you.queued) {
+        centerText = 'JOINING ROUND ' + NET.round + ' WHEN IT STARTS';
+      } else if (NET.readyIds && NET.readyIds.indexOf(NET.id) >= 0) {
         centerText = 'READY — WAITING FOR THE OTHER PILOTS';
       } else {
         centerText = 'REFIT WINDOW · ENTER OR TAP READY';
       }
     } else if (phase === 'live') {
-      phaseText = 'ROUND ' + NET.round + ' · LIVE';
-      timerText = NET.alive ? NET.alive + ' SHIP' + (NET.alive === 1 ? '' : 'S') : '';
-      if (NET.you && NET.you.alive === false) {
-        centerText = 'SPECTATING ' + (NET.spectateName || 'THE SURVIVORS');
+      var shipText = NET.alive ? NET.alive + ' SHIP' + (NET.alive === 1 ? '' : 'S') : '';
+      if (NET.sudden) {
+        phaseText = 'ROUND ' + NET.round + ' · SUDDEN DEATH';
+        timerText = (shipText ? shipText + ' · ' : '') + 'ARENA CLOSING ' + fmtTime(NET.suddenLeft || 0);
+      } else {
+        phaseText = 'ROUND ' + NET.round + ' · LIVE';
+        timerText = shipText;
+      }
+      if (NET.you && NET.you.queued) {
+        centerText = 'QUEUED FOR NEXT ROUND · WATCHING ' + (NET.spectateName || 'THE FIGHT');
+      } else if (NET.you && NET.you.alive === false) {
+        var spectateLabel = 'SPECTATING ' + (NET.spectateName || 'THE SURVIVORS');
+        if (NET.spectateCount > 1) spectateLabel += ' · ←/→ CYCLE';
+        centerText = spectateLabel;
       } else {
         centerText = '';
       }
@@ -234,9 +451,20 @@
       }
     }
 
+    if (phase !== lastBoardPhase) {
+      if (phase === 'freeze') boardPinned = false;
+      lastBoardPhase = phase;
+    }
+    updateBoard();
+
     if (status !== lastStatus) {
       lastStatus = status;
       root.className = status === 'error' ? 'error' : (status === 'ready' ? 'online' : 'waiting');
+    }
+    var suddenClass = NET.sudden && phase === 'live' ? ' sudden' : '';
+    if (root.__sudden !== suddenClass) {
+      root.__sudden = suddenClass;
+      root.classList.toggle('sudden', !!suddenClass);
     }
 
     window.requestAnimationFrame(tick);

@@ -13,7 +13,11 @@ WorkingDirectory=/opt/void-lance/app/server
 Environment=NODE_ENV=production
 Environment=HOST=127.0.0.1
 Environment=PORT=8080
+Environment=STORE_PATH=/var/lib/void-lance/void-lance.json
 EnvironmentFile=-/etc/void-lance.env
+StateDirectory=void-lance
+StateDirectoryMode=0700
+ReadWritePaths=/var/lib/void-lance
 ExecStart=/usr/bin/node index.js
 Restart=always
 RestartSec=3

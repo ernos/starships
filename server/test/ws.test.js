@@ -34,7 +34,7 @@ function open(url) {
 function send(ws, msg) { ws.send(JSON.stringify(msg)); }
 
 test('two websocket clients join, ready up and exchange snapshots', async () => {
-  const app = createApp({ freezeSeconds: 0.2, tickRate: 60, snapshotRate: 30, botFill: 0 });
+  const app = createApp({ freezeSeconds: 0.2, tickRate: 60, snapshotRate: 30, botFill: 0, noStore: true });
   await new Promise((resolve) => app.listen(0, '127.0.0.1', resolve));
   const port = app.server.address().port;
   const url = 'ws://127.0.0.1:' + port + '/ws';

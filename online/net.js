@@ -54,9 +54,17 @@
     draw: false,
     alive: 0,
     humans: 0,
+    leaderboard: [],
+    leaderboardVersion: 0,
+    allTime: [],
+    allTimeVersion: 0,
     readyIds: [],
     config: null,
     arena: null,
+    sudden: false,
+    queued: 0,
+    suddenLeft: 0,
+    arenaRadius: 0,
     you: null,
     youVersion: 0,
     latestSnapAt: 0,
@@ -82,6 +90,8 @@
   // id -> [{ t, pos:[3], quat:[4], speed, name, alive, isBot }]
   var histories = Object.create(null);
   var events = [];
+  var leaderboardSig = '';
+  var allTimeSig = '';
 
   // Reused by sampleRemote to keep the render path allocation-light.
   var qA = new THREE.Quaternion();
@@ -187,6 +197,10 @@
       if (msg.name) { NET.name = msg.name; storageSet('vl-online-name', NET.name); }
       NET.phase = msg.phase;
       NET.round = msg.round;
+      NET.sudden = !!msg.sudden;
+      if (typeof msg.queued === 'number') NET.queued = msg.queued;
+      if (typeof msg.suddenLeft === 'number') NET.suddenLeft = msg.suddenLeft;
+      if (typeof msg.arenaRadius === 'number') NET.arenaRadius = msg.arenaRadius;
       NET.endsAt = msg.endsAt;
       NET.winnerId = msg.winnerId;
       NET.winnerName = msg.winnerName || '';
@@ -199,6 +213,8 @@
       NET.you = msg.you || null;
       NET.shop = msg.shop || null;
       NET.shopError = '';
+      setLeaderboard(msg.leaderboard);
+      setAllTime(msg.allTime);
       NET.youVersion += 1;
       NET.status = 'ready';
       NET.statusDetail = '';
@@ -213,6 +229,10 @@
     if (msg.t === 'snap') {
       NET.phase = msg.phase;
       NET.round = msg.round;
+      NET.sudden = !!msg.sudden;
+      if (typeof msg.queued === 'number') NET.queued = msg.queued;
+      if (typeof msg.suddenLeft === 'number') NET.suddenLeft = msg.suddenLeft;
+      if (typeof msg.arenaRadius === 'number') NET.arenaRadius = msg.arenaRadius;
       NET.endsAt = msg.endsAt;
       NET.winnerId = msg.winnerId;
       NET.winnerName = msg.winnerName || '';
@@ -222,6 +242,8 @@
       NET.readyIds = msg.ready || [];
       NET.you = msg.you || null;
       NET.shop = msg.shop || NET.shop;
+      if (msg.leaderboard) setLeaderboard(msg.leaderboard);
+      if (msg.allTime) setAllTime(msg.allTime);
       NET.youVersion += 1;
       NET.latestSnapAt = performance.now();
       NET.status = 'ready';
@@ -244,12 +266,18 @@
     if (msg.t === 'phase') {
       NET.phase = msg.phase;
       NET.round = msg.round;
+      NET.sudden = !!msg.sudden;
+      if (typeof msg.queued === 'number') NET.queued = msg.queued;
+      if (typeof msg.suddenLeft === 'number') NET.suddenLeft = msg.suddenLeft;
+      if (typeof msg.arenaRadius === 'number') NET.arenaRadius = msg.arenaRadius;
       NET.endsAt = msg.endsAt;
       NET.winnerId = msg.winnerId;
       NET.winnerName = msg.winnerName || '';
       NET.draw = !!msg.draw;
       NET.readyIds = msg.ready || [];
       NET.humans = msg.humans || NET.humans;
+      if (msg.leaderboard) setLeaderboard(msg.leaderboard);
+      if (msg.allTime) setAllTime(msg.allTime);
       if (msg.serverTime) NET.serverOffset = msg.serverTime - Date.now();
       return;
     }
@@ -322,6 +350,34 @@
     for (var id in histories) {
       if (!seen[id]) delete histories[id];
     }
+  }
+
+  function setLeaderboard(list) {
+    if (!Array.isArray(list)) return;
+    var parts = [];
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      parts.push(r.id + ':' + r.name + ':' + r.kills + ':' + r.deaths + ':' + r.score + ':' + r.alive + ':' + r.isBot + ':' + r.damage);
+    }
+    var sig = parts.join('|');
+    if (sig === leaderboardSig) return;
+    leaderboardSig = sig;
+    NET.leaderboard = list;
+    NET.leaderboardVersion += 1;
+  }
+
+  function setAllTime(list) {
+    if (!Array.isArray(list)) return;
+    var parts = [];
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      parts.push(r.name + ':' + r.bestScore + ':' + r.wins + ':' + r.kills);
+    }
+    var sig = parts.join('|');
+    if (sig === allTimeSig) return;
+    allTimeSig = sig;
+    NET.allTime = list;
+    NET.allTimeVersion += 1;
   }
 
   function serverNow() {
