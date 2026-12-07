@@ -1,0 +1,25 @@
+{
+  "number": 37,
+  "buildId": "82d2b5d22883",
+  "createdAt": "2026-12-06T08:25:34.814Z",
+  "note": "Rebuilt from the sidebar",
+  "title": "Void Lance",
+  "bytes": 985342,
+  "files": {
+    "game.js": "aa15dc878e5ed21ac318bb93a0596a99e786e781933a8bebfe70a842565dfb95",
+    "game.json": "a8967e50e658e89862d76cbf05e4c0fddc1ee3427e6da043907baedc3cfe9501",
+    "assets/ASSETS.json": "c1adf57d033a9803e86f7298d489e18c1994648e7346c01da72213ba1e0ff30a",
+    "assets/background.svg": "586ab4092c842d4136ef858abdb0cee03198b65df656d75412537f517d65247f",
+    "assets/vanguard-nova-blueprint.svg": "589a62017e1ba84449138d006651d760fd6b138f4cfca9de4ca8487ac5b568c7",
+    "assets/vanguard-nova-fixed-preview.png": "901240effa15530156df5239df07b7c4e464817d9b78af8200a1bdca8092f255",
+    "assets/vanguard-nova-fixed.glb": "418bd86f7d25d4d74153ad86dfdb30e2f7d4db30e9e8bcd21ce06ce8df93adfc",
+    "assets/vanguard-nova-fixed.obj": "b32d16d740efbceb9e99292a3fb1641fbf8ae1d860aeaa5c3f2ff57aa918a448",
+    "assets/vanguard-nova-fixed.stl": "488c790d7cb9161424cda6da7297670a589e6091f1784e7378a59cd34b7046d4",
+    "assets/vanguard-nova-preview.png": "969bd9a914747d303b3fbaaab53e79b5eb8e30c908b9e19c46c85f727a67cbe3",
+    "assets/vanguard-nova.glb": "418bd86f7d25d4d74153ad86dfdb30e2f7d4db30e9e8bcd21ce06ce8df93adfc",
+    "assets/vanguard-nova.png": "2f6046b3f2db0bb08584910da5ce56c54f6aa0680eaffc51f4f8a89f5b3b78e5",
+    "assets/vanguard-v2-forma-preview.png": "b7bdf4a9403c348f4e673eb5f4324032b7c1db292541294073aec1765e78281d",
+    "assets/vanguard-v2-forma.glb": "6989990234fe8edfc39b06d6517440c7feaadc8d637930874ff5dcc0195aeaec",
+    "assets/vanguard-v2-inline.js": "cb038aab792de1321d53be6b08df0c258a0897288db894c4a3edb11cac5cd8cf"
+  }
+}

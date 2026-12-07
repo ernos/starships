@@ -1,1 +1,7 @@
 commit-message.md
+.npm-cache/
+server/node_modules/
+server/public/
+server/data/
+server/.env
+.soak*.log
