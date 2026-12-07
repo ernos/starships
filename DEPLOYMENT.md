@@ -146,6 +146,11 @@ sudo ln -s /etc/nginx/sites-available/starships.yourdev.net \
 sudo rm -f /etc/nginx/sites-enabled/default   # optional, avoids a stray default
 sudo nginx -t
 sudo systemctl reload nginx
+
+
+# Fixing the permissions of directories so nginx can access them
+sudo chmod +x /opt /opt/void-lance /opt/void-lance/app /opt/void-lance/app/server /opt/void-lance/app/server/public
+sudo chmod -R o+rX /opt/void-lance/app/server/public
 ```
 
 The config does three things:
