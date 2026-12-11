@@ -1,7 +1,9 @@
-commit-message.md
+commit-message*
 .npm-cache/
 server/node_modules/
 server/public/
 server/data/
 server/.env
 .soak*.log
+shots/
+tools/
