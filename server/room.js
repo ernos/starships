@@ -699,6 +699,7 @@ class Room {
       cruise: this.config.flight.playerSpeed * mult,
       boost: this.config.flight.boostSpeed * mult,
       maxThrottle: 1.25,
+      throttleRate: this.config.flight.throttleRate,
       yawRate: this.config.flight.yawRate,
       pitchRate: this.config.flight.pitchRate
     };

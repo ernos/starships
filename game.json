@@ -20,6 +20,7 @@
     "hearts": 5,
     "playerSpeed": 15,
     "boostSpeed": 55,
+    "throttleRate": 1.275,
     "yawRate": 1.55,
     "pitchRate": 1.2,
     "laserDamage": 2.5,

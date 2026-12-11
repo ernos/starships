@@ -27,6 +27,9 @@
     hearts: 5,
     playerSpeed: 34,
     boostSpeed: 55,
+    /* How fast W / S sweep the throttle (units of throttle per second).
+     * 1.275 = 50% faster than the old 0.85: full throttle in ~0.8s. */
+    throttleRate: 1.275,
     yawRate: 1.55,
     pitchRate: 1.2,
     laserDamage: 2.5,
@@ -1192,6 +1195,28 @@
     '#vl-hud .thr i.red{left:80%;background:linear-gradient(90deg,#ff8a3c,#ff3b30);',
     'box-shadow:0 0 14px rgba(255,70,40,.9)}',
     '#vl-hud .thr u{position:absolute;left:80%;top:-3px;bottom:-3px;width:1px;background:rgba(255,255,255,.45)}',
+    /* Centre-screen thrust column: the big, unmissable read-out of how hard
+     * the ship is accelerating, right next to the reticle. */
+    '#vl-hud #vl-thrMid{position:absolute;left:50%;top:50%;transform:translateY(-50%);',
+    'margin-left:clamp(72px,15vmin,180px);display:flex;flex-direction:column;align-items:center;gap:.45em;',
+    'pointer-events:none;z-index:2}',
+    '#vl-hud #vl-thrMid .tm-val{font-weight:800;font-size:clamp(12px,1.9vmin,20px);letter-spacing:.08em;',
+    'color:#9ff4ff;text-shadow:0 0 16px rgba(94,242,255,.85);white-space:nowrap}',
+    '#vl-hud #vl-thrMid .tm-track{position:relative;width:clamp(10px,1.7vmin,18px);height:clamp(96px,21vmin,190px);',
+    'border-radius:4px;background:rgba(8,26,54,.6);border:1px solid rgba(94,242,255,.5);',
+    'box-shadow:0 0 22px rgba(40,160,255,.28),inset 0 0 14px rgba(0,0,0,.55);overflow:hidden}',
+    '#vl-hud #vl-thrMid .tm-track i{position:absolute;left:0;right:0;bottom:0;height:0;',
+    'background:linear-gradient(0deg,#2ad7ff,#8bffe8);box-shadow:0 0 14px rgba(90,240,255,.85)}',
+    '#vl-hud #vl-thrMid .tm-track i.red{bottom:80%;background:linear-gradient(0deg,#ff8a3c,#ff3b30);',
+    'box-shadow:0 0 18px rgba(255,70,40,.95)}',
+    '#vl-hud #vl-thrMid .tm-track u{position:absolute;left:0;right:0;bottom:80%;height:1px;background:rgba(255,255,255,.55)}',
+    '#vl-hud #vl-thrMid .tm-lab{font-size:clamp(8px,1.05vmin,12px);letter-spacing:.26em;color:#7fe9ff;opacity:.9;',
+    'text-shadow:0 0 10px rgba(94,242,255,.5);white-space:nowrap}',
+    '#vl-hud #vl-thrMid .tm-dirs{display:flex;gap:.55em;font-size:clamp(9px,1.35vmin,15px);color:rgba(120,200,240,.3)}',
+    '#vl-hud #vl-thrMid .tm-dirs span.on{color:#8bffe8;text-shadow:0 0 14px rgba(139,255,232,.95)}',
+    '#vl-hud #vl-thrMid.accel .tm-track{border-color:rgba(139,255,232,.95);',
+    'box-shadow:0 0 34px rgba(90,240,255,.6),inset 0 0 14px rgba(0,0,0,.45)}',
+    '#vl-hud.touch #vl-thrMid{margin-left:clamp(60px,13vmin,150px)}',
     '#vl-hud #vl-toast{position:absolute;left:50%;top:63%;transform:translateX(-50%);font-weight:800;',
     'letter-spacing:.24em;white-space:nowrap;opacity:0;transition:opacity .2s}',
     '#vl-hud #vl-markers{position:absolute;inset:0}',
@@ -1397,6 +1422,10 @@
     '<div class="panel br"><div class="label">Missiles</div><div class="msl" id="vl-missiles"></div>' +
     '<div id="vl-lock">NO LOCK</div><div id="vl-combo"></div></div>' +    '<div id="vl-boss"><div class="label">Dreadnought</div><div class="bar"><i id="vl-bossbar"></i></div></div>' +
     '<div id="vl-reticle"><i class="h l"></i><i class="h r"></i><i class="dot"></i></div>' +
+    '<div id="vl-thrMid"><div class="tm-val" id="vl-thrMidVal">100%</div>' +
+    '<div class="tm-track"><i id="vl-thrMidBase"></i><i id="vl-thrMidRed" class="red"></i><u></u></div>' +
+    '<div class="tm-lab">THRUST</div>' +
+    '<div class="tm-dirs"><span id="vl-thrMidUp">▲</span><span id="vl-thrMidDn">▼</span></div></div>' +
     '<div id="vl-markers"></div>' +
     '<div id="vl-chevrons"></div>' +
     '<div id="vl-lockcone"></div>' +
@@ -1491,6 +1520,9 @@
     chevronPool.push({ el: chv, arrow: chArrow, label: chLabel });
   }
   var thrBase = $('vl-thrBase'), thrRed = $('vl-thrRed'), thrVal = $('vl-thrVal');
+  var thrMid = $('vl-thrMid'), thrMidVal = $('vl-thrMidVal');
+  var thrMidBase = $('vl-thrMidBase'), thrMidRed = $('vl-thrMidRed');
+  var thrMidUp = $('vl-thrMidUp'), thrMidDn = $('vl-thrMidDn');
   var bossWrap = $('vl-boss'), bossBar = $('vl-bossbar');
   var reticle = $('vl-reticle'), bracket = $('vl-bracket'), bracketText = $('vl-bracket-text');
   var markersEl = $('vl-markers');
@@ -2108,6 +2140,7 @@
       cruise: R.playerSpeed * sp,
       boost: R.boostSpeed * sp,
       maxThrottle: THR_MAX,
+      throttleRate: R.throttleRate,
       yawRate: R.yawRate,
       pitchRate: R.pitchRate
     };
@@ -3640,7 +3673,7 @@
       // inverted pitch: W / ↑ pushes the nose down, S / ↓ pulls it up
       // ---- throttle: W / S dial it, Shift burns straight to max
       var thrustIn = ((keys.thrustUp ? 1 : 0) - (keys.thrustDown ? 1 : 0)) + thrustHeld;
-      if (thrustIn) throttle = clamp(throttle + clamp(thrustIn, -1, 1) * 0.85 * dt, 0, THR_MAX);
+      if (thrustIn) throttle = clamp(throttle + clamp(thrustIn, -1, 1) * R.throttleRate * dt, 0, THR_MAX);
       if (keys.boost) throttle = THR_MAX;
 
       var kp = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
@@ -4576,6 +4609,26 @@
       thrVal.__t = label;
       thrVal.textContent = label;
       thrVal.style.color = throttle > 1.01 ? '#ff6a4d' : '#9ff4ff';
+    }
+    // The centre-screen column repeats the same numbers vertically so the
+    // pilot can read the acceleration without looking away from the reticle.
+    var midBase = Math.min(throttle, 1) / THR_MAX * 100;
+    if (thrMidBase.__h !== midBase) { thrMidBase.__h = midBase; thrMidBase.style.height = midBase.toFixed(1) + '%'; }
+    var midRed = Math.max(0, throttle - 1) / THR_MAX * 100;
+    if (thrMidRed.__h !== midRed) { thrMidRed.__h = midRed; thrMidRed.style.height = midRed.toFixed(1) + '%'; }
+    if (thrMidVal.__t !== label) {
+      thrMidVal.__t = label;
+      thrMidVal.textContent = label;
+      thrMidVal.style.color = throttle > 1.01 ? '#ff6a4d' : '#9ff4ff';
+    }
+    // W / S lights the matching arrow so the pilot sees which way the
+    // throttle is being pushed (keyboard or the touch THR+ / THR- buttons).
+    var dir = ((keys.thrustUp ? 1 : 0) - (keys.thrustDown ? 1 : 0)) + thrustHeld;
+    if (thrMid.__d !== dir) {
+      thrMid.__d = dir;
+      thrMidUp.classList.toggle('on', dir > 0);
+      thrMidDn.classList.toggle('on', dir < 0);
+      thrMid.classList.toggle('accel', dir !== 0);
     }
   }
 

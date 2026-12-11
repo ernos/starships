@@ -122,7 +122,9 @@ function loadConfig(overrides) {
     playerSpeed: rules.playerSpeed || 15,
     boostSpeed: rules.boostSpeed || 55,
     yawRate: rules.yawRate || 1.55,
-    pitchRate: rules.pitchRate || 1.2
+    pitchRate: rules.pitchRate || 1.2,
+    // How fast the throttle sweeps under W / S, shared by client and server.
+    throttleRate: rules.throttleRate || 1.275
   };
 
   // Weapon/energy values come from the top-level rules block (game.json owns
