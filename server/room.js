@@ -867,20 +867,8 @@ class Room {
     };
     let dir = { x: fwd.x, y: fwd.y, z: fwd.z };
 
-    // Gentle convergence toward the locked target, matching the offline gun.
-    const lock = player.lockTargetId ? this.players.get(player.lockTargetId) : null;
-    if (lock && lock.alive) {
-      const tx = lock.state.pos.x - origin.x;
-      const ty = lock.state.pos.y - origin.y;
-      const tz = lock.state.pos.z - origin.z;
-      const len = Math.hypot(tx, ty, tz) || 1;
-      const nx = tx / len, ny = ty / len, nz = tz / len;
-      if (nx * fwd.x + ny * fwd.y + nz * fwd.z > 0.9) {
-        dir = { x: fwd.x * 0.5 + nx * 0.5, y: fwd.y * 0.5 + ny * 0.5, z: fwd.z * 0.5 + nz * 0.5 };
-        const dl = Math.hypot(dir.x, dir.y, dir.z) || 1;
-        dir.x /= dl; dir.y /= dl; dir.z /= dl;
-      }
-    }
+    // The gun flies straight down the crosshair: no target snapping (the
+    // seekers home, the guns do not). The pilot leads the shot themselves.
 
     const id = this.nextShotId++;
     this.bolts.push({

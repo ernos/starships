@@ -123,10 +123,11 @@ function think(room, bot, dt, now) {
   // drifting phantom offset, then filtered through its reaction lag.
   //
   // The phantom is the accuracy handicap that actually bites: the bot steers
-  // and fires at the phantom, so its nose (and therefore its bolts, even with
-  // the gun's lock convergence) is a few degrees off. The lag makes it shoot
-  // where a moving target *was*. A fresh target snaps the aim point, otherwise
-  // the bot would fly at a ghost from wherever it used to be.
+  // and fires at the phantom, so its nose (and therefore its bolts, which fly
+  // straight down the crosshair like the player's) is a few degrees off. The
+  // lag makes it shoot where a moving target *was*. A fresh target snaps the
+  // aim point, otherwise the bot would fly at a ghost from wherever it used
+  // to be.
   if (target) {
     const tx = target.state.pos.x;
     const ty = target.state.pos.y;

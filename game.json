@@ -27,7 +27,7 @@
     "fireInterval": 0.095,
     "energyMax": 100,
     "energyCost": 5,
-    "energyRegen": 15,
+    "energyRegen": 30,
     "missileAmmo": 3,
     "missileMax": 4,
     "missileDamage": 30,

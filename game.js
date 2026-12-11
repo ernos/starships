@@ -192,6 +192,8 @@
   var UP = new THREE.Vector3(0, 1, 0);
   var RIGHT = new THREE.Vector3(1, 0, 0);
   var tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3(), tmpC = new THREE.Vector3();
+  var tmpD = new THREE.Vector3(), tmpE = new THREE.Vector3();
+  var ZERO_VEL = new THREE.Vector3();
   var tmpQ = new THREE.Quaternion(), tmpQ2 = new THREE.Quaternion();
   var tmpM = new THREE.Matrix4();
   var euler = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -1189,6 +1191,20 @@
     '#vl-hud .chev.boss b{color:#ff9aa7}',
     '#vl-hud #vl-lockcone{position:absolute;left:50%;top:50%;border-radius:50%;',
     'border:1px dashed rgba(255,196,110,.32);opacity:0;transition:opacity .2s;pointer-events:none}',
+    /* Aim-ahead pip: the spot to put the crosshair on so a straight bolt
+     * meets a moving hostile. A dashed line ties it to the hostile itself. */
+    '#vl-hud #vl-lead{position:absolute;left:0;top:0;width:1.8em;height:1.8em;margin:-.9em 0 0 -.9em;',
+    'border:1px solid rgba(255,214,120,.95);border-radius:2px;opacity:0;transition:opacity .12s;',
+    'box-shadow:0 0 12px rgba(255,190,90,.45),inset 0 0 10px rgba(255,190,90,.2);pointer-events:none}',
+    '#vl-hud #vl-lead:before,#vl-hud #vl-lead:after{content:"";position:absolute;background:rgba(255,222,140,.95);',
+    'box-shadow:0 0 6px rgba(255,200,110,.8)}',
+    '#vl-hud #vl-lead:before{left:50%;top:-.5em;width:1px;height:.45em;margin-left:-.5px}',
+    '#vl-hud #vl-lead:after{left:-.5em;top:50%;width:.45em;height:1px;margin-top:-.5px}',
+    '#vl-hud #vl-lead b{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:.2em;',
+    'font-size:.66em;font-weight:700;color:#ffd98a;white-space:nowrap;text-shadow:0 0 8px rgba(255,190,90,.8)}',
+    '#vl-hud #vl-leadline{position:absolute;left:0;top:0;height:1px;width:0;opacity:0;',
+    'transform-origin:0 50%;pointer-events:none;',
+    'background:repeating-linear-gradient(90deg,rgba(255,214,120,.75) 0 5px,transparent 5px 10px)}',
     '#vl-hud #vl-lockcone.on{opacity:1}',
     '#vl-hud #vl-lockcone.locked{border-color:rgba(255,95,168,.55);border-style:solid;',
     'box-shadow:0 0 26px rgba(255,70,150,.18) inset,0 0 18px rgba(255,70,150,.14)}',
@@ -1443,6 +1459,8 @@
     '<div class="tm-lab">THRUST</div>' +
     '<div class="tm-dirs"><span id="vl-thrMidUp">▲</span><span id="vl-thrMidDn">▼</span></div></div>' +
     '<div id="vl-markers"></div>' +
+    '<div id="vl-leadline"></div>' +
+    '<div id="vl-lead"><b></b></div>' +
     '<div id="vl-chevrons"></div>' +
     '<div id="vl-lockcone"></div>' +
     '<div id="vl-toast"></div>' +
@@ -1556,6 +1574,7 @@
   var thrMidUp = $('vl-thrMidUp'), thrMidDn = $('vl-thrMidDn');
   var bossWrap = $('vl-boss'), bossBar = $('vl-bossbar');
   var reticle = $('vl-reticle'), bracket = $('vl-bracket'), bracketText = $('vl-bracket-text');
+  var leadEl = $('vl-lead'), leadText = leadEl.querySelector('b'), leadLineEl = $('vl-leadline');
   var markersEl = $('vl-markers');
   var markerPool = [];
   for (var mki = 0; mki < 10; mki++) {
@@ -1597,7 +1616,10 @@
   var invulnerable = 0, shakeBase = 0, bannerTimer = 0, damageTimer = 0, hitTimer = 0;
   var healFlash = 0, healPips = 0;   // green pulse on the hull pips after a repair
   var missileCooldown = 0;
-  var aimTarget = null;              // laser convergence only
+  var aimTarget = null;              // hostile nearest the nose (aim-ahead pip)
+  var leadTarget = null;             // hostile the aim-ahead pip is drawn for
+  var leadPoint = new THREE.Vector3();// where to shoot to intercept it
+  var leadOffset = 0;                // metres ahead of the hostile's current spot
   var lockProgress = 0;              // 0..1 seeker solution
   var lockState = 'idle';            // idle | tracking | locked
   var lockBeepCd = 0, noLockFlash = 0;
@@ -1986,7 +2008,9 @@
       vertical: rnd(-16, 16),
       wobble: rnd(0, 6.28),
       dead: false,
-      fireFlash: 0
+      fireFlash: 0,
+      // last frame's velocity, so the HUD can work out where to shoot ahead
+      vel: new THREE.Vector3()
     };
     e.quat.setFromRotationMatrix(tmpM.lookAt(e.pos, player.pos, UP));
     node.quaternion.copy(e.quat);
@@ -2124,7 +2148,7 @@
     score = 0; level = 1; combo = 0; comboBest = 1; hearts = maxHearts();
     energy = R.energyMax; missiles = R.missileAmmo;
     elapsed = 0; invulnerable = 1.2; shake = 0; waveCleared = false; waveTimer = 0;
-    damageTimer = 0; hitTimer = 0; lockTarget = null; lockProgress = 0; lockState = 'idle'; aimTarget = null; noLockFlash = 0;
+    damageTimer = 0; hitTimer = 0; lockTarget = null; lockProgress = 0; lockState = 'idle'; aimTarget = null; leadTarget = null; noLockFlash = 0;
     startedAt = performance.now();
     autoInput.yaw = 0; autoInput.pitch = 0; autoInput.fire = false;
     player.pos.set(0, 0, 0);
@@ -2224,7 +2248,7 @@
     energy = R.energyMax; missiles = R.missileAmmo;
     combo = 0; comboBest = 1; elapsed = 0; startedAt = performance.now();
     invulnerable = 0; shake = 0; damageTimer = 0; hitTimer = 0;
-    lockTarget = null; lockProgress = 0; lockState = 'idle'; aimTarget = null; noLockFlash = 0;
+    lockTarget = null; lockProgress = 0; lockState = 'idle'; aimTarget = null; leadTarget = null; noLockFlash = 0;
     netPending.length = 0; netLastAck = -1; netAccum = 0; netSeenVersion = 0; netSeq = 0;
     netLastPhase = '';
     netDead = false; netQueued = false; netSpectateId = 0; netSpectateName = '';
@@ -3305,6 +3329,15 @@
       ' · A/D yaw · Q/E or ←/→ roll · SHIFT boost · SPACE lasers · F missiles · P pause';
   }
 
+  /* The lead pip only means something once the pilot has seen it move ahead
+   * of a crossing hostile, so the first sector says so out loud. */
+  var leadTipShown = false;
+  function showLeadTip() {
+    if (leadTipShown) return;
+    leadTipShown = true;
+    showToast('AMBER BOX = SHOOT AHEAD OF A CROSSING SHIP', '#ffc25c');
+  }
+
   /* Single player: the offline run. In the online shell the pilot is already
    * holding a socket, so drop the link first and fly the offline game. */
   function startSinglePlayer() {
@@ -3727,6 +3760,10 @@
     player.quat.normalize();
   }
   function shipForward(out) { return out.copy(FORWARD).applyQuaternion(updateRenderQuat()); }
+  /* Lasers fire straight down the crosshair — no target snapping, unlike the
+   * seekers, which home. The pilot has to put the pip on the hostile; the
+   * aim-ahead pip in the HUD shows where to put it for a moving ship. */
+  var LASER_SPEED = 400;
   function fireLaser() {
     if (energy < R.energyCost) return;
     energy -= R.energyCost;
@@ -3736,20 +3773,34 @@
     player.muzzle = (player.muzzle + 1) % 2;
     var side = player.muzzle === 0 ? -1 : 1;
     var origin = tmpC.copy(player.pos).addScaledVector(right, side * 1.0).addScaledVector(fwd, 2.4);
-    var speed = 400;
-    var shotDir = fwd.clone();
+    // The crosshair *is* the camera's optical axis, so shoot along it. The
+    // bolt is converged onto that axis at the range of the hostile under the
+    // pip (100m otherwise), which keeps the muzzle offset from dragging the
+    // shot off the pip at the range that matters.
+    tmpD.set(0, 0, -1).applyQuaternion(camera.quaternion);
+    var converge = 100;
     if (aimTarget) {
-      // small convergence assist so lining up the reticle is enough
-      var toTarget = aimTarget.pos.clone().sub(origin).normalize();
-      var aimDot = shotDir.dot(toTarget);
-      if (aimDot > 0.9) shotDir.lerp(toTarget, 0.66).normalize();
+      var aimDist = aimTarget.pos.distanceTo(player.pos);
+      if (aimDist > 20 && aimDist < 400) converge = aimDist;
     }
+    var shotDir = tmpE.copy(camClean).addScaledVector(tmpD, converge).sub(origin).normalize();
     bolts.push({
-      pos: origin.clone(), vel: shotDir.multiplyScalar(speed),
+      pos: origin.clone(), vel: shotDir.clone().multiplyScalar(LASER_SPEED),
       life: 1.7, friendly: true, dmg: R.laserDamage * damageMult(), length: 9, width: 1.15, color: 0x8ef7ff
     });
     spawnParticle(origin.x, origin.y, origin.z, fwd.x * 12, fwd.y * 12, fwd.z * 12, 0.12, 0.7, C.ice, 4);
     sfxLaser();
+  }
+  /* The classic lead point: where the hostile will be when a bolt fired now
+   * arrives. Solves |target(t) - muzzle| = laserSpeed * t by iteration. */
+  function leadPointFor(target, out) {
+    var vel = target.vel || ZERO_VEL;
+    var t = target.pos.distanceTo(player.pos) / LASER_SPEED;
+    for (var i = 0; i < 4; i++) {
+      out.copy(target.pos).addScaledVector(vel, t);
+      t = out.distanceTo(player.pos) / LASER_SPEED;
+    }
+    return out.copy(target.pos).addScaledVector(vel, t);
   }
   function launchMissile() {
     if (ONLINE) return;
@@ -3903,6 +3954,9 @@
 
       // ---- enemy AI
       for (var i = enemies.length - 1; i >= 0; i--) updateEnemy(enemies[i], dt, t);
+
+      // ---- aim-ahead pip: where to shoot to hit a moving hostile
+      updateLeadPip();
       if (waveCleared === false && enemies.length === 0 && phase === 'playing') {
         waveCleared = true;
         waveTimer = 2.6;
@@ -4066,16 +4120,18 @@
     var keep = Math.cos(R.lockKeepCone * Math.PI / 180);
     lockFwd.copy(FORWARD).applyQuaternion(updateRenderQuat());
 
-    // guns keep a gentle convergence assist on whatever is nearest the nose
+    // The hostile nearest the crosshair: the aim-ahead pip is drawn for it,
+    // and it sets the range the guns converge on.
     aimTarget = null;
     var bestAim = 0.9;
+    tmpD.set(0, 0, -1).applyQuaternion(camera.quaternion);
     for (var a = 0; a < enemies.length; a++) {
       var ea = enemies[a];
       if (ea.warp > 0.25) continue;
       lockTo.copy(ea.pos).sub(player.pos);
       var da = lockTo.length();
       if (da > 340) continue;
-      var dota = lockTo.divideScalar(da).dot(lockFwd);
+      var dota = lockTo.divideScalar(da).dot(tmpD);
       if (dota > bestAim) { bestAim = dota; aimTarget = ea; }
     }
 
@@ -4153,6 +4209,24 @@
       blip(1520, 0.035, 'sine', 0.012);
     }
     noLockFlash = Math.max(0, noLockFlash - dt);
+  }
+
+  /* Aim-ahead pip. The lasers fly straight down the crosshair, so a hostile
+   * that is crossing has to be led: the pip marks the spot the bolt has to
+   * pass through to meet it. It follows the hostile nearest the nose — the
+   * one the pilot is pointing at — and a dashed line ties it back to the
+   * hostile's current position. */
+  function updateLeadPip() {
+    var target = aimTarget || lockTarget;
+    if (!target || target.dead || target.warp > 0.25) {
+      leadTarget = null;
+      leadOffset = 0;
+      return;
+    }
+    leadPointFor(target, leadPoint);
+    leadTarget = target;
+    leadOffset = leadPoint.distanceTo(target.pos);
+    if (level <= 1 && leadOffset > 4) showLeadTip();
   }
 
   function updateEnemy(e, dt, t) {
@@ -4237,6 +4311,7 @@
     var desiredSpeed = e.speed * speedMul;
     if (dist > 135 && e.mode !== 'break' && e.type !== 'boss') desiredSpeed *= 1.3;
     if (e.warp > 0) desiredSpeed = 0;
+    e.vel.copy(efwd).multiplyScalar(desiredSpeed);
     e.pos.addScaledVector(efwd, desiredSpeed * dt);
 
     // keep fighters inside a sane envelope around the player
@@ -4545,6 +4620,9 @@
   var camLook = new THREE.Vector3(0, 0, -20);
   var camUp = new THREE.Vector3(0, 1, 0);
   var camFov = 64;
+  /* Camera position without the hit shake: the guns aim down the optical axis
+   * of this pose, so a shaking camera must not shake the aim. */
+  var camClean = new THREE.Vector3(0, 6, 18);
 
   function placeCamera(dt, now) {
     var q = updateRenderQuat();
@@ -4571,6 +4649,7 @@
 
     var sh = shake + (phase === 'lost' ? 0.4 : 0);
     camera.position.copy(camPos);
+    camClean.copy(camPos);
     if (sh > 0.001) {
       camera.position.x += (Math.random() - 0.5) * sh * 1.6;
       camera.position.y += (Math.random() - 0.5) * sh * 1.6;
@@ -4691,6 +4770,42 @@
       }
     } else {
       bracket.style.opacity = '0';
+    }
+    // aim-ahead pip: the spot the crosshair has to cover to hit a moving
+    // hostile, with a dashed line back to where that hostile is right now
+    if (leadTarget) {
+      projV.copy(leadPoint).project(camera);
+      if (projV.z < 1) {
+        var lx = (projV.x * 0.5 + 0.5) * window.innerWidth;
+        var ly = (-projV.y * 0.5 + 0.5) * window.innerHeight;
+        leadEl.style.opacity = '1';
+        leadEl.style.transform = 'translate(' + lx.toFixed(0) + 'px,' + ly.toFixed(0) + 'px)';
+        var llabel = 'LEAD ' + Math.round(leadOffset) + 'm';
+        if (leadText.__t !== llabel) { leadText.__t = llabel; leadText.textContent = llabel; }
+        projV.copy(leadTarget.pos).project(camera);
+        if (projV.z < 1) {
+          var tx = (projV.x * 0.5 + 0.5) * window.innerWidth;
+          var ty = (-projV.y * 0.5 + 0.5) * window.innerHeight;
+          var ldx = lx - tx, ldy = ly - ty;
+          var llen = Math.sqrt(ldx * ldx + ldy * ldy);
+          if (llen > 6) {
+            leadLineEl.style.opacity = '1';
+            leadLineEl.style.width = llen.toFixed(0) + 'px';
+            leadLineEl.style.transform = 'translate(' + tx.toFixed(0) + 'px,' + ty.toFixed(0) + 'px) rotate(' +
+              (Math.atan2(ldy, ldx) * 180 / Math.PI).toFixed(1) + 'deg)';
+          } else {
+            leadLineEl.style.opacity = '0';
+          }
+        } else {
+          leadLineEl.style.opacity = '0';
+        }
+      } else {
+        leadEl.style.opacity = '0';
+        leadLineEl.style.opacity = '0';
+      }
+    } else {
+      leadEl.style.opacity = '0';
+      leadLineEl.style.opacity = '0';
     }
     // hostile target markers
     var used = 0;
@@ -5117,6 +5232,7 @@
   };
 
   // Studio autopilot hook: steer at the nearest hostile, hold fire when lined up.
+  var tmpLead = new THREE.Vector3();
   window.__autoplay = function (state) {
     if (!state || ONLINE) return;
     if (phase === 'title') {
@@ -5151,7 +5267,9 @@
       autoInput.yaw = 0; autoInput.pitch = 0; autoInput.fire = false;
       return;
     }
-    var dir = target.pos.clone().sub(player.pos).normalize();
+    // Lead the shot the way a gunner does: aim at the spot the hostile will
+    // be when the bolt gets there, not at where it is now.
+    var dir = leadPointFor(target, tmpLead).sub(player.pos).normalize();
     var inv = player.quat.clone().invert();
     dir.applyQuaternion(inv);
     var aligned = dir.z < 0 ? Math.hypot(dir.x, dir.y) : 2;
@@ -5161,7 +5279,8 @@
     throttle = range > 95 ? 1.15 : (range < 32 ? 0.78 : 1);
     // target behind the tail: pick a side and swing around instead of stalling
     if (dir.z > 0 && Math.hypot(dir.x, dir.y) < 0.35) autoInput.yaw = dir.x >= 0 ? -0.9 : 0.9;
-    autoInput.fire = aligned < 0.42;
+    // the guns fly straight now, so only shoot when the pip really is on
+    autoInput.fire = aligned < 0.16;
     if (aligned < 0.15 && missiles > 0 && lockState === 'locked' && Math.random() < 0.3) launchMissile();
   };
 
