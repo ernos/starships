@@ -33,6 +33,9 @@
     yawRate: 1.55,
     pitchRate: 1.2,
     laserDamage: 2.5,
+    /* How much of a hull's radius a bolt has to pass through to count as a
+     * hit. Below 1 the shot has to land on the hull the pilot can see. */
+    laserHitScale: 0.75,
     fireInterval: 0.095,
     energyMax: 100,
     energyCost: 2.6,
@@ -1158,7 +1161,7 @@
     '#vl-hud #vl-reticle .dot{position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1.5px;border-radius:50%;background:#eafeff;box-shadow:0 0 10px #5ef2ff}',
     '#vl-hud #vl-reticle.locked:before,#vl-hud #vl-reticle.locked:after,#vl-hud #vl-reticle.locked .h{background:rgba(255,110,170,.95);box-shadow:0 0 10px rgba(255,80,160,.9)}',
     '#vl-hud #vl-reticle.hit{transform:scale(1.35)}',
-    '#vl-hud #vl-bracket{position:absolute;left:0;top:0;width:3.4em;height:3.4em;margin:-1.7em 0 0 -1.7em;',
+    '#vl-hud #vl-bracket{position:absolute;left:0;top:0;width:3.4em;height:3.4em;margin:-50% 0 0 -50%;',
     'border:1px solid rgba(255,110,170,.9);border-radius:3px;opacity:0;transition:opacity .12s;',
     'box-shadow:0 0 14px rgba(255,80,160,.5),inset 0 0 14px rgba(255,80,160,.25)}',
     '#vl-hud #vl-bracket span{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:.25em;',
@@ -3774,19 +3777,28 @@
     var side = player.muzzle === 0 ? -1 : 1;
     var origin = tmpC.copy(player.pos).addScaledVector(right, side * 1.0).addScaledVector(fwd, 2.4);
     // The crosshair *is* the camera's optical axis, so shoot along it. The
-    // bolt is converged onto that axis at the range of the hostile under the
-    // pip (100m otherwise), which keeps the muzzle offset from dragging the
-    // shot off the pip at the range that matters.
+    // bolt is spent where the pilot is shooting — the aim-ahead pip when
+    // there is one — so it dies on the crosshair instead of sailing past it.
     tmpD.set(0, 0, -1).applyQuaternion(camera.quaternion);
     var converge = 100;
     if (aimTarget) {
       var aimDist = aimTarget.pos.distanceTo(player.pos);
-      if (aimDist > 20 && aimDist < 400) converge = aimDist;
+      if (aimDist > 20 && aimDist < 400) {
+        converge = aimDist;
+        if (leadTarget === aimTarget) {
+          var pipDist = leadPoint.distanceTo(player.pos);
+          if (pipDist > 20 && pipDist < 400) converge = pipDist;
+        }
+      }
     }
     var shotDir = tmpE.copy(camClean).addScaledVector(tmpD, converge).sub(origin).normalize();
     bolts.push({
       pos: origin.clone(), vel: shotDir.clone().multiplyScalar(LASER_SPEED),
-      life: 1.7, friendly: true, dmg: R.laserDamage * damageMult(), length: 9, width: 1.15, color: 0x8ef7ff
+      // The bolt is spent when it reaches the crosshair: it dies at the
+      // convergence point instead of sailing past it and crossing the other
+      // barrel's bolt on the way out.
+      life: converge / LASER_SPEED + 0.015,
+      friendly: true, dmg: R.laserDamage * damageMult(), length: 9, width: 1.15, color: 0x8ef7ff
     });
     spawnParticle(origin.x, origin.y, origin.z, fwd.x * 12, fwd.y * 12, fwd.z * 12, 0.12, 0.7, C.ice, 4);
     sfxLaser();
@@ -4213,11 +4225,11 @@
 
   /* Aim-ahead pip. The lasers fly straight down the crosshair, so a hostile
    * that is crossing has to be led: the pip marks the spot the bolt has to
-   * pass through to meet it. It follows the hostile nearest the nose — the
-   * one the pilot is pointing at — and a dashed line ties it back to the
+   * pass through to meet it. It follows the hostile nearest the crosshair —
+   * the one the pilot is pointing at — and a dashed line ties it back to the
    * hostile's current position. */
   function updateLeadPip() {
-    var target = aimTarget || lockTarget;
+    var target = aimTarget;
     if (!target || target.dead || target.warp > 0.25) {
       leadTarget = null;
       leadOffset = 0;
@@ -4430,7 +4442,11 @@
         for (var e = 0; e < enemies.length; e++) {
           var en = enemies[e];
           if (en.warp > 0.25) continue;
-          if (closestOnSegment(prev, b.pos, en.pos, tmpC) < (en.radius + 0.7) * (en.radius + 0.7)) {
+          // The bolt has to pass through the hull, not through the space the
+          // hull occupies in the abstract: a fraction of the hull radius
+          // keeps the shot honest against what the pilot can actually see.
+          var hr = en.radius * R.laserHitScale;
+          if (closestOnSegment(prev, b.pos, en.pos, tmpC) < hr * hr) {
             damageEnemy(en, b.dmg, b.pos);
             hit = true;
             break;
@@ -4758,6 +4774,17 @@
       if (tmpA.z < 1) {
         var sx = (tmpA.x * 0.5 + 0.5) * window.innerWidth;
         var sy = (-tmpA.y * 0.5 + 0.5) * window.innerHeight;
+        // The box frames the hull it marks, so it grows and shrinks with the
+        // target instead of hovering at a fixed size the pilot cannot trust.
+        var bpx = (window.innerHeight / 2) / Math.tan(camera.fov * Math.PI / 360);
+        var bdist = Math.max(1, lockTarget.pos.distanceTo(player.pos));
+        var brad = Math.atan(lockTarget.radius / bdist) * bpx;
+        var bsize = clamp(brad * 2 + 8, 18, 200);
+        if (bracket.__w !== bsize) {
+          bracket.__w = bsize;
+          bracket.style.width = bsize + 'px';
+          bracket.style.height = bsize + 'px';
+        }
         bracket.style.opacity = '1';
         bracket.style.transform = 'translate(' + sx.toFixed(0) + 'px,' + sy.toFixed(0) + 'px)';
         if (bracket.__cls !== lockState) { bracket.__cls = lockState; bracket.className = lockState; }
@@ -5065,7 +5092,10 @@
       boltU.normalize();
       boltX.crossVectors(boltU, boltN).normalize();
       boltBasis.makeBasis(boltX, boltU, boltN);
-      boltDummy.position.copy(b.pos);
+      // The streak trails behind the bolt: its nose is the bolt itself, so the
+      // shot reads as one straight line reaching the target rather than a
+      // glowing bar that appears to touch the hull before it does.
+      boltDummy.position.copy(b.pos).addScaledVector(boltU, -b.length * 0.5);
       boltDummy.quaternion.setFromRotationMatrix(boltBasis);
       boltDummy.scale.set(b.width, b.length, 1);
       boltDummy.updateMatrix();
@@ -5232,7 +5262,7 @@
   };
 
   // Studio autopilot hook: steer at the nearest hostile, hold fire when lined up.
-  var tmpLead = new THREE.Vector3();
+  var tmpLead = new THREE.Vector3(), tmpLeadDir = new THREE.Vector3(), tmpCamAxis = new THREE.Vector3();
   window.__autoplay = function (state) {
     if (!state || ONLINE) return;
     if (phase === 'title') {
@@ -5269,9 +5299,10 @@
     }
     // Lead the shot the way a gunner does: aim at the spot the hostile will
     // be when the bolt gets there, not at where it is now.
-    var dir = leadPointFor(target, tmpLead).sub(player.pos).normalize();
+    leadPointFor(target, tmpLead);
+    tmpLeadDir.copy(tmpLead).sub(player.pos).normalize();
     var inv = player.quat.clone().invert();
-    dir.applyQuaternion(inv);
+    var dir = tmpA.copy(tmpLeadDir).applyQuaternion(inv);
     var aligned = dir.z < 0 ? Math.hypot(dir.x, dir.y) : 2;
     autoInput.yaw = clamp(-dir.x * 5.5, -1, 1);
     autoInput.pitch = clamp(dir.y * 5.5, -1, 1);
@@ -5279,8 +5310,12 @@
     throttle = range > 95 ? 1.15 : (range < 32 ? 0.78 : 1);
     // target behind the tail: pick a side and swing around instead of stalling
     if (dir.z > 0 && Math.hypot(dir.x, dir.y) < 0.35) autoInput.yaw = dir.x >= 0 ? -0.9 : 0.9;
-    // the guns fly straight now, so only shoot when the pip really is on
-    autoInput.fire = aligned < 0.16;
+    // The guns fly straight down the crosshair, and the crosshair is the
+    // camera's axis — which lags the nose in a turn. So the trigger waits
+    // until the *camera* is on the pip, not just the ship.
+    tmpCamAxis.set(0, 0, -1).applyQuaternion(camera.quaternion);
+    var camOn = tmpLeadDir.dot(tmpCamAxis) > 0.996;
+    autoInput.fire = aligned < 0.16 && camOn;
     if (aligned < 0.15 && missiles > 0 && lockState === 'locked' && Math.random() < 0.3) launchMissile();
   };
 

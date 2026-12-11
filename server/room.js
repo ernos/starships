@@ -935,7 +935,7 @@ class Room {
       for (const target of this.players.values()) {
         if (!target.alive || target.spectator || target.id === b.ownerId) continue;
         if (segmentSphere(px, py, pz, b.pos.x, b.pos.y, b.pos.z,
-          target.state.pos.x, target.state.pos.y, target.state.pos.z, 2.6)) {
+          target.state.pos.x, target.state.pos.y, target.state.pos.z, 2.0)) {
           hit = target;
           break;
         }

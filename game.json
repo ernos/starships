@@ -24,6 +24,7 @@
     "yawRate": 1.55,
     "pitchRate": 1.2,
     "laserDamage": 2.5,
+    "laserHitScale": 0.75,
     "fireInterval": 0.095,
     "energyMax": 100,
     "energyCost": 5,
