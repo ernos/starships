@@ -81,6 +81,14 @@ sudo find /opt/void-lance/app/server/public -type f -exec chmod 644 {} \;
 `game.js`, `shared/`, `online/` and the three.js runtime in `dist/index.html`.
 `dist/index.html` is committed, so the VPS does not need the Game Studio tools.
 
+> **The site root must serve `server/public/index.html` — the online client.**
+> It is the only build that carries the net transport (`online/net.js`) and a
+> CSP that allows the WebSocket. Do **not** copy the studio build
+> (`dist/index.html`) over it: that build has `connect-src 'none'` and no
+> transport, so a pilot who lands on it cannot join a round and the main
+> menu's MULTIPLAYER button has nowhere to send them. `npm run build` always
+> rewrites `server/public`, so running it repairs the deployment.
+
 If the repository is private, use a read-only GitHub deploy key instead of an
 HTTPS clone:
 
@@ -244,6 +252,31 @@ The online build reads the live `game.js`, so it does not strictly need a fresh
 `dist/index.html` for the client, but `dist/index.html` must exist because the
 build extracts the three.js runtime from it.
 
+### Verify the deployment
+
+```bash
+cd /opt/void-lance/app/server
+sudo -u voidlance npm run verify -- https://starships.yourdev.net
+```
+
+It checks the three things multiplayer needs and exits non-zero if any of them
+is off:
+
+```text
+checking https://starships.yourdev.net
+
+  ok  GET /            -> 200 (online client)
+  ok  GET /healthz     -> 200 (client: multiplayer)
+  ok  WebSocket /ws    -> room answered (welcome)
+
+multiplayer should work.
+```
+
+`GET /` must report **online client** — that is the page the menu's
+MULTIPLAYER button joins from. `GET /healthz` reports the same thing from the
+server's side (`"client":"multiplayer"`), so the operator can see which build
+is deployed without opening a browser.
+
 ### Soak before you announce the URL
 
 ```bash
@@ -344,3 +377,6 @@ Then keep the existing nginx TLS block pointed at the issued certificate.
 | Browser says `ws://` connection refused | page must be HTTPS so `location.protocol` makes it `wss://`; check redirect |
 | Wallets/upgrades reset after restart | check `STORE_PATH`, directory ownership/mode, and `journalctl -u void-lance` for store write errors |
 | All-time board empty | profiles only enter it after a completed round; check `/leaderboard` and the store file |
+| MULTIPLAYER reloads the page forever | the site root serves the offline studio build instead of the online client: run `npm run build` in `server/` on the host, then `npm run verify -- <url>` |
+| MULTIPLAYER says "not served from this page" | same cause — that page has no net transport, so it cannot open a link to the sector |
+| `/healthz` says `"client":"single-player"` | `server/public/index.html` is the studio build; `npm run build` in `server/` regenerates the online client |

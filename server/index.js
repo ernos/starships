@@ -60,6 +60,19 @@ function serveStatic(req, res, pathname) {
   });
 }
 
+/* 'multiplayer' when the public dir holds the online shell (with the net
+ * transport), 'single-player' when the offline studio build was copied over
+ * it, 'missing' when there is no index.html at all. */
+function servedClient() {
+  try {
+    const html = fs.readFileSync(path.join(PUBLIC_DIR, 'index.html'), 'utf8');
+    if (html.indexOf('VL_ONLINE_SHELL') >= 0) return 'multiplayer';
+    return 'single-player';
+  } catch (error) {
+    return 'missing';
+  }
+}
+
 function createApp(overrides) {
   const config = loadConfig(overrides);
   const store = config.noStore ? null : createStore(config.storePath);
@@ -70,7 +83,14 @@ function createApp(overrides) {
     try { url = new URL(req.url, 'http://localhost'); } catch (error) { res.writeHead(400); res.end(); return; }
 
     if (url.pathname === '/healthz') {
-      sendJson(res, 200, room.health());
+      const health = room.health();
+      // Which client is being served from the public dir? The online shell
+      // (server/public/index.html) carries the net transport; the offline
+      // studio build does not, and a pilot who lands on it cannot join a
+      // round. Worth surfacing: it is the difference between "multiplayer is
+      // broken" and "the wrong client is deployed".
+      health.client = servedClient();
+      sendJson(res, 200, health);
       return;
     }
     if (url.pathname === '/state') {
@@ -261,4 +281,4 @@ if (require.main === module) {
   process.on('SIGINT', () => app.close(() => process.exit(0)));
 }
 
-module.exports = { createApp };
+module.exports = { createApp, servedClient };
