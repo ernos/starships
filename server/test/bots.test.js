@@ -23,11 +23,15 @@ function withFixedRng(value, fn) {
   try { return fn(); } finally { Math.random = original; }
 }
 
-/* A room with one human and one bot, placed by hand, both in LIVE. */
+/* A room with one human and one bot, placed by hand, both in LIVE.
+ *
+ * The aim and trigger dials are pinned here so these tests describe the
+ * botSkill dial itself, not whatever aim tuning game.json happens to ship. */
 function duelConfig(overrides) {
   let now = 1000;
   const config = loadConfig(Object.assign({
-    freezeSeconds: 1, botFill: 2, maxPlayers: 6, startingCredits: 0
+    freezeSeconds: 1, botFill: 2, maxPlayers: 6, startingCredits: 0,
+    botFireCone: 0.975, botAimError: 0.05
   }, overrides || {}));
   const room = new Room(config, { now: () => now });
   const pa = room.addPlayer(fakeWs(), 'Alpha', 'ta');
