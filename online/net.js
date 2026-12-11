@@ -77,6 +77,7 @@
     ready: sendReady,
     leave: leave,
     rejoin: rejoin,
+    setName: setName,
     sampleRemote: sampleRemote,
     serverNow: serverNow,
     drainEvents: drainEvents
@@ -115,7 +116,7 @@
     ws.onopen = function () {
       reconnectDelay = 600;
       NET.status = 'joining';
-      send({ t: 'join', name: NET.name, token: NET.token, ver: PROTOCOL });
+      send({ t: 'join', name: storageGet('vl-online-name') || NET.name, token: NET.token, ver: PROTOCOL });
       startPing();
     };
 
@@ -204,6 +205,15 @@
 
   function sendReady() {
     return send({ t: 'ready' });
+  }
+
+  /* Change the pilot name. The name is read from storage at join time, so a
+   * name set while the link is already up takes effect on the next join. */
+  function setName(value) {
+    var text = String(value == null ? '' : value).replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16);
+    if (!text) return;
+    NET.name = text;
+    storageSet('vl-online-name', text);
   }
 
   function sendBuy(item) {

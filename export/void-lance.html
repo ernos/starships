@@ -5360,6 +5360,8 @@ void main() {
     '#vl-hud .tl .num{font-size:2.5em;letter-spacing:.04em}',
     '#vl-hud .row{display:flex;gap:.8em;align-items:baseline;margin-top:.32em}',
     '#vl-hud .row .k{color:#7fe9ff;opacity:.55;font-size:.8em}',
+    '#vl-hud .row #vl-pilot-name{max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;',
+    'font-weight:800;color:#eafcff;letter-spacing:.06em}',
     '#vl-hud .tr{right:clamp(10px,1.6vmin,22px);top:clamp(10px,1.6vmin,22px);padding:.6em}',
     '#vl-hud canvas#vl-radar{display:block;width:9.2em;height:9.2em}',
     '#vl-hud .bl{left:clamp(10px,1.6vmin,22px);bottom:clamp(10px,1.6vmin,22px);min-width:13em}',
@@ -5616,6 +5618,19 @@ void main() {
     '#vl-hud #vl-menu .opt-state{flex:0 0 auto;min-width:4.6em;padding:.32em .6em;border-radius:8px;text-align:center;',
     'font-weight:800;letter-spacing:.16em;color:#062033;background:linear-gradient(180deg,#8bffe8,#2ad7ff)}',
     '#vl-hud #vl-menu .opt-state.off{color:#cfe6f5;background:rgba(120,170,210,.20)}',
+    '#vl-hud #vl-menu #vl-opt-name-state{max-width:11em;font-size:.8em;overflow:hidden;',
+    'text-overflow:ellipsis;white-space:nowrap}',
+    '#vl-hud #vl-menu .name-edit{display:none;margin-top:.6em;gap:.5em;align-items:center}',
+    '#vl-hud #vl-menu .name-edit.on{display:flex}',
+    '#vl-hud #vl-menu .name-edit input{flex:1 1 auto;min-width:0;padding:.62em .8em;border-radius:10px;font:inherit;',
+    'font-weight:800;letter-spacing:.16em;color:#062033;border:1px solid rgba(94,242,255,.75);outline:none;',
+    'background:linear-gradient(180deg,#8bffe8,#2ad7ff);text-align:center}',
+    '#vl-hud #vl-menu .name-edit input:focus{box-shadow:0 0 24px rgba(40,190,255,.6)}',
+    '#vl-hud #vl-menu .name-edit button{padding:.62em 1em;border-radius:10px;font:inherit;font-weight:800;letter-spacing:.16em;',
+    'cursor:pointer;pointer-events:auto;color:#dff6ff;border:1px solid rgba(94,242,255,.45);',
+    'background:linear-gradient(180deg,rgba(14,44,84,.7),rgba(5,14,30,.66))}',
+    '#vl-hud #vl-menu .name-edit button:hover{border-color:rgba(94,242,255,.95);box-shadow:0 0 22px rgba(40,180,255,.35)}',
+    '#vl-hud #vl-menu .name-hint{margin:.5em 0 0;font-size:.76em;letter-spacing:.1em;color:#9fc4dc;text-align:left}',
     '#vl-hud #vl-menu .menu-note{margin:.9em 0 0;font-size:.82em;line-height:1.6;color:#9fc4dc;text-align:left}',
     '#vl-hud #vl-menu .menu-note b{color:#9ff4ff}',
     '#vl-hud #vl-menu .menu-status{margin:0;padding:.7em .9em;border-radius:10px;border:1px solid rgba(94,242,255,.25);',
@@ -5646,6 +5661,7 @@ void main() {
     '<div class="panel tl"><div class="label" id="vl-sector-label">Sector</div><div class="num" id="vl-sector">01</div>' +
     '<div class="row"><span class="k" id="vl-hostiles-label">HOSTILES</span><span id="vl-hostiles">3</span></div>' +
     '<div class="row"><span class="k">SCORE</span><span id="vl-score">0</span></div>' +
+    '<div class="row"><span class="k">PILOT</span><span id="vl-pilot-name">PILOT</span></div>' +
     '<div class="row"><span class="k">CREDITS</span><span class="credits" id="vl-credits">$0</span></div>' +
     '<div class="row"><span class="k">HDG</span><span id="vl-hdg">000°</span></div></div>' +
     '<div class="panel tr"><canvas id="vl-radar" width="184" height="184"></canvas></div>' +
@@ -5697,6 +5713,16 @@ void main() {
     '<span class="opt-desc">Flips the ↑ / ↓ pitch axis. Pitch is inverted by default (↑ pushes the nose down); ' +
     'turn this on and ↑ pulls the nose up instead.</span></span>' +
     '<span class="opt-state off" id="vl-opt-pitch-state">OFF</span></div>' +
+    '<div class="menu-row" data-row="name"><span class="opt-name">PLAYER NAME' +
+    '<span class="opt-desc">The name on your ship\'s nameplate and on the sector leaderboard. ' +
+    'Up to 16 characters. Remembered on this device.</span></span>' +
+    '<span class="opt-state" id="vl-opt-name-state">PILOT</span></div>' +
+    '<div class="name-edit" id="vl-name-edit">' +
+    '<input type="text" id="vl-opt-name-input" maxlength="16" autocomplete="off" spellcheck="false" ' +
+    'aria-label="Player name" placeholder="YOUR NAME">' +
+    '<button type="button" id="vl-opt-name-save">SAVE</button>' +
+    '<button type="button" id="vl-opt-name-random">RANDOM</button></div>' +
+    '<p class="name-hint" id="vl-name-hint" style="display:none">ENTER saves the name · ESC cancels.</p>' +
     '<p class="menu-note">Your choice is remembered on this device.</p>' +
     '<div class="keys"><span><b>W / S</b> thrust up / down</span><span><b>↑ / ↓</b> pitch</span>' +
     '<span><b>A / D</b> yaw</span><span><b>← / →</b> roll</span>' +
@@ -5735,6 +5761,11 @@ void main() {
   var menuMultiLinkEl = $('vl-menu-multi-link'), menuFootEl = $('vl-menu-foot');
   var menuTitleEl = $('vl-menu-title');
   var optPitchEl = null, optPitchStateEl = $('vl-opt-pitch-state');
+  var optNameEl = null, optNameStateEl = $('vl-opt-name-state');
+  var nameEditEl = $('vl-name-edit'), nameInputEl = $('vl-opt-name-input');
+  var nameSaveBtn = $('vl-opt-name-save'), nameRandomBtn = $('vl-opt-name-random');
+  var nameHintEl = $('vl-name-hint');
+  var pilotNameEl = $('vl-pilot-name');
   var tmpHdg = new THREE.Vector3();
   var headingEl = 0;
   var hullEl = $('vl-hull'), energyEl = $('vl-energy'), energyBar = $('vl-energyBar');
@@ -7289,7 +7320,8 @@ void main() {
   var MENU_SERVER = (R.online && R.online.serverUrl) || 'https://starships.yourdev.net';
   var BASE_RADAR_RANGE = R.radarRange;   // the online room widens it; restore on the way back
   var SETTINGS_KEY = 'dsh-game-studio:void-lance:settings';
-  var settings = { invertPitch: false };
+  var DEFAULT_NAME = 'PILOT';
+  var settings = { invertPitch: false, playerName: DEFAULT_NAME };
   var menuScreen = 'main';      // main | settings | multi
   var menuIndex = 0;            // highlighted row of the current screen
   var menuSuppressed = false;   // deep link (?play=multi): skip straight to the join
@@ -7297,16 +7329,39 @@ void main() {
   var multiNavigating = false;  // already handed the page over to the server
   var multiBlocked = false;     // the sector client is not served from this page
 
+  /* The pilot name is free text, so it is trimmed and stripped of anything the
+   * sector server would refuse (control characters and angle brackets). */
+  function sanitizeName(value) {
+    var text = String(value == null ? '' : value).replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim();
+    if (text.length > 16) text = text.slice(0, 16);
+    return text;
+  }
+
   function loadSettings() {
     try {
       var raw = window.localStorage.getItem(SETTINGS_KEY);
       if (!raw) return;
       var parsed = JSON.parse(raw);
       if (parsed && typeof parsed.invertPitch === 'boolean') settings.invertPitch = parsed.invertPitch;
+      if (parsed && typeof parsed.playerName === 'string') {
+        var name = sanitizeName(parsed.playerName);
+        if (name) settings.playerName = name;
+      }
     } catch (e) { /* sandboxed hosts throw */ }
   }
   function saveSettings() {
     try { window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) { /* sandboxed */ }
+  }
+
+  /* The pilot name is also the sector client's join name: it is written to the
+   * online storage key so the next join (and the next page load) uses it. */
+  function applyPlayerName() {
+    var name = settings.playerName;
+    try { window.localStorage.setItem('vl-online-name', name); } catch (e) { /* sandboxed */ }
+    if (window.VL_NET) {
+      if (typeof window.VL_NET.setName === 'function') window.VL_NET.setName(name);
+      else if (window.VL_NET.name !== name) window.VL_NET.name = name;
+    }
   }
 
   function menuOpen() { return phase === 'title' && !menuSuppressed; }
@@ -7330,7 +7385,7 @@ void main() {
 
   /* The rows the pilot can move through on the current screen. */
   function menuRows() {
-    if (menuScreen === 'settings') return ['pitch', 'back'];
+    if (menuScreen === 'settings') return ['pitch', 'name', 'back'];
     if (menuScreen === 'multi') return ['open-multi', 'back'];
     return ['single', 'multi', 'settings'];
   }
@@ -7359,7 +7414,9 @@ void main() {
     if (optPitchEl) optPitchEl.classList.toggle('sel', menuScreen === 'settings' && active === 'pitch');
     optPitchStateEl.textContent = settings.invertPitch ? 'ON' : 'OFF';
     optPitchStateEl.classList.toggle('off', !settings.invertPitch);
-    menuFootEl.innerHTML = 'BEST <b>' + best + '</b> · ' +
+    if (optNameEl) optNameEl.classList.toggle('sel', menuScreen === 'settings' && active === 'name');
+    if (optNameStateEl) optNameStateEl.textContent = settings.playerName;
+    menuFootEl.innerHTML = 'BEST <b>' + best + '</b> · ' + settings.playerName + ' · ' +
       (settings.invertPitch ? 'PITCH FLIPPED' : 'PITCH NORMAL') + ' · M MUTE';
     if (menuScreen === 'multi') updateMultiStatus();
   }
@@ -7393,6 +7450,50 @@ void main() {
     updateHintText();
     blip(settings.invertPitch ? 980 : 520, 0.12, 'triangle', 0.05, 1400);
     renderMenu();
+  }
+
+  /* --- the pilot name editor -------------------------------------------
+   * The name is edited in a real text field, so it works with a keyboard, a
+   * phone keyboard and a mouse. The field lives outside the menu rows, so a
+   * click in it never trips the row handler. */
+  function nameEditorOpen() { return !!(nameEditEl && nameEditEl.classList.contains('on')); }
+
+  function openNameEditor() {
+    if (!nameEditEl) return;
+    nameEditEl.classList.add('on');
+    if (nameHintEl) nameHintEl.style.display = '';
+    if (nameInputEl) {
+      nameInputEl.value = settings.playerName;
+      nameInputEl.focus();
+      try { nameInputEl.setSelectionRange(0, nameInputEl.value.length); } catch (e) { /* older browsers */ }
+    }
+    blip(760, 0.1, 'triangle', 0.04, 1200);
+    renderMenu();
+  }
+
+  function closeNameEditor() {
+    if (nameEditEl) nameEditEl.classList.remove('on');
+    if (nameHintEl) nameHintEl.style.display = 'none';
+    renderMenu();
+  }
+
+  /* Commit the typed name: empty input falls back to the default callsign. */
+  function commitName() {
+    var text = sanitizeName(nameInputEl ? nameInputEl.value : '');
+    if (!text) text = DEFAULT_NAME;
+    settings.playerName = text;
+    saveSettings();
+    applyPlayerName();
+    closeNameEditor();
+    blip(940, 0.12, 'triangle', 0.05, 1500);
+  }
+
+  function randomName() {
+    var pool = ['NOVA', 'RAVEN', 'ECHO', 'VECTOR', 'ONYX', 'ZENITH', 'HALO', 'DRIFT', 'AURORA', 'QUARTZ'];
+    var pick = pool[Math.floor(Math.random() * pool.length)] + '-' +
+      String(Math.floor(Math.random() * 900) + 100);
+    if (nameInputEl) nameInputEl.value = pick;
+    blip(660, 0.1, 'triangle', 0.04, 1200);
   }
 
   /* The bottom hint line has to tell the truth about the pitch axis. */
@@ -7469,14 +7570,23 @@ void main() {
     if (row === 'multi') { joinMultiplayer(); return; }
     if (row === 'settings') { openSettings(); return; }
     if (row === 'pitch') { toggleInvertPitch(); return; }
+    if (row === 'name') { openNameEditor(); return; }
     if (row === 'open-multi') { openSectorTab(); return; }
-    if (row === 'back') { menuScreen = 'main'; menuIndex = 0; multiNavigating = false; renderMenu(); return; }
+    if (row === 'back') { closeNameEditor(); menuScreen = 'main'; menuIndex = 0; multiNavigating = false; renderMenu(); return; }
   }
 
   function menuKey(event) {
     var code = event.code;
+    /* While the name field has focus it owns the keyboard: typing must not
+     * navigate the menu, ENTER saves and ESC cancels. */
+    if (event.target && (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA')) {
+      if (code === 'Enter' || code === 'NumpadEnter') { commitName(); event.preventDefault(); }
+      else if (code === 'Escape') { closeNameEditor(); event.preventDefault(); }
+      return;
+    }
     if (code === 'Escape') {
-      if (menuScreen !== 'main') { menuScreen = 'main'; menuIndex = 0; renderMenu(); }
+      if (nameEditorOpen()) { closeNameEditor(); event.preventDefault(); return; }
+      if (menuScreen !== 'main') { closeNameEditor(); menuScreen = 'main'; menuIndex = 0; renderMenu(); }
       event.preventDefault();
       return;
     }
@@ -7528,6 +7638,7 @@ void main() {
   /* Menu wiring: clicks and taps on the panel, plus the card buttons. */
   if (menuWrap) {
     optPitchEl = menuSettingsEl.querySelector('[data-row="pitch"]');
+    optNameEl = menuSettingsEl.querySelector('[data-row="name"]');
     menuWrap.addEventListener('click', function (event) {
       var node = event.target;
       while (node && node !== menuWrap) {
@@ -7544,6 +7655,31 @@ void main() {
       }
     });
   }
+  /* The name field: SAVE commits, RANDOM fills a callsign, and a change event
+   * (the pilot tabbed away) commits too, so a phone never loses the name. */
+  if (nameSaveBtn) {
+    nameSaveBtn.addEventListener('click', function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      commitName();
+    });
+  }
+  if (nameRandomBtn) {
+    nameRandomBtn.addEventListener('click', function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      randomName();
+      if (nameInputEl) nameInputEl.focus();
+    });
+  }
+  if (nameInputEl) {
+    nameInputEl.addEventListener('change', function () {
+      if (nameEditorOpen()) commitName();
+    });
+    nameInputEl.addEventListener('blur', function () {
+      if (nameEditorOpen()) commitName();
+    });
+  }
   card.addEventListener('click', function (event) {
     var node = event.target;
     while (node && node !== card) {
@@ -7557,6 +7693,7 @@ void main() {
     }
   });
   loadSettings();
+  applyPlayerName();
   updateHintText();
 
   /* ----------------------------------------------------------------- 14. INPUT */
@@ -7570,6 +7707,13 @@ void main() {
     ShiftLeft: 'boost', ShiftRight: 'boost', Space: 'fire'
   };
   window.addEventListener('keydown', function (event) {
+    var tag = event.target && event.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') {
+      // A text field owns the keyboard: only the menu gets to see the keys,
+      // and it ignores everything but ENTER and ESC.
+      if (menuOpen()) menuKey(event);
+      return;
+    }
     if (event.code === 'KeyM') { muted = !muted; return; }
     if (menuOpen()) {
       // The main menu owns the keyboard while it is up: no thrust, no restart.
@@ -8676,6 +8820,7 @@ void main() {
     setText(hostilesEl, 'hostiles', ONLINE ? String(NET.alive || 0) : String(enemies.length));
     setText(scoreEl, 'score', String(score));
     setText(creditsEl, 'credits', '$' + dollars);
+    if (pilotNameEl) setText(pilotNameEl, 'pilotName', settings.playerName.toUpperCase());
     // horizontal heading — makes yaw input readable in empty space
     var sf = shipForward(tmpHdg);
     if (Math.hypot(sf.x, sf.z) > 0.15) {
