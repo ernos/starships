@@ -60,6 +60,18 @@ function main() {
     assets: {}
   };
 
+  // Say it out loud when the public dir held the offline studio build: that
+  // build has no net transport, so a pilot who lands on it cannot join a
+  // round (and the menu would send them in circles).
+  try {
+    const previous = fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8');
+    if (previous.indexOf('VL_ONLINE_SHELL') < 0) {
+      console.log('[build] replacing the offline studio build with the online client');
+    }
+  } catch (error) {
+    /* no previous build — nothing to report */
+  }
+
   fs.rmSync(PUBLIC, { recursive: true, force: true });
   fs.mkdirSync(PUBLIC, { recursive: true });
 
@@ -84,6 +96,7 @@ function main() {
 </head><body><canvas id="game" tabindex="0"></canvas>
 <script src="/vendor/three.js"></script>
 <script>window.GAME = ${JSON.stringify(game)};</script>
+<script>window.VL_ONLINE_SHELL = true;</script>
 <script src="/shared/flight.js"></script>
 <script src="/online/net.js"></script>
 <script src="/online/ui.js"></script>
@@ -92,6 +105,7 @@ function main() {
 `;
 
   fs.writeFileSync(path.join(PUBLIC, 'index.html'), html);
+  console.log('[build]   index.html carries the online-client marker (VL_ONLINE_SHELL)');
   fs.mkdirSync(path.join(PUBLIC, 'vendor'), { recursive: true });
   fs.writeFileSync(path.join(PUBLIC, 'vendor', 'three.js'), threeSource);
   copy(path.join(ROOT, 'game.js'), path.join(PUBLIC, 'game.js'));

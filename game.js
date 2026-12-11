@@ -1447,7 +1447,8 @@
     '<p class="menu-note">The multiplayer sector lives on <a class="menu-link" id="vl-menu-multi-link" ' +
     'href="https://starships.yourdev.net" target="_blank" rel="noopener">starships.yourdev.net</a>. ' +
     'Pilots share one arena, refit between rounds and settle it in a free-for-all.</p>' +
-    '<div class="menu-list"><button type="button" class="menu-item" data-row="back">BACK</button></div>' +
+    '<div class="menu-list"><button type="button" class="menu-item" data-row="open-multi">OPEN THE SECTOR ↗</button>' +
+    '<button type="button" class="menu-item" data-row="back">BACK</button></div>' +
     '</div>' +
     '<div class="menu-foot" id="vl-menu-foot"></div>' +
     '</div></div>' +
@@ -3015,6 +3016,7 @@
   var menuSuppressed = false;   // deep link (?play=multi): skip straight to the join
   var netWanted = false;        // the pilot asked for the multiplayer sector
   var multiNavigating = false;  // already handed the page over to the server
+  var multiBlocked = false;     // the sector client is not served from this page
 
   function loadSettings() {
     try {
@@ -3038,10 +3040,19 @@
     if (overlay) overlay.style.display = visible ? '' : 'none';
   }
 
+  /* Is the sector client served from the page we are already on? Then there is
+   * nowhere to hop to: this build has no transport, and reloading ourselves
+   * would only loop. */
+  function samePage(url) {
+    var here = String(window.location.href).split('#')[0].split('?')[0].replace(/\/+$/, '');
+    var there = String(url).split('#')[0].split('?')[0].replace(/\/+$/, '');
+    return here === there;
+  }
+
   /* The rows the pilot can move through on the current screen. */
   function menuRows() {
     if (menuScreen === 'settings') return ['pitch', 'back'];
-    if (menuScreen === 'multi') return ['back'];
+    if (menuScreen === 'multi') return ['open-multi', 'back'];
     return ['single', 'multi', 'settings'];
   }
 
@@ -3077,7 +3088,11 @@
   function updateMultiStatus() {
     if (!menuMultiStatusEl) return;
     var text;
-    if (!NET) {
+    if (multiBlocked) {
+      text = 'MULTIPLAYER IS NOT SERVED FROM THIS PAGE · this is the single-player build, ' +
+        'so it cannot open a link to the sector. The multiplayer client has to be deployed ' +
+        'at ' + MENU_SERVER.replace(/^https?:\/\//, '') + '.';
+    } else if (!NET) {
       text = multiNavigating
         ? 'OPENING THE MULTIPLAYER SECTOR…'
         : 'THE MULTIPLAYER SECTOR IS HOSTED AT ' + MENU_SERVER.replace(/^https?:\/\//, '');
@@ -3134,16 +3149,34 @@
       renderMenu();
       return;
     }
+    var url = MENU_SERVER.replace(/\/+$/, '') + '/?play=multi';
+    if (menuMultiLinkEl) menuMultiLinkEl.setAttribute('href', url);
+    if (samePage(url)) {
+      // The sector address is this very page and this page has no transport:
+      // the multiplayer client is simply not deployed here. Say that instead
+      // of reloading the same document forever.
+      multiBlocked = true;
+      multiNavigating = false;
+      updateMultiStatus();
+      renderMenu();
+      return;
+    }
+    multiBlocked = false;
     multiNavigating = true;
     updateMultiStatus();
     renderMenu();
-    var url = MENU_SERVER.replace(/\/+$/, '') + '/?play=multi';
-    if (menuMultiLinkEl) menuMultiLinkEl.setAttribute('href', url);
     // Give the panel one frame to paint the status line before the hop.
     window.setTimeout(function () {
       if (!multiNavigating) return;
       try { window.location.href = url; } catch (e) { /* blocked host */ }
     }, 250);
+  }
+
+  /* Last resort when the sector client is not reachable from this page: open
+   * it in a separate tab so the pilot can get there by hand. */
+  function openSectorTab() {
+    var url = MENU_SERVER.replace(/\/+$/, '') + '/?play=multi';
+    try { window.open(url, '_blank', 'noopener'); } catch (e) { /* popup blocked */ }
   }
 
   function openSettings() {
@@ -3157,6 +3190,7 @@
     if (row === 'multi') { joinMultiplayer(); return; }
     if (row === 'settings') { openSettings(); return; }
     if (row === 'pitch') { toggleInvertPitch(); return; }
+    if (row === 'open-multi') { openSectorTab(); return; }
     if (row === 'back') { menuScreen = 'main'; menuIndex = 0; multiNavigating = false; renderMenu(); return; }
   }
 
