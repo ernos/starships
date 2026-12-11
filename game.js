@@ -44,6 +44,9 @@
     lockKeepCone: 30,
     bossEvery: 5,
     radarRange: 120,
+    /* Seconds the "SECTOR CLEAR" prompt waits before the dock opens itself.
+     * The pilot can still press ENTER / tap to open it right away. */
+    dockAutoDelay: 5,
     seed: 11,
     /* Enemy scaling — see difficultyFor() in §11. Sectors 1–3 start well below
      * par, then every stat climbs per sector; all of it is re-tunable here. */
@@ -1462,6 +1465,8 @@
   var dockWrap = $('vl-dock'), dockItemsEl = $('vl-dock-items'), dockFundsEl = $('vl-dock-funds');
   var dockSubEl = $('vl-dock-sub'), dockLaunchBtn = $('vl-dock-launch');
   var dockReadyWrap = $('vl-ready'), dockBtn = $('vl-dock-btn');
+  var dockBtnSpan = dockBtn.querySelector('span');   // the prompt line: countdown text lives here
+  var DOCK_PROMPT = 'PRESS ENTER OR TAP TO OPEN';
   var menuWrap = $('vl-menu'), menuListEl = $('vl-menu-list'), menuSettingsEl = $('vl-menu-settings');
   var menuMultiEl = $('vl-menu-multi'), menuMultiStatusEl = $('vl-menu-multi-status');
   var menuMultiLinkEl = $('vl-menu-multi-link'), menuFootEl = $('vl-menu-foot');
@@ -1522,6 +1527,10 @@
   var phase = 'title', paused = false, score = 0, best = 0, level = 1, combo = 0, comboBest = 1;
   var hearts = R.hearts, energy = R.energyMax, missiles = R.missileAmmo;
   var waveCleared = false, waveTimer = 0, dockReady = false, startedAt = 0, elapsed = 0, fps = 60;
+  /* Auto-dock countdown: seconds left before the Starship Dock opens itself
+   * after a sector is cleared. dockAutoTick is the last whole second shown
+   * on the prompt, so the label is rewritten only when it actually changes. */
+  var dockAutoLeft = 0, dockAutoTick = -1;
   var invulnerable = 0, shakeBase = 0, bannerTimer = 0, damageTimer = 0, hitTimer = 0;
   var healFlash = 0, healPips = 0;   // green pulse on the hull pips after a repair
   var missileCooldown = 0;
@@ -2938,6 +2947,9 @@
     if (phase !== 'playing') return false;
     if (!dockReady && !force) return false;
     dockReady = false;
+    dockAutoLeft = 0;
+    dockAutoTick = -1;
+    dockBtnSpan.textContent = DOCK_PROMPT;
     dockReadyWrap.classList.remove('on');
     phase = 'dock';
     paused = false;
@@ -3692,7 +3704,25 @@
         // choosing to dock. Nothing advances until the prompt is used.
         if (waveTimer <= 0 && !dockReady) {
           dockReady = true;
+          dockAutoLeft = R.dockAutoDelay;
+          dockAutoTick = -1;
           dockReadyWrap.classList.add('on');
+        }
+      }
+      /* The dock opens itself after the countdown. The prompt still works
+       * meanwhile: pressing ENTER or tapping opens it right away and cancels
+       * the timer. */
+      if (dockReady && phase === 'playing' && !ONLINE) {
+        if (R.dockAutoDelay <= 0) {
+          openDock();
+        } else {
+          dockAutoLeft -= dt;
+          var tick = Math.ceil(dockAutoLeft);
+          if (tick !== dockAutoTick) {
+            dockAutoTick = tick;
+            dockBtnSpan.textContent = tick > 0 ? 'DOCK OPENS IN ' + tick + 's' : DOCK_PROMPT;
+          }
+          if (dockAutoLeft <= 0) openDock();
         }
       }
 

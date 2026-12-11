@@ -34,6 +34,7 @@
     "overhaulChance": 0.05,
     "bossEvery": 5,
     "radarRange": 360,
+    "dockAutoDelay": 5,
     "seed": 11,
     "lockTime": 0.5,
     "lockCone": 15,
