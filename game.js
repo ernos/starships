@@ -102,7 +102,11 @@
       hull: 100, maxHullStep: 20, laserDamage: 9, missileDamage: 40, energyRegen: 18,
       startingCredits: 250, killReward: 150, assistReward: 50, assistScore: 30, leaderBounty: 100,
       walletCap: 5000, keepWallet: true, keepUpgrades: true,
-      suddenDeathAt: 480, suddenDeathSeconds: 120, readySkip: true
+      suddenDeathAt: 480, suddenDeathSeconds: 120, readySkip: true,
+      /* Where the multiplayer client lives. The offline build cannot open a
+       * socket (the studio CSP forbids it), so MULTIPLAYER sends the pilot to
+       * this address, which serves the same game with the net transport. */
+      serverUrl: 'https://starships.yourdev.net'
     },
     /* Visual battle-damage bands, as a fraction of maximum hull. At or below
      * these ratios the Vanguard shows scorch marks, then smoke, then fire. */
@@ -1318,6 +1322,53 @@
     '#vl-hud #vl-dock-btn span{display:block;margin-top:.35em;font-size:.78em;letter-spacing:.18em;color:#b8dcf2;opacity:.85}',
     '#vl-hud #vl-dock-btn i{display:block;margin-top:.45em;font-style:normal;font-size:.82em;font-weight:800;',
     'letter-spacing:.2em;color:#ffd166}',
+    /* Main menu — the first screen a pilot sees. Three doors: single player,
+     * multiplayer and the settings panel. */
+    '#vl-hud #vl-menu{position:absolute;inset:0;display:none;align-items:center;justify-content:center;z-index:10;',
+    'pointer-events:auto;background:radial-gradient(ellipse at center,rgba(4,12,28,.42),rgba(1,3,10,.78));',
+    'backdrop-filter:blur(2px)}',
+    '#vl-hud #vl-menu.on{display:flex}',
+    '#vl-hud #vl-menu .menu-panel{width:min(92vw,600px);max-height:94vh;overflow:auto;padding:clamp(16px,3vmin,34px);',
+    'border:1px solid rgba(94,242,255,.34);border-radius:18px;',
+    'background:linear-gradient(180deg,rgba(7,20,42,.95),rgba(2,6,16,.93));',
+    'box-shadow:0 0 70px rgba(30,150,255,.25),inset 0 0 60px rgba(30,120,255,.07);text-align:center}',
+    '#vl-hud #vl-menu .menu-kicker{font-size:.72em;letter-spacing:.5em;color:#5ef2ff;opacity:.75}',
+    '#vl-hud #vl-menu h1{margin:.3em 0 0;font-size:clamp(22px,4.4vmin,50px);letter-spacing:.28em;color:#f2feff;font-weight:800;',
+    'text-shadow:0 0 30px rgba(94,242,255,.6),0 0 80px rgba(94,242,255,.22)}',
+    '#vl-hud #vl-menu .menu-list{display:flex;flex-direction:column;gap:.5em;margin:1.2em 0 0}',
+    '#vl-hud #vl-menu .menu-item{pointer-events:auto;cursor:pointer;padding:.8em 1.2em;border-radius:12px;font:inherit;',
+    'font-weight:800;letter-spacing:.22em;color:#dff6ff;border:1px solid rgba(94,242,255,.32);',
+    'background:linear-gradient(180deg,rgba(14,44,84,.68),rgba(5,14,30,.64));',
+    'transition:border-color .12s,transform .12s,background .12s}',
+    '#vl-hud #vl-menu .menu-item:hover,#vl-hud #vl-menu .menu-item.sel{border-color:rgba(94,242,255,.95);',
+    'background:linear-gradient(180deg,rgba(28,86,150,.82),rgba(8,22,46,.74));transform:translateY(-1px);',
+    'box-shadow:0 0 26px rgba(40,180,255,.35);color:#eafcff;text-shadow:0 0 14px rgba(94,242,255,.65)}',
+    '#vl-hud #vl-menu .menu-sub{display:none;margin-top:1.1em;text-align:left}',
+    '#vl-hud #vl-menu .menu-sub.on{display:block}',
+    '#vl-hud #vl-menu .menu-row{display:flex;align-items:center;justify-content:space-between;gap:1em;padding:.7em .9em;',
+    'border:1px solid rgba(94,242,255,.25);border-radius:10px;background:rgba(10,28,56,.5);cursor:pointer;pointer-events:auto}',
+    '#vl-hud #vl-menu .menu-row.sel{border-color:rgba(94,242,255,.9);box-shadow:0 0 22px rgba(40,180,255,.30)}',
+    '#vl-hud #vl-menu .opt-name{font-weight:800;letter-spacing:.12em;color:#eafcff}',
+    '#vl-hud #vl-menu .opt-desc{display:block;margin-top:.35em;font-weight:400;letter-spacing:.04em;font-size:.78em;',
+    'color:#8fb8d2;line-height:1.5}',
+    '#vl-hud #vl-menu .opt-state{flex:0 0 auto;min-width:4.6em;padding:.32em .6em;border-radius:8px;text-align:center;',
+    'font-weight:800;letter-spacing:.16em;color:#062033;background:linear-gradient(180deg,#8bffe8,#2ad7ff)}',
+    '#vl-hud #vl-menu .opt-state.off{color:#cfe6f5;background:rgba(120,170,210,.20)}',
+    '#vl-hud #vl-menu .menu-note{margin:.9em 0 0;font-size:.82em;line-height:1.6;color:#9fc4dc;text-align:left}',
+    '#vl-hud #vl-menu .menu-note b{color:#9ff4ff}',
+    '#vl-hud #vl-menu .menu-status{margin:0;padding:.7em .9em;border-radius:10px;border:1px solid rgba(94,242,255,.25);',
+    'background:rgba(8,24,48,.6);font-size:.88em;color:#b8dcf2;letter-spacing:.06em;text-align:left}',
+    '#vl-hud #vl-menu .menu-link{color:#9ff4ff;text-decoration:none;border-bottom:1px dashed rgba(159,244,255,.5)}',
+    '#vl-hud #vl-menu .menu-foot{margin:1.2em 0 0;font-size:.78em;letter-spacing:.14em;color:#7fb9d6;opacity:.85}',
+    '#vl-hud #vl-menu .menu-foot b{color:#ffd166}',
+    '#vl-hud #vl-menu .keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3em 1.1em;',
+    'margin:.9em 0 0;text-align:left;font-size:.78em;color:#93c6e0}',
+    '#vl-hud #vl-menu .keys b{display:inline-block;min-width:4.2em;color:#9ff4ff}',
+    /* Small button on the pause / game-over cards: back to the main menu. */
+    '#vl-hud #vl-card .card-btn{display:inline-block;margin-top:.9em;padding:.55em 1.2em;border-radius:10px;font:inherit;',
+    'font-weight:800;letter-spacing:.18em;cursor:pointer;pointer-events:auto;color:#dff6ff;',
+    'border:1px solid rgba(94,242,255,.4);background:linear-gradient(180deg,rgba(14,44,84,.7),rgba(5,14,30,.66))}',
+    '#vl-hud #vl-card .card-btn:hover{border-color:rgba(94,242,255,.95);box-shadow:0 0 22px rgba(40,180,255,.35)}',
     '#vl-hud.touch .br{bottom:calc(11.4vmin + clamp(64px,10vmin,104px) + 10px)}',
     '#vl-hud.touch #vl-ready{bottom:24vmin}',
     '#vl-hud.touch #vl-hint{display:none}',
@@ -1368,6 +1419,38 @@
     '<div class="dock-foot"><button type="button" id="vl-dock-launch">LAUNCH NEXT SECTOR ▶</button>' +
     '<span class="dock-hint">1–7 buy · ENTER launch</span></div>' +
     '</div></div>' +
+    '<div id="vl-menu"><div class="menu-panel">' +
+    '<div class="menu-kicker">VOID LANCE</div><h1 id="vl-menu-title">MAIN MENU</h1>' +
+    '<div class="menu-list" id="vl-menu-list">' +
+    '<button type="button" class="menu-item" data-row="single">SINGLE PLAYER</button>' +
+    '<button type="button" class="menu-item" data-row="multi">MULTIPLAYER</button>' +
+    '<button type="button" class="menu-item" data-row="settings">SETTINGS</button>' +
+    '</div>' +
+    '<div class="menu-sub" id="vl-menu-settings">' +
+    '<div class="menu-row" data-row="pitch"><span class="opt-name">INVERT VERTICAL CONTROL' +
+    '<span class="opt-desc">Flips the ↑ / ↓ pitch axis. Pitch is inverted by default (↑ pushes the nose down); ' +
+    'turn this on and ↑ pulls the nose up instead.</span></span>' +
+    '<span class="opt-state off" id="vl-opt-pitch-state">OFF</span></div>' +
+    '<p class="menu-note">Your choice is remembered on this device.</p>' +
+    '<div class="keys"><span><b>W / S</b> thrust up / down</span><span><b>↑ / ↓</b> pitch</span>' +
+    '<span><b>A / D</b> yaw</span><span><b>← / →</b> roll</span>' +
+    '<span><b>Q / E</b> roll</span><span><b>SHIFT</b> full boost</span>' +
+    '<span><b>SPACE</b> lasers</span><span><b>F</b> missiles</span>' +
+    '<span><b>P</b> pause</span><span><b>M</b> mute</span></div>' +
+    '<p class="menu-note"><b>Green hull patches</b> weld a heart back on · <b>amber pods</b> reload a missile · ' +
+    '<b>cyan shards</b> score. A hull on its last pip always gets a patch. Every point of score pays one credit — ' +
+    'clear a sector and the <b>Starship Dock</b> opens for a refit.</p>' +
+    '<div class="menu-list"><button type="button" class="menu-item" data-row="back">BACK</button></div>' +
+    '</div>' +
+    '<div class="menu-sub" id="vl-menu-multi">' +
+    '<div class="menu-status" id="vl-menu-multi-status">MULTIPLAYER SECTOR</div>' +
+    '<p class="menu-note">The multiplayer sector lives on <a class="menu-link" id="vl-menu-multi-link" ' +
+    'href="https://starships.yourdev.net" target="_blank" rel="noopener">starships.yourdev.net</a>. ' +
+    'Pilots share one arena, refit between rounds and settle it in a free-for-all.</p>' +
+    '<div class="menu-list"><button type="button" class="menu-item" data-row="back">BACK</button></div>' +
+    '</div>' +
+    '<div class="menu-foot" id="vl-menu-foot"></div>' +
+    '</div></div>' +
     '<div id="vl-card"></div>';
   document.body.appendChild(hud);
   function $(id) { return document.getElementById(id); }
@@ -1378,6 +1461,11 @@
   var dockWrap = $('vl-dock'), dockItemsEl = $('vl-dock-items'), dockFundsEl = $('vl-dock-funds');
   var dockSubEl = $('vl-dock-sub'), dockLaunchBtn = $('vl-dock-launch');
   var dockReadyWrap = $('vl-ready'), dockBtn = $('vl-dock-btn');
+  var menuWrap = $('vl-menu'), menuListEl = $('vl-menu-list'), menuSettingsEl = $('vl-menu-settings');
+  var menuMultiEl = $('vl-menu-multi'), menuMultiStatusEl = $('vl-menu-multi-status');
+  var menuMultiLinkEl = $('vl-menu-multi-link'), menuFootEl = $('vl-menu-foot');
+  var menuTitleEl = $('vl-menu-title');
+  var optPitchEl = null, optPitchStateEl = $('vl-opt-pitch-state');
   var tmpHdg = new THREE.Vector3();
   var headingEl = 0;
   var hullEl = $('vl-hull'), energyEl = $('vl-energy'), energyBar = $('vl-energyBar');
@@ -1921,39 +2009,33 @@
 
   /* ---------------------------------------------------------------- 13. PHASES */
   function updateCard() {
-    if (ONLINE && phase === 'title') {
-      card.style.display = 'block';
-      card.innerHTML = '<h1>' + TITLE.toUpperCase() + '</h1><h2>ONLINE</h2>' +
-        '<p>Establishing a link to the sector…</p>' +
-        '<div class="go">STANDBY</div>';
+    // Keeps the menu in sync with the phase: it owns the title screen and
+    // stands down the moment a run starts.
+    renderMenu();
+    if (menuOpen()) {
+      card.style.display = 'none';
       return;
     }
     if (phase === 'title') {
+      // Only reachable when the menu stood down for a deep link (?play=multi):
+      // the pilot already asked for the multiplayer sector, so just stand by.
       card.style.display = 'block';
-      card.innerHTML = '<h1>' + TITLE.toUpperCase() + '</h1><h2>SECTOR SIEGE</h2>' +
-        '<p>Fly the Vanguard. Hunt every hostile in the sector before it hunts you.<br>' +
-        'Each sector brings more ships, faster guns and meaner pilots.</p>' +
-        '<div class="keys"><span><b>W / S</b> thrust up / down</span><span><b>↑ / ↓</b> pitch (inverted)</span>' +
-        '<span><b>A / D</b> yaw</span><span><b>← / →</b> roll</span>' +
-        '<span><b>Q / E</b> roll</span><span><b>SHIFT</b> full boost</span>' +
-        '<span><b>SPACE</b> lasers</span><span><b>F</b> missiles</span>' +
-        '<span><b>P</b> pause</span><span><b>M</b> mute</span></div>' +
-        '<p style="margin-top:.7em;font-size:.82em;opacity:.75">W / S hold a throttle setting from a dead stop up to full cruise — push past 100% into the red band for afterburner. Pitch is inverted: ↑ pushes the nose down, ↓ pulls it up, and holding either loops you right over.</p>' +
-        '<p style="margin-top:.55em;font-size:.82em;opacity:.8"><b style="color:#8dffc2">Green hull patches</b> weld a heart back on · <b style="color:#ffd28a">amber pods</b> reload a missile · <b style="color:#9ffbff">cyan shards</b> score. A hull on its last pip always gets a patch, and a rare gold <b style="color:#ffe6a3">drydock kit</b> rebuilds the whole hull.</p>' +
-        '<p style="margin-top:.55em;font-size:.82em;opacity:.88"><b style="color:#ffd166">Every point of score pays one credit.</b> Clear a sector and the <b style="color:#9ff4ff">Starship Dock</b> opens — spend credits on speed, hull, guns, missile bays and rockets before the next launch.</p>' +
-        '<div class="go">PRESS ENTER OR TAP TO LAUNCH</div>' +
-        '<div class="go2">Best score ' + best + '</div>';
+      card.innerHTML = '<h1>' + TITLE.toUpperCase() + '</h1><h2>ONLINE</h2>' +
+        '<p>Joining the multiplayer sector…</p>' +
+        '<div class="go">STANDBY</div>';
     } else if (phase === 'lost') {
       card.style.display = 'block';
       card.innerHTML = '<h1 style="color:#ff8095;text-shadow:0 0 30px rgba(255,60,90,.7)">HULL BREACH</h1>' +
         '<h2>' + deathCause + '</h2>' +
         '<p>Reached sector <b style="color:#9ff4ff">' + pad(level) + '</b> · score <b style="color:#ffd166">' + score + '</b><br>' +
         'Best score ' + best + ' · best combo x' + (1 + Math.min(comboBest - 1, 12) * 0.12).toFixed(1) + '</p>' +
-        '<div class="go">PRESS ENTER OR TAP TO RELAUNCH</div>';
+        '<div class="go">PRESS ENTER OR TAP TO RELAUNCH</div>' +
+        '<div><button type="button" class="card-btn" data-card-action="menu">MAIN MENU</button></div>';
     } else if (phase === 'paused') {
       card.style.display = 'block';
       card.innerHTML = '<h1 style="font-size:clamp(20px,3.6vmin,42px)">PAUSED</h1>' +
-        '<p>Press P to resume.</p><div class="go">SECTOR ' + pad(level) + '</div>';
+        '<p>Press P to resume.</p><div class="go">SECTOR ' + pad(level) + '</div>' +
+        '<div><button type="button" class="card-btn" data-card-action="menu">MAIN MENU</button></div>';
     } else {
       card.style.display = 'none';
     }
@@ -2036,6 +2118,25 @@
       player.vel.set(0, 0, 0);
       netPending.length = 0;
     }
+  }
+
+  /* The pilot picked SINGLE PLAYER from the main menu while the page also owns
+   * a multiplayer socket. Drop the link (the server frees the pilot on close)
+   * and let the offline game take over. */
+  function goOffline() {
+    if (!ONLINE) return;
+    ONLINE = false;
+    netWanted = false;
+    netStarted = false;
+    netDead = false;
+    netQueued = false;
+    netPending.length = 0;
+    netRemote = Object.create(null);
+    clearNetProjectiles();
+    clearRemoteShips();
+    if (NET && NET.leave) NET.leave();
+    R.radarRange = BASE_RADAR_RANGE;
+    setOnlineOverlay(false);
   }
 
   function startOnline() {
@@ -2125,7 +2226,11 @@
 
   function readOnlineInput() {
     var thrust = ((keys.thrustUp ? 1 : 0) - (keys.thrustDown ? 1 : 0)) + thrustHeld;
-    var pitch = clamp(((keys.down ? 1 : 0) - (keys.up ? 1 : 0)) - joyVec.y, -1, 1);
+    // Same vertical-axis flip as the offline game: the server just applies the
+    // pitch it is sent, so flipping it here flips it for both pilots.
+    var pitchAxis = ((keys.down ? 1 : 0) - (keys.up ? 1 : 0)) - joyVec.y;
+    if (settings.invertPitch) pitchAxis = -pitchAxis;
+    var pitch = clamp(pitchAxis, -1, 1);
     var yaw = clamp(((keys.left ? 1 : 0) - (keys.right ? 1 : 0)) - joyVec.x, -1, 1);
     var roll = clamp((keys.rollLeft ? 1 : 0) - (keys.rollRight ? 1 : 0), -1, 1);
     var missile = netMissileRequest;
@@ -2185,7 +2290,9 @@
   function updateOnline(dt, now) {
     if (!NET) return;
     if (!netStarted) {
-      if (NET.status === 'ready' && NET.you) startOnline();
+      // The pilot has to ask for the sector from the main menu (or arrive on a
+      // ?play=multi deep link) — the socket alone does not start the fight.
+      if (netWanted && NET.status === 'ready' && NET.you) startOnline();
       return;
     }
     if (NET.status !== 'ready') return;
@@ -2894,6 +3001,251 @@
     openDock();
   });
 
+  /* ----------------------------------------------------------- 13c. MAIN MENU */
+  /* The first screen a pilot sees. It replaces the old title card: three doors
+   * (single player, multiplayer, settings) and a settings panel that holds the
+   * pilot preferences. The menu lives inside the title phase, so the studio
+   * contract (phase 'title') is unchanged. */
+  var MENU_SERVER = (R.online && R.online.serverUrl) || 'https://starships.yourdev.net';
+  var BASE_RADAR_RANGE = R.radarRange;   // the online room widens it; restore on the way back
+  var SETTINGS_KEY = 'dsh-game-studio:void-lance:settings';
+  var settings = { invertPitch: false };
+  var menuScreen = 'main';      // main | settings | multi
+  var menuIndex = 0;            // highlighted row of the current screen
+  var menuSuppressed = false;   // deep link (?play=multi): skip straight to the join
+  var netWanted = false;        // the pilot asked for the multiplayer sector
+  var multiNavigating = false;  // already handed the page over to the server
+
+  function loadSettings() {
+    try {
+      var raw = window.localStorage.getItem(SETTINGS_KEY);
+      if (!raw) return;
+      var parsed = JSON.parse(raw);
+      if (parsed && typeof parsed.invertPitch === 'boolean') settings.invertPitch = parsed.invertPitch;
+    } catch (e) { /* sandboxed hosts throw */ }
+  }
+  function saveSettings() {
+    try { window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) { /* sandboxed */ }
+  }
+
+  function menuOpen() { return phase === 'title' && !menuSuppressed; }
+
+  /* The online shell draws its own status bar, refit window and ready button.
+   * While the main menu is up they would sit on top of it, so they only come
+   * back once the pilot has asked for the sector. */
+  function setOnlineOverlay(visible) {
+    var overlay = document.getElementById('vl-online');
+    if (overlay) overlay.style.display = visible ? '' : 'none';
+  }
+
+  /* The rows the pilot can move through on the current screen. */
+  function menuRows() {
+    if (menuScreen === 'settings') return ['pitch', 'back'];
+    if (menuScreen === 'multi') return ['back'];
+    return ['single', 'multi', 'settings'];
+  }
+
+  function renderMenu() {
+    if (!menuWrap) return;
+    var open = menuOpen();
+    menuWrap.style.display = open ? 'flex' : 'none';
+    menuWrap.classList.toggle('on', open);
+    if (!open) return;
+    menuSettingsEl.classList.toggle('on', menuScreen === 'settings');
+    menuMultiEl.classList.toggle('on', menuScreen === 'multi');
+    // A sub-screen replaces the main list so there is only one thing to read.
+    menuListEl.style.display = menuScreen === 'main' ? '' : 'none';
+    if (menuTitleEl) {
+      var heading = menuScreen === 'settings' ? 'SETTINGS' : (menuScreen === 'multi' ? 'MULTIPLAYER' : 'MAIN MENU');
+      if (menuTitleEl.textContent !== heading) menuTitleEl.textContent = heading;
+    }
+    var rows = menuRows();
+    if (menuIndex >= rows.length) menuIndex = 0;
+    var active = rows[menuIndex];
+    var items = menuWrap.querySelectorAll('.menu-item');
+    for (var i = 0; i < items.length; i++) {
+      items[i].classList.toggle('sel', items[i].getAttribute('data-row') === active);
+    }
+    if (optPitchEl) optPitchEl.classList.toggle('sel', menuScreen === 'settings' && active === 'pitch');
+    optPitchStateEl.textContent = settings.invertPitch ? 'ON' : 'OFF';
+    optPitchStateEl.classList.toggle('off', !settings.invertPitch);
+    menuFootEl.innerHTML = 'BEST <b>' + best + '</b> · ' +
+      (settings.invertPitch ? 'PITCH FLIPPED' : 'PITCH NORMAL') + ' · M MUTE';
+    if (menuScreen === 'multi') updateMultiStatus();
+  }
+
+  function updateMultiStatus() {
+    if (!menuMultiStatusEl) return;
+    var text;
+    if (!NET) {
+      text = multiNavigating
+        ? 'OPENING THE MULTIPLAYER SECTOR…'
+        : 'THE MULTIPLAYER SECTOR IS HOSTED AT ' + MENU_SERVER.replace(/^https?:\/\//, '');
+    } else if (NET.status === 'error') {
+      text = 'CONNECTION FAILED · ' + (NET.statusDetail || 'SERVER UNREACHABLE');
+    } else if (NET.status === 'ready') {
+      text = NET.you && NET.you.queued
+        ? 'QUEUED FOR THE NEXT ROUND'
+        : 'LINK ESTABLISHED · ' + (NET.humans || 1) + ' PILOT' + ((NET.humans || 1) === 1 ? '' : 'S') + ' IN THE SECTOR';
+    } else {
+      text = 'CONNECTING TO THE MULTIPLAYER SECTOR…';
+    }
+    if (menuMultiStatusEl.textContent !== text) menuMultiStatusEl.textContent = text;
+  }
+
+  function toggleInvertPitch() {
+    settings.invertPitch = !settings.invertPitch;
+    saveSettings();
+    updateHintText();
+    blip(settings.invertPitch ? 980 : 520, 0.12, 'triangle', 0.05, 1400);
+    renderMenu();
+  }
+
+  /* The bottom hint line has to tell the truth about the pitch axis. */
+  function updateHintText() {
+    var el = $('vl-hint');
+    if (!el) return;
+    el.textContent = 'W/S thrust · ' + (settings.invertPitch ? '↑/↓ pitch (flipped: ↑ noses up)' : '↑/↓ pitch (inverted, loops)') +
+      ' · A/D yaw · Q/E or ←/→ roll · SHIFT boost · SPACE lasers · F missiles · P pause';
+  }
+
+  /* Single player: the offline run. In the online shell the pilot is already
+   * holding a socket, so drop the link first and fly the offline game. */
+  function startSinglePlayer() {
+    if (ONLINE) goOffline();
+    netWanted = false;
+    menuScreen = 'main';
+    menuIndex = 0;
+    initAudio();
+    start();
+  }
+
+  /* Multiplayer. The online shell already owns the transport, so the join is
+   * just a flag. The offline build cannot open a socket (the studio CSP
+   * forbids it), so it hands the page over to the hosted sector instead. */
+  function joinMultiplayer() {
+    menuScreen = 'multi';
+    menuIndex = 0;
+    if (ONLINE) {
+      netWanted = true;
+      if (NET && NET.rejoin) NET.rejoin();
+      setOnlineOverlay(true);
+      updateMultiStatus();
+      renderMenu();
+      return;
+    }
+    multiNavigating = true;
+    updateMultiStatus();
+    renderMenu();
+    var url = MENU_SERVER.replace(/\/+$/, '') + '/?play=multi';
+    if (menuMultiLinkEl) menuMultiLinkEl.setAttribute('href', url);
+    // Give the panel one frame to paint the status line before the hop.
+    window.setTimeout(function () {
+      if (!multiNavigating) return;
+      try { window.location.href = url; } catch (e) { /* blocked host */ }
+    }, 250);
+  }
+
+  function openSettings() {
+    menuScreen = 'settings';
+    menuIndex = 0;
+    renderMenu();
+  }
+
+  function activateMenuRow(row) {
+    if (row === 'single') { startSinglePlayer(); return; }
+    if (row === 'multi') { joinMultiplayer(); return; }
+    if (row === 'settings') { openSettings(); return; }
+    if (row === 'pitch') { toggleInvertPitch(); return; }
+    if (row === 'back') { menuScreen = 'main'; menuIndex = 0; multiNavigating = false; renderMenu(); return; }
+  }
+
+  function menuKey(event) {
+    var code = event.code;
+    if (code === 'Escape') {
+      if (menuScreen !== 'main') { menuScreen = 'main'; menuIndex = 0; renderMenu(); }
+      event.preventDefault();
+      return;
+    }
+    var rows = menuRows();
+    if (code === 'ArrowUp' || code === 'KeyW') {
+      menuIndex = (menuIndex - 1 + rows.length) % rows.length;
+      renderMenu();
+      event.preventDefault();
+      return;
+    }
+    if (code === 'ArrowDown' || code === 'KeyS') {
+      menuIndex = (menuIndex + 1) % rows.length;
+      renderMenu();
+      event.preventDefault();
+      return;
+    }
+    if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space') {
+      activateMenuRow(rows[menuIndex]);
+      event.preventDefault();
+      return;
+    }
+    var digit = /^(?:Digit|Numpad)([1-9])$/.exec(code);
+    if (digit) {
+      var index = parseInt(digit[1], 10) - 1;
+      if (index < rows.length) {
+        menuIndex = index;
+        activateMenuRow(rows[index]);
+      }
+      event.preventDefault();
+    }
+  }
+
+  /* Back to the main menu from the pause / game-over cards. */
+  function openMainMenu() {
+    if (ONLINE) goOffline();
+    netWanted = false;
+    phase = 'title';
+    paused = false;
+    menuScreen = 'main';
+    menuIndex = 0;
+    multiNavigating = false;
+    dockWrap.classList.remove('on');
+    dockReadyWrap.classList.remove('on');
+    dockReady = false;
+    updateCard();
+    post({ type: 'state', phase: publicPhase(), score: score, hearts: hearts, dollars: dollars });
+  }
+
+  /* Menu wiring: clicks and taps on the panel, plus the card buttons. */
+  if (menuWrap) {
+    optPitchEl = menuSettingsEl.querySelector('[data-row="pitch"]');
+    menuWrap.addEventListener('click', function (event) {
+      var node = event.target;
+      while (node && node !== menuWrap) {
+        if (node.getAttribute && node.getAttribute('data-row')) {
+          event.preventDefault();
+          event.stopPropagation();
+          var row = node.getAttribute('data-row');
+          var rows = menuRows();
+          for (var i = 0; i < rows.length; i++) if (rows[i] === row) menuIndex = i;
+          activateMenuRow(row);
+          return;
+        }
+        node = node.parentNode;
+      }
+    });
+  }
+  card.addEventListener('click', function (event) {
+    var node = event.target;
+    while (node && node !== card) {
+      if (node.getAttribute && node.getAttribute('data-card-action')) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (node.getAttribute('data-card-action') === 'menu') openMainMenu();
+        return;
+      }
+      node = node.parentNode;
+    }
+  });
+  loadSettings();
+  updateHintText();
+
   /* ----------------------------------------------------------------- 14. INPUT */
   var keys = {};
   var KEYMAP = {
@@ -2906,6 +3258,11 @@
   };
   window.addEventListener('keydown', function (event) {
     if (event.code === 'KeyM') { muted = !muted; return; }
+    if (menuOpen()) {
+      // The main menu owns the keyboard while it is up: no thrust, no restart.
+      menuKey(event);
+      return;
+    }
     if (ONLINE && spectating()) {
       // While watching, the roll keys are free: use them to cycle ships.
       if (event.code === 'ArrowLeft' || event.code === 'KeyA') {
@@ -2986,7 +3343,12 @@
     initAudio();
     try { canvas.focus(); window.focus(); } catch (e) { /* focus is best effort */ }
     if (event.pointerType !== 'mouse') beginTouchUI();
-    if (phase !== 'playing') { if (canRestart()) start(); return; }
+    if (phase !== 'playing') {
+      // The main menu has its own buttons; a stray tap must not launch a run.
+      if (menuOpen()) return;
+      if (canRestart()) start();
+      return;
+    }
     if (ONLINE && NET.phase !== 'live') return;
     if (event.pointerType === 'mouse') { keys.fire = true; return; }
     if (joyPointer === null && event.clientX < window.innerWidth * 0.55) {
@@ -3023,7 +3385,7 @@
     event.preventDefault(); event.stopPropagation();
     fireHeld = true; fireBtn.classList.add('down');
     initAudio();
-    if (phase !== 'playing' && canRestart()) start();
+    if (phase !== 'playing' && !menuOpen() && canRestart()) start();
   });
   fireBtn.addEventListener('pointerup', function (event) { event.stopPropagation(); fireHeld = false; fireBtn.classList.remove('down'); });
   fireBtn.addEventListener('pointercancel', function () { fireHeld = false; fireBtn.classList.remove('down'); });
@@ -3034,7 +3396,7 @@
       if (NET.phase === 'live' && !netDead && !netQueued) netMissileRequest = true;
     } else if (phase === 'playing') {
       launchMissile();
-    } else if (canRestart()) {
+    } else if (canRestart() && !menuOpen()) {
       start();
     }
   });
@@ -3042,7 +3404,7 @@
   thrUpBtn.addEventListener('pointerdown', function (event) {
     event.preventDefault(); event.stopPropagation();
     thrustHeld = 1; thrUpBtn.classList.add('down'); initAudio();
-    if (phase !== 'playing' && canRestart()) start();
+    if (phase !== 'playing' && !menuOpen() && canRestart()) start();
   });
   function wireSpectateButtons(prev, next) {
     if (prev) {
@@ -3066,7 +3428,7 @@
   thrDownBtn.addEventListener('pointerdown', function (event) {
     event.preventDefault(); event.stopPropagation();
     thrustHeld = -1; thrDownBtn.classList.add('down'); initAudio();
-    if (phase !== 'playing' && canRestart()) start();
+    if (phase !== 'playing' && !menuOpen() && canRestart()) start();
   });
   function endThrust(event) {
     if (event) event.stopPropagation();
@@ -3238,7 +3600,11 @@
       var kp = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
       var ky = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
       var kr = (keys.rollLeft ? 1 : 0) - (keys.rollRight ? 1 : 0);
-      var pitchIn = clamp(kp + autoInput.pitch - joyVec.y, -1, 1);
+      // The vertical axis (keys + touch stick) is inverted by design; the
+      // settings panel can flip it back for pilots who want ↑ to nose up.
+      var pitchAxis = kp - joyVec.y;
+      if (settings.invertPitch) pitchAxis = -pitchAxis;
+      var pitchIn = clamp(pitchAxis + autoInput.pitch, -1, 1);
       var yawIn = clamp(ky + autoInput.yaw - joyVec.x, -1, 1);
       autoInput.pitch *= 0.82;
       autoInput.yaw *= 0.82;
@@ -3970,6 +4336,9 @@
   buildHudStatics();
 
   function renderHud(dt, now) {
+    // The multiplayer panel reports the live link, so refresh it every frame
+    // while the menu is up.
+    if (menuOpen() && menuScreen === 'multi') updateMultiStatus();
     setText(sectorLabelEl, 'sectorLabel', ONLINE ? 'ROUND' : 'SECTOR');
     setText(hostilesLabelEl, 'hostilesLabel', ONLINE ? 'ALIVE' : 'HOSTILES');
     setText(sectorEl, 'sector', ONLINE ? pad(NET.round || level || 1) : pad(level));
@@ -4535,6 +4904,21 @@
   }, 420);
 
   /* 23. BOOT */
+  /* Deep link: the offline build sends the pilot to the hosted sector with
+   * ?play=multi, so that page skips the menu and joins the round straight
+   * away. Without the parameter the menu is what a pilot sees first. */
+  (function () {
+    var search = window.location ? (window.location.search || '') : '';
+    var hash = window.location ? (window.location.hash || '') : '';
+    if (!/[?&]play=multi(&|$)/.test(search) && hash !== '#multi') return;
+    netWanted = true;
+    if (ONLINE) {
+      menuSuppressed = true;
+    } else {
+      joinMultiplayer();
+    }
+  })();
+  if (ONLINE && menuOpen()) setOnlineOverlay(false);
   updateCard();
   requestAnimationFrame(frame);
 })();

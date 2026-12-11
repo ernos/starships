@@ -75,6 +75,8 @@
     sendInput: sendInput,
     buy: sendBuy,
     ready: sendReady,
+    leave: leave,
+    rejoin: rejoin,
     sampleRemote: sampleRemote,
     serverNow: serverNow,
     drainEvents: drainEvents
@@ -141,6 +143,32 @@
     clearTimeout(reconnectTimer);
     reconnectTimer = setTimeout(connect, reconnectDelay);
     reconnectDelay = Math.min(5000, Math.round(reconnectDelay * 1.6));
+  }
+
+  /* The pilot left the sector for the single-player game: close the socket
+   * (the server frees the ship on close) and stop reconnecting. */
+  function leave() {
+    manualClose = true;
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+    stopPing();
+    NET.enabled = false;
+    NET.status = 'offline';
+    NET.statusDetail = '';
+    if (ws) {
+      try { ws.close(); } catch (error) { /* already gone */ }
+      ws = null;
+    }
+  }
+
+  /* …and back again: the main menu can hand the pilot to the sector later. */
+  function rejoin() {
+    if (NET.status === 'ready' || NET.status === 'connecting' || NET.status === 'joining') return;
+    manualClose = false;
+    NET.enabled = true;
+    NET.status = 'connecting';
+    reconnectDelay = 600;
+    connect();
   }
 
   function startPing() {

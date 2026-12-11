@@ -36,7 +36,7 @@
     "radarRange": 360,
     "seed": 11,
     "lockTime": 0.5,
-    "lockCone": 25,
+    "lockCone": 15,
     "lockKeepCone": 30,
     "enemyCountBase": 2,
     "enemyCountStep": 0.8,
@@ -131,10 +131,11 @@
       "suddenDeathSeconds": 90,
       "readySkip": true,
       "assistScore": 30,
-      "botSkill": 0.25,
-      "botAimError": 0.05,
-      "botFireCone": 0.975,
-      "botFireRange": 300
+      "botSkill": 0.01,
+      "botAimError": 0.45,
+      "botFireCone": 0.665,
+      "botFireRange": 300,
+      "serverUrl": "https://starships.yourdev.net"
     }
   },
   "style": "Deep-space arcade: neon cyan and hot magenta trim on gunmetal hulls, volumetric nebula haze, hard specular highlights, cinematic bloom.",
