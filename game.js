@@ -2771,6 +2771,19 @@
     node.userData.nameplateTex = tex;
   }
 
+  /* The nameplate is a canvas texture, so a rename means drawing it again. */
+  function refreshNameplate(e) {
+    var node = e.node;
+    var oldPlate = node.userData.nameplate;
+    if (oldPlate) {
+      node.remove(oldPlate);
+      if (oldPlate.material.map) oldPlate.material.map.dispose();
+      oldPlate.material.dispose();
+      node.userData.nameplate = null;
+    }
+    addNameplate(node, (e.isBot ? 'BOT ' : '') + (e.name || 'PILOT'), new THREE.Color(e.accent));
+  }
+
   function updateRemoteShips() {
     var states = NET.sampleRemote(performance.now());
     var seen = {};
@@ -2789,7 +2802,7 @@
         }
         addNameplate(node, (s.isBot ? 'BOT ' : '') + (s.name || 'PILOT'), tint);
         e = {
-          type: 'player', name: s.name || 'PILOT', isBot: !!s.isBot, node: node,
+          type: 'player', name: s.name || 'PILOT', plateName: s.name || 'PILOT', isBot: !!s.isBot, node: node,
           pos: new THREE.Vector3(), quat: new THREE.Quaternion(),
           hp: 100, maxHp: 100, radius: 2.6, accent: tint.getHex(),
           warp: 0, dead: false, speed: 0, strobe: null
@@ -2800,14 +2813,11 @@
       e.name = s.name || e.name;
       if (e.isBot !== !!s.isBot) {
         e.isBot = !!s.isBot;
-        var oldPlate = e.node.userData.nameplate;
-        if (oldPlate) {
-          e.node.remove(oldPlate);
-          if (oldPlate.material.map) oldPlate.material.map.dispose();
-          oldPlate.material.dispose();
-          e.node.userData.nameplate = null;
-        }
-        addNameplate(e.node, (s.isBot ? 'BOT ' : '') + e.name, new THREE.Color(e.accent));
+        refreshNameplate(e);
+      } else if (s.name && s.name !== e.plateName) {
+        // The pilot renamed themselves: the nameplate has to follow.
+        e.plateName = s.name;
+        refreshNameplate(e);
       }
       e.pos.set(s.pos[0], s.pos[1], s.pos[2]);
       e.quat.set(s.quat[0], s.quat[1], s.quat[2], s.quat[3]);
@@ -3086,11 +3096,12 @@
   var MENU_SERVER = (R.online && R.online.serverUrl) || 'https://starships.yourdev.net';
   var BASE_RADAR_RANGE = R.radarRange;   // the online room widens it; restore on the way back
   var SETTINGS_KEY = 'dsh-game-studio:void-lance:settings';
-  var DEFAULT_NAME = 'PILOT';
+  var DEFAULT_NAME = '';        // no callsign chosen yet: the room assigns one
   var settings = { invertPitch: false, playerName: DEFAULT_NAME };
   var menuScreen = 'main';      // main | settings | multi
   var menuIndex = 0;            // highlighted row of the current screen
   var menuSuppressed = false;   // deep link (?play=multi): skip straight to the join
+  var menuOverlay = false;     // the settings stand on top of a running round
   var netWanted = false;        // the pilot asked for the multiplayer sector
   var multiNavigating = false;  // already handed the page over to the server
   var multiBlocked = false;     // the sector client is not served from this page
@@ -3110,8 +3121,8 @@
       var parsed = JSON.parse(raw);
       if (parsed && typeof parsed.invertPitch === 'boolean') settings.invertPitch = parsed.invertPitch;
       if (parsed && typeof parsed.playerName === 'string') {
-        var name = sanitizeName(parsed.playerName);
-        if (name) settings.playerName = name;
+        // An empty string means "no callsign chosen": the room assigns one.
+        settings.playerName = sanitizeName(parsed.playerName);
       }
     } catch (e) { /* sandboxed hosts throw */ }
   }
@@ -3120,17 +3131,41 @@
   }
 
   /* The pilot name is also the sector client's join name: it is written to the
-   * online storage key so the next join (and the next page load) uses it. */
+   * online storage key so the next join (and the next page load) uses it, and
+   * a live room is told about the change right away. */
   function applyPlayerName() {
     var name = settings.playerName;
-    try { window.localStorage.setItem('vl-online-name', name); } catch (e) { /* sandboxed */ }
+    try {
+      if (name) window.localStorage.setItem('vl-online-name', name);
+      else window.localStorage.removeItem('vl-online-name');
+    } catch (e) { /* sandboxed */ }
     if (window.VL_NET) {
       if (typeof window.VL_NET.setName === 'function') window.VL_NET.setName(name);
       else if (window.VL_NET.name !== name) window.VL_NET.name = name;
     }
   }
 
-  function menuOpen() { return phase === 'title' && !menuSuppressed; }
+  function menuOpen() { return menuOverlay || (phase === 'title' && !menuSuppressed); }
+
+  /* The settings can also be opened over a running online round (the pilot
+   * wants to change their callsign while the sector fights on). The overlay
+   * stands on top of the game, the round keeps running, and BACK returns to
+   * it. */
+  function openSettingsOverlay() {
+    menuOverlay = true;
+    menuScreen = 'settings';
+    menuIndex = 0;
+    setOnlineOverlay(false);
+    renderMenu();
+  }
+
+  function closeMenuOverlay() {
+    menuOverlay = false;
+    menuScreen = 'main';
+    menuIndex = 0;
+    setOnlineOverlay(true);
+    renderMenu();
+  }
 
   /* The online shell draws its own status bar, refit window and ready button.
    * While the main menu is up they would sit on top of it, so they only come
@@ -3181,8 +3216,8 @@
     optPitchStateEl.textContent = settings.invertPitch ? 'ON' : 'OFF';
     optPitchStateEl.classList.toggle('off', !settings.invertPitch);
     if (optNameEl) optNameEl.classList.toggle('sel', menuScreen === 'settings' && active === 'name');
-    if (optNameStateEl) optNameStateEl.textContent = settings.playerName;
-    menuFootEl.innerHTML = 'BEST <b>' + best + '</b> · ' + settings.playerName + ' · ' +
+    if (optNameStateEl) optNameStateEl.textContent = settings.playerName || 'AUTO';
+    menuFootEl.innerHTML = 'BEST <b>' + best + '</b> · ' + (settings.playerName || 'AUTO') + ' · ' +
       (settings.invertPitch ? 'PITCH FLIPPED' : 'PITCH NORMAL') + ' · M MUTE';
     if (menuScreen === 'multi') updateMultiStatus();
   }
@@ -3243,10 +3278,10 @@
     renderMenu();
   }
 
-  /* Commit the typed name: empty input falls back to the default callsign. */
+  /* Commit the typed name. An empty field clears the callsign and lets the
+   * room assign the default one again. */
   function commitName() {
     var text = sanitizeName(nameInputEl ? nameInputEl.value : '');
-    if (!text) text = DEFAULT_NAME;
     settings.playerName = text;
     saveSettings();
     applyPlayerName();
@@ -3338,7 +3373,12 @@
     if (row === 'pitch') { toggleInvertPitch(); return; }
     if (row === 'name') { openNameEditor(); return; }
     if (row === 'open-multi') { openSectorTab(); return; }
-    if (row === 'back') { closeNameEditor(); menuScreen = 'main'; menuIndex = 0; multiNavigating = false; renderMenu(); return; }
+    if (row === 'back') {
+      if (menuOverlay) { closeMenuOverlay(); return; }
+      closeNameEditor();
+      menuScreen = 'main'; menuIndex = 0; multiNavigating = false; renderMenu();
+      return;
+    }
   }
 
   function menuKey(event) {
@@ -3352,6 +3392,7 @@
     }
     if (code === 'Escape') {
       if (nameEditorOpen()) { closeNameEditor(); event.preventDefault(); return; }
+      if (menuOverlay) { closeMenuOverlay(); event.preventDefault(); return; }
       if (menuScreen !== 'main') { closeNameEditor(); menuScreen = 'main'; menuIndex = 0; renderMenu(); }
       event.preventDefault();
       return;
@@ -4586,7 +4627,12 @@
     setText(hostilesEl, 'hostiles', ONLINE ? String(NET.alive || 0) : String(enemies.length));
     setText(scoreEl, 'score', String(score));
     setText(creditsEl, 'credits', '$' + dollars);
-    if (pilotNameEl) setText(pilotNameEl, 'pilotName', settings.playerName.toUpperCase());
+    if (pilotNameEl) {
+      // Without a callsign of their own the room assigns one, so fall back to
+      // the name the sector knows us by.
+      var pilotLabel = settings.playerName || (ONLINE && NET ? NET.name : '') || 'PILOT';
+      setText(pilotNameEl, 'pilotName', String(pilotLabel).toUpperCase());
+    }
     // horizontal heading — makes yaw input readable in empty space
     var sf = shipForward(tmpHdg);
     if (Math.hypot(sf.x, sf.z) > 0.15) {
@@ -4977,6 +5023,7 @@
           var sp = re.pos.clone().project(camera);
           out.push({
             id: Number(rid), visible: re.node.visible, parent: !!re.node.parent,
+            name: re.name || '',
             pos: [re.pos.x, re.pos.y, re.pos.z],
             node: [re.node.position.x, re.node.position.y, re.node.position.z],
             screen: [sp.x, sp.y, sp.z]
@@ -5004,6 +5051,10 @@
 
   // Small QA hook: jump straight to a sector (handy for checking bosses).
   window.__vl = {
+    /* The online shell opens the settings panel with these two, so a pilot can
+     * change their callsign while the sector is running. */
+    openSettings: openSettingsOverlay,
+    closeSettings: closeMenuOverlay,
     /* Online QA: watch a specific ship or cycle the spectate camera without a
      * keyboard, so the camera and label can be checked deterministically. */
     cycleSpectate: function (dir) {

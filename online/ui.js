@@ -10,7 +10,8 @@
   root.id = 'vl-online';
   root.innerHTML =
     '<div class="vl-online-status"><span id="vl-online-phase">CONNECTING</span>' +
-    '<span id="vl-online-timer"></span><span id="vl-online-vitals"></span></div>' +
+    '<span id="vl-online-timer"></span><span id="vl-online-vitals"></span>' +
+    '<button type="button" class="vl-pilot-btn" id="vl-pilot-btn" title="Change your callsign">PILOT</button></div>' +
     '<div class="vl-online-shop" id="vl-online-shop">' +
     '<div class="vl-shop-head"><span>REFIT WINDOW</span><b id="vl-shop-wallet">$0</b></div>' +
     '<div class="vl-shop-items" id="vl-shop-items"></div>' +
@@ -42,6 +43,7 @@
   var readyBtn = document.getElementById('vl-online-ready-btn');
   var readyCountEl = document.getElementById('vl-online-ready-count');
   var feedEl = document.getElementById('vl-online-feed');
+  var pilotBtn = document.getElementById('vl-pilot-btn');
   var scoresBtn = document.getElementById('vl-scores-btn');
   var boardEl = document.getElementById('vl-online-board');
   var boardTitleEl = document.getElementById('vl-board-title');
@@ -69,6 +71,19 @@
     event.stopPropagation();
     NET.ready();
   });
+
+  /* The pilot's own callsign: clicking it opens the settings panel, where the
+   * name can be changed. The rename is broadcast to the whole room. */
+  if (pilotBtn) {
+    pilotBtn.addEventListener('click', function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (window.__vl && window.__vl.openSettings) window.__vl.openSettings();
+    });
+    pilotBtn.addEventListener('pointerdown', function (event) {
+      event.stopPropagation();
+    });
+  }
 
   shopReadyBtn.addEventListener('click', function (event) {
     event.preventDefault();
@@ -410,6 +425,7 @@
     if (phaseText !== lastPhase) { lastPhase = phaseText; setText(phaseEl, phaseText); }
     if (timerText !== lastTimer) { lastTimer = timerText; setText(timerEl, timerText); }
     if (vitalsText !== lastVitals) { lastVitals = vitalsText; setText(vitalsEl, vitalsText); }
+    if (pilotBtn) setText(pilotBtn, (NET.name || 'PILOT').toUpperCase());
     if (centerText !== lastCenter) {
       lastCenter = centerText;
       centerEl.textContent = centerText;

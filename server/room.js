@@ -1098,7 +1098,26 @@ class Room {
     if (msg.t === 'input') this.handleInput(player, msg);
     else if (msg.t === 'ready') this.handleReady(player);
     else if (msg.t === 'buy') this.handleBuy(player, msg.item);
+    else if (msg.t === 'rename') this.handleRename(player, msg);
     else if (msg.t === 'ping') this.send(player, { t: 'pong', c: msg.c, time: this.now() });
+  }
+
+  /* A pilot picked a new callsign in the settings panel. The name is
+   * sanitised exactly like at join time; an empty name falls back to the
+   * default callsign, and the change is broadcast so every client shows it on
+   * the leaderboard and on the nameplate right away. */
+  handleRename(player, msg) {
+    if (!player) return;
+    const fallback = 'Pilot-' + String(player.id).padStart(2, '0');
+    const name = sanitizeName(msg && msg.name, '') || fallback;
+    if (name !== player.name) {
+      player.name = name;
+      this.persistProfile(player);
+    }
+    const wire = { t: 'rename', id: player.id, name: player.name, auto: player.name === fallback };
+    for (const other of this.players.values()) this.send(other, wire);
+    // A snapshot carries the new name in the leaderboard and on every ship.
+    this.broadcastSnapshot();
   }
 
   handleInput(player, msg) {

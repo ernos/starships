@@ -19,6 +19,9 @@
   function storageSet(key, value) {
     try { window.localStorage.setItem(key, value); } catch (error) { /* sandboxed */ }
   }
+  function storageRemove(key) {
+    try { window.localStorage.removeItem(key); } catch (error) { /* sandboxed */ }
+  }
   function randomHex(bytes) {
     var out = '';
     if (window.crypto && window.crypto.getRandomValues) {
@@ -208,12 +211,14 @@
   }
 
   /* Change the pilot name. The name is read from storage at join time, so a
-   * name set while the link is already up takes effect on the next join. */
+   * name set while the link is already up is sent to the room right away and
+   * takes effect for every pilot at once. */
   function setName(value) {
     var text = String(value == null ? '' : value).replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16);
-    if (!text) return;
     NET.name = text;
-    storageSet('vl-online-name', text);
+    if (text) storageSet('vl-online-name', text);
+    else storageRemove('vl-online-name');
+    if (ws && ws.readyState === 1) send({ t: 'rename', name: text });
   }
 
   function sendBuy(item) {
@@ -317,6 +322,29 @@
       if (msg.leaderboard) setLeaderboard(msg.leaderboard);
       if (msg.allTime) setAllTime(msg.allTime);
       if (msg.serverTime) NET.serverOffset = msg.serverTime - Date.now();
+      return;
+    }
+
+    if (msg.t === 'rename') {
+      // The room confirms a callsign change: the renaming pilot and everybody
+      // watching has to show the new name right away.
+      if (msg.id === NET.id && msg.name) {
+        NET.name = msg.name;
+        if (msg.auto) storageRemove('vl-online-name');
+        else storageSet('vl-online-name', msg.name);
+      }
+      if (NET.leaderboard && msg.name) {
+        for (var li = 0; li < NET.leaderboard.length; li++) {
+          if (NET.leaderboard[li].id === msg.id) NET.leaderboard[li].name = msg.name;
+        }
+        // The signature guard would swallow the next board push, so drop it.
+        leaderboardSig = '';
+        NET.leaderboardVersion += 1;
+      }
+      if (msg.name && histories[msg.id]) {
+        var list = histories[msg.id];
+        for (var hi = 0; hi < list.length; hi++) list[hi].name = msg.name;
+      }
       return;
     }
 

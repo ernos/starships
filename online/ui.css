@@ -43,6 +43,26 @@
   letter-spacing: 0.08em;
   opacity: 0.95;
 }
+/* The pilot's own callsign: click it to change the name. */
+#vl-online .vl-pilot-btn {
+  font: inherit;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #062033;
+  padding: 0.12em 0.7em;
+  border: 1px solid rgba(94, 242, 255, 0.6);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #8bffe8, #2ad7ff);
+  cursor: pointer;
+  pointer-events: auto;
+  max-width: 12em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#vl-online .vl-pilot-btn:hover {
+  box-shadow: 0 0 18px rgba(40, 190, 255, 0.55);
+}
 #vl-online.waiting .vl-online-status {
   border-color: rgba(120, 180, 230, 0.22);
 }
