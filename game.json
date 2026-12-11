@@ -121,7 +121,7 @@
       "maxHullStep": 20,
       "laserDamage": 9,
       "missileDamage": 40,
-      "energyRegen": 18,
+      "energyRegen": 30,
       "startingCredits": 250,
       "killReward": 150,
       "assistReward": 50,
@@ -133,10 +133,10 @@
       "suddenDeathSeconds": 90,
       "readySkip": true,
       "assistScore": 30,
-      "botSkill": 0.01,
-      "botAimError": 0.45,
-      "botFireCone": 0.665,
-      "botFireRange": 300,
+      "botSkill": 0.6,
+      "botAimError": 0.650,
+      "botFireCone": 0.465,
+      "botFireRange": 1300,
       "serverUrl": "https://starships.yourdev.net"
     }
   },
