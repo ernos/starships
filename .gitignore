@@ -5,3 +5,6 @@ server/.env
 .soak*.log
 assets/screenshots/
 .studio/
+dist/index.html
+export/
+server/public/
