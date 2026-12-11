@@ -27,6 +27,9 @@
     hearts: 5,
     playerSpeed: 34,
     boostSpeed: 55,
+    /* How fast W / S sweep the throttle (units of throttle per second).
+     * 1.275 = 50% faster than the old 0.85: full throttle in ~0.8s. */
+    throttleRate: 1.275,
     yawRate: 1.55,
     pitchRate: 1.2,
     laserDamage: 2.5,
@@ -44,6 +47,9 @@
     lockKeepCone: 30,
     bossEvery: 5,
     radarRange: 120,
+    /* Seconds the "SECTOR CLEAR" prompt waits before the dock opens itself.
+     * The pilot can still press ENTER / tap to open it right away. */
+    dockAutoDelay: 5,
     seed: 11,
     /* Enemy scaling — see difficultyFor() in §11. Sectors 1–3 start well below
      * par, then every stat climbs per sector; all of it is re-tunable here. */
@@ -186,6 +192,8 @@
   var UP = new THREE.Vector3(0, 1, 0);
   var RIGHT = new THREE.Vector3(1, 0, 0);
   var tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3(), tmpC = new THREE.Vector3();
+  var tmpD = new THREE.Vector3(), tmpE = new THREE.Vector3();
+  var ZERO_VEL = new THREE.Vector3();
   var tmpQ = new THREE.Quaternion(), tmpQ2 = new THREE.Quaternion();
   var tmpM = new THREE.Matrix4();
   var euler = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -1120,6 +1128,8 @@
     '#vl-hud .tl .num{font-size:2.5em;letter-spacing:.04em}',
     '#vl-hud .row{display:flex;gap:.8em;align-items:baseline;margin-top:.32em}',
     '#vl-hud .row .k{color:#7fe9ff;opacity:.55;font-size:.8em}',
+    '#vl-hud .row #vl-pilot-name{max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;',
+    'font-weight:800;color:#eafcff;letter-spacing:.06em}',
     '#vl-hud .tr{right:clamp(10px,1.6vmin,22px);top:clamp(10px,1.6vmin,22px);padding:.6em}',
     '#vl-hud canvas#vl-radar{display:block;width:9.2em;height:9.2em}',
     '#vl-hud .bl{left:clamp(10px,1.6vmin,22px);bottom:clamp(10px,1.6vmin,22px);min-width:13em}',
@@ -1181,6 +1191,20 @@
     '#vl-hud .chev.boss b{color:#ff9aa7}',
     '#vl-hud #vl-lockcone{position:absolute;left:50%;top:50%;border-radius:50%;',
     'border:1px dashed rgba(255,196,110,.32);opacity:0;transition:opacity .2s;pointer-events:none}',
+    /* Aim-ahead pip: the spot to put the crosshair on so a straight bolt
+     * meets a moving hostile. A dashed line ties it to the hostile itself. */
+    '#vl-hud #vl-lead{position:absolute;left:0;top:0;width:1.8em;height:1.8em;margin:-.9em 0 0 -.9em;',
+    'border:1px solid rgba(255,214,120,.95);border-radius:2px;opacity:0;transition:opacity .12s;',
+    'box-shadow:0 0 12px rgba(255,190,90,.45),inset 0 0 10px rgba(255,190,90,.2);pointer-events:none}',
+    '#vl-hud #vl-lead:before,#vl-hud #vl-lead:after{content:"";position:absolute;background:rgba(255,222,140,.95);',
+    'box-shadow:0 0 6px rgba(255,200,110,.8)}',
+    '#vl-hud #vl-lead:before{left:50%;top:-.5em;width:1px;height:.45em;margin-left:-.5px}',
+    '#vl-hud #vl-lead:after{left:-.5em;top:50%;width:.45em;height:1px;margin-top:-.5px}',
+    '#vl-hud #vl-lead b{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:.2em;',
+    'font-size:.66em;font-weight:700;color:#ffd98a;white-space:nowrap;text-shadow:0 0 8px rgba(255,190,90,.8)}',
+    '#vl-hud #vl-leadline{position:absolute;left:0;top:0;height:1px;width:0;opacity:0;',
+    'transform-origin:0 50%;pointer-events:none;',
+    'background:repeating-linear-gradient(90deg,rgba(255,214,120,.75) 0 5px,transparent 5px 10px)}',
     '#vl-hud #vl-lockcone.on{opacity:1}',
     '#vl-hud #vl-lockcone.locked{border-color:rgba(255,95,168,.55);border-style:solid;',
     'box-shadow:0 0 26px rgba(255,70,150,.18) inset,0 0 18px rgba(255,70,150,.14)}',
@@ -1189,6 +1213,28 @@
     '#vl-hud .thr i.red{left:80%;background:linear-gradient(90deg,#ff8a3c,#ff3b30);',
     'box-shadow:0 0 14px rgba(255,70,40,.9)}',
     '#vl-hud .thr u{position:absolute;left:80%;top:-3px;bottom:-3px;width:1px;background:rgba(255,255,255,.45)}',
+    /* Centre-screen thrust column: the big, unmissable read-out of how hard
+     * the ship is accelerating, right next to the reticle. */
+    '#vl-hud #vl-thrMid{position:absolute;left:50%;top:50%;transform:translateY(-50%);',
+    'margin-left:clamp(72px,15vmin,180px);display:flex;flex-direction:column;align-items:center;gap:.45em;',
+    'pointer-events:none;z-index:2}',
+    '#vl-hud #vl-thrMid .tm-val{font-weight:800;font-size:clamp(12px,1.9vmin,20px);letter-spacing:.08em;',
+    'color:#9ff4ff;text-shadow:0 0 16px rgba(94,242,255,.85);white-space:nowrap}',
+    '#vl-hud #vl-thrMid .tm-track{position:relative;width:clamp(10px,1.7vmin,18px);height:clamp(96px,21vmin,190px);',
+    'border-radius:4px;background:rgba(8,26,54,.6);border:1px solid rgba(94,242,255,.5);',
+    'box-shadow:0 0 22px rgba(40,160,255,.28),inset 0 0 14px rgba(0,0,0,.55);overflow:hidden}',
+    '#vl-hud #vl-thrMid .tm-track i{position:absolute;left:0;right:0;bottom:0;height:0;',
+    'background:linear-gradient(0deg,#2ad7ff,#8bffe8);box-shadow:0 0 14px rgba(90,240,255,.85)}',
+    '#vl-hud #vl-thrMid .tm-track i.red{bottom:80%;background:linear-gradient(0deg,#ff8a3c,#ff3b30);',
+    'box-shadow:0 0 18px rgba(255,70,40,.95)}',
+    '#vl-hud #vl-thrMid .tm-track u{position:absolute;left:0;right:0;bottom:80%;height:1px;background:rgba(255,255,255,.55)}',
+    '#vl-hud #vl-thrMid .tm-lab{font-size:clamp(8px,1.05vmin,12px);letter-spacing:.26em;color:#7fe9ff;opacity:.9;',
+    'text-shadow:0 0 10px rgba(94,242,255,.5);white-space:nowrap}',
+    '#vl-hud #vl-thrMid .tm-dirs{display:flex;gap:.55em;font-size:clamp(9px,1.35vmin,15px);color:rgba(120,200,240,.3)}',
+    '#vl-hud #vl-thrMid .tm-dirs span.on{color:#8bffe8;text-shadow:0 0 14px rgba(139,255,232,.95)}',
+    '#vl-hud #vl-thrMid.accel .tm-track{border-color:rgba(139,255,232,.95);',
+    'box-shadow:0 0 34px rgba(90,240,255,.6),inset 0 0 14px rgba(0,0,0,.45)}',
+    '#vl-hud.touch #vl-thrMid{margin-left:clamp(60px,13vmin,150px)}',
     '#vl-hud #vl-toast{position:absolute;left:50%;top:63%;transform:translateX(-50%);font-weight:800;',
     'letter-spacing:.24em;white-space:nowrap;opacity:0;transition:opacity .2s}',
     '#vl-hud #vl-markers{position:absolute;inset:0}',
@@ -1354,6 +1400,19 @@
     '#vl-hud #vl-menu .opt-state{flex:0 0 auto;min-width:4.6em;padding:.32em .6em;border-radius:8px;text-align:center;',
     'font-weight:800;letter-spacing:.16em;color:#062033;background:linear-gradient(180deg,#8bffe8,#2ad7ff)}',
     '#vl-hud #vl-menu .opt-state.off{color:#cfe6f5;background:rgba(120,170,210,.20)}',
+    '#vl-hud #vl-menu #vl-opt-name-state{max-width:11em;font-size:.8em;overflow:hidden;',
+    'text-overflow:ellipsis;white-space:nowrap}',
+    '#vl-hud #vl-menu .name-edit{display:none;margin-top:.6em;gap:.5em;align-items:center}',
+    '#vl-hud #vl-menu .name-edit.on{display:flex}',
+    '#vl-hud #vl-menu .name-edit input{flex:1 1 auto;min-width:0;padding:.62em .8em;border-radius:10px;font:inherit;',
+    'font-weight:800;letter-spacing:.16em;color:#062033;border:1px solid rgba(94,242,255,.75);outline:none;',
+    'background:linear-gradient(180deg,#8bffe8,#2ad7ff);text-align:center}',
+    '#vl-hud #vl-menu .name-edit input:focus{box-shadow:0 0 24px rgba(40,190,255,.6)}',
+    '#vl-hud #vl-menu .name-edit button{padding:.62em 1em;border-radius:10px;font:inherit;font-weight:800;letter-spacing:.16em;',
+    'cursor:pointer;pointer-events:auto;color:#dff6ff;border:1px solid rgba(94,242,255,.45);',
+    'background:linear-gradient(180deg,rgba(14,44,84,.7),rgba(5,14,30,.66))}',
+    '#vl-hud #vl-menu .name-edit button:hover{border-color:rgba(94,242,255,.95);box-shadow:0 0 22px rgba(40,180,255,.35)}',
+    '#vl-hud #vl-menu .name-hint{margin:.5em 0 0;font-size:.76em;letter-spacing:.1em;color:#9fc4dc;text-align:left}',
     '#vl-hud #vl-menu .menu-note{margin:.9em 0 0;font-size:.82em;line-height:1.6;color:#9fc4dc;text-align:left}',
     '#vl-hud #vl-menu .menu-note b{color:#9ff4ff}',
     '#vl-hud #vl-menu .menu-status{margin:0;padding:.7em .9em;border-radius:10px;border:1px solid rgba(94,242,255,.25);',
@@ -1384,6 +1443,7 @@
     '<div class="panel tl"><div class="label" id="vl-sector-label">Sector</div><div class="num" id="vl-sector">01</div>' +
     '<div class="row"><span class="k" id="vl-hostiles-label">HOSTILES</span><span id="vl-hostiles">3</span></div>' +
     '<div class="row"><span class="k">SCORE</span><span id="vl-score">0</span></div>' +
+    '<div class="row"><span class="k">PILOT</span><span id="vl-pilot-name">PILOT</span></div>' +
     '<div class="row"><span class="k">CREDITS</span><span class="credits" id="vl-credits">$0</span></div>' +
     '<div class="row"><span class="k">HDG</span><span id="vl-hdg">000°</span></div></div>' +
     '<div class="panel tr"><canvas id="vl-radar" width="184" height="184"></canvas></div>' +
@@ -1394,7 +1454,13 @@
     '<div class="panel br"><div class="label">Missiles</div><div class="msl" id="vl-missiles"></div>' +
     '<div id="vl-lock">NO LOCK</div><div id="vl-combo"></div></div>' +    '<div id="vl-boss"><div class="label">Dreadnought</div><div class="bar"><i id="vl-bossbar"></i></div></div>' +
     '<div id="vl-reticle"><i class="h l"></i><i class="h r"></i><i class="dot"></i></div>' +
+    '<div id="vl-thrMid"><div class="tm-val" id="vl-thrMidVal">100%</div>' +
+    '<div class="tm-track"><i id="vl-thrMidBase"></i><i id="vl-thrMidRed" class="red"></i><u></u></div>' +
+    '<div class="tm-lab">THRUST</div>' +
+    '<div class="tm-dirs"><span id="vl-thrMidUp">▲</span><span id="vl-thrMidDn">▼</span></div></div>' +
     '<div id="vl-markers"></div>' +
+    '<div id="vl-leadline"></div>' +
+    '<div id="vl-lead"><b></b></div>' +
     '<div id="vl-chevrons"></div>' +
     '<div id="vl-lockcone"></div>' +
     '<div id="vl-toast"></div>' +
@@ -1431,6 +1497,16 @@
     '<span class="opt-desc">Flips the ↑ / ↓ pitch axis. Pitch is inverted by default (↑ pushes the nose down); ' +
     'turn this on and ↑ pulls the nose up instead.</span></span>' +
     '<span class="opt-state off" id="vl-opt-pitch-state">OFF</span></div>' +
+    '<div class="menu-row" data-row="name"><span class="opt-name">PLAYER NAME' +
+    '<span class="opt-desc">The name on your ship\'s nameplate and on the sector leaderboard. ' +
+    'Up to 16 characters. Remembered on this device.</span></span>' +
+    '<span class="opt-state" id="vl-opt-name-state">PILOT</span></div>' +
+    '<div class="name-edit" id="vl-name-edit">' +
+    '<input type="text" id="vl-opt-name-input" maxlength="16" autocomplete="off" spellcheck="false" ' +
+    'aria-label="Player name" placeholder="YOUR NAME">' +
+    '<button type="button" id="vl-opt-name-save">SAVE</button>' +
+    '<button type="button" id="vl-opt-name-random">RANDOM</button></div>' +
+    '<p class="name-hint" id="vl-name-hint" style="display:none">ENTER saves the name · ESC cancels.</p>' +
     '<p class="menu-note">Your choice is remembered on this device.</p>' +
     '<div class="keys"><span><b>W / S</b> thrust up / down</span><span><b>↑ / ↓</b> pitch</span>' +
     '<span><b>A / D</b> yaw</span><span><b>← / →</b> roll</span>' +
@@ -1462,11 +1538,18 @@
   var dockWrap = $('vl-dock'), dockItemsEl = $('vl-dock-items'), dockFundsEl = $('vl-dock-funds');
   var dockSubEl = $('vl-dock-sub'), dockLaunchBtn = $('vl-dock-launch');
   var dockReadyWrap = $('vl-ready'), dockBtn = $('vl-dock-btn');
+  var dockBtnSpan = dockBtn.querySelector('span');   // the prompt line: countdown text lives here
+  var DOCK_PROMPT = 'PRESS ENTER OR TAP TO OPEN';
   var menuWrap = $('vl-menu'), menuListEl = $('vl-menu-list'), menuSettingsEl = $('vl-menu-settings');
   var menuMultiEl = $('vl-menu-multi'), menuMultiStatusEl = $('vl-menu-multi-status');
   var menuMultiLinkEl = $('vl-menu-multi-link'), menuFootEl = $('vl-menu-foot');
   var menuTitleEl = $('vl-menu-title');
   var optPitchEl = null, optPitchStateEl = $('vl-opt-pitch-state');
+  var optNameEl = null, optNameStateEl = $('vl-opt-name-state');
+  var nameEditEl = $('vl-name-edit'), nameInputEl = $('vl-opt-name-input');
+  var nameSaveBtn = $('vl-opt-name-save'), nameRandomBtn = $('vl-opt-name-random');
+  var nameHintEl = $('vl-name-hint');
+  var pilotNameEl = $('vl-pilot-name');
   var tmpHdg = new THREE.Vector3();
   var headingEl = 0;
   var hullEl = $('vl-hull'), energyEl = $('vl-energy'), energyBar = $('vl-energyBar');
@@ -1486,8 +1569,12 @@
     chevronPool.push({ el: chv, arrow: chArrow, label: chLabel });
   }
   var thrBase = $('vl-thrBase'), thrRed = $('vl-thrRed'), thrVal = $('vl-thrVal');
+  var thrMid = $('vl-thrMid'), thrMidVal = $('vl-thrMidVal');
+  var thrMidBase = $('vl-thrMidBase'), thrMidRed = $('vl-thrMidRed');
+  var thrMidUp = $('vl-thrMidUp'), thrMidDn = $('vl-thrMidDn');
   var bossWrap = $('vl-boss'), bossBar = $('vl-bossbar');
   var reticle = $('vl-reticle'), bracket = $('vl-bracket'), bracketText = $('vl-bracket-text');
+  var leadEl = $('vl-lead'), leadText = leadEl.querySelector('b'), leadLineEl = $('vl-leadline');
   var markersEl = $('vl-markers');
   var markerPool = [];
   for (var mki = 0; mki < 10; mki++) {
@@ -1522,10 +1609,17 @@
   var phase = 'title', paused = false, score = 0, best = 0, level = 1, combo = 0, comboBest = 1;
   var hearts = R.hearts, energy = R.energyMax, missiles = R.missileAmmo;
   var waveCleared = false, waveTimer = 0, dockReady = false, startedAt = 0, elapsed = 0, fps = 60;
+  /* Auto-dock countdown: seconds left before the Starship Dock opens itself
+   * after a sector is cleared. dockAutoTick is the last whole second shown
+   * on the prompt, so the label is rewritten only when it actually changes. */
+  var dockAutoLeft = 0, dockAutoTick = -1;
   var invulnerable = 0, shakeBase = 0, bannerTimer = 0, damageTimer = 0, hitTimer = 0;
   var healFlash = 0, healPips = 0;   // green pulse on the hull pips after a repair
   var missileCooldown = 0;
-  var aimTarget = null;              // laser convergence only
+  var aimTarget = null;              // hostile nearest the nose (aim-ahead pip)
+  var leadTarget = null;             // hostile the aim-ahead pip is drawn for
+  var leadPoint = new THREE.Vector3();// where to shoot to intercept it
+  var leadOffset = 0;                // metres ahead of the hostile's current spot
   var lockProgress = 0;              // 0..1 seeker solution
   var lockState = 'idle';            // idle | tracking | locked
   var lockBeepCd = 0, noLockFlash = 0;
@@ -1914,7 +2008,9 @@
       vertical: rnd(-16, 16),
       wobble: rnd(0, 6.28),
       dead: false,
-      fireFlash: 0
+      fireFlash: 0,
+      // last frame's velocity, so the HUD can work out where to shoot ahead
+      vel: new THREE.Vector3()
     };
     e.quat.setFromRotationMatrix(tmpM.lookAt(e.pos, player.pos, UP));
     node.quaternion.copy(e.quat);
@@ -2052,7 +2148,7 @@
     score = 0; level = 1; combo = 0; comboBest = 1; hearts = maxHearts();
     energy = R.energyMax; missiles = R.missileAmmo;
     elapsed = 0; invulnerable = 1.2; shake = 0; waveCleared = false; waveTimer = 0;
-    damageTimer = 0; hitTimer = 0; lockTarget = null; lockProgress = 0; lockState = 'idle'; aimTarget = null; noLockFlash = 0;
+    damageTimer = 0; hitTimer = 0; lockTarget = null; lockProgress = 0; lockState = 'idle'; aimTarget = null; leadTarget = null; noLockFlash = 0;
     startedAt = performance.now();
     autoInput.yaw = 0; autoInput.pitch = 0; autoInput.fire = false;
     player.pos.set(0, 0, 0);
@@ -2099,6 +2195,7 @@
       cruise: R.playerSpeed * sp,
       boost: R.boostSpeed * sp,
       maxThrottle: THR_MAX,
+      throttleRate: R.throttleRate,
       yawRate: R.yawRate,
       pitchRate: R.pitchRate
     };
@@ -2151,7 +2248,7 @@
     energy = R.energyMax; missiles = R.missileAmmo;
     combo = 0; comboBest = 1; elapsed = 0; startedAt = performance.now();
     invulnerable = 0; shake = 0; damageTimer = 0; hitTimer = 0;
-    lockTarget = null; lockProgress = 0; lockState = 'idle'; aimTarget = null; noLockFlash = 0;
+    lockTarget = null; lockProgress = 0; lockState = 'idle'; aimTarget = null; leadTarget = null; noLockFlash = 0;
     netPending.length = 0; netLastAck = -1; netAccum = 0; netSeenVersion = 0; netSeq = 0;
     netLastPhase = '';
     netDead = false; netQueued = false; netSpectateId = 0; netSpectateName = '';
@@ -2698,6 +2795,19 @@
     node.userData.nameplateTex = tex;
   }
 
+  /* The nameplate is a canvas texture, so a rename means drawing it again. */
+  function refreshNameplate(e) {
+    var node = e.node;
+    var oldPlate = node.userData.nameplate;
+    if (oldPlate) {
+      node.remove(oldPlate);
+      if (oldPlate.material.map) oldPlate.material.map.dispose();
+      oldPlate.material.dispose();
+      node.userData.nameplate = null;
+    }
+    addNameplate(node, (e.isBot ? 'BOT ' : '') + (e.name || 'PILOT'), new THREE.Color(e.accent));
+  }
+
   function updateRemoteShips() {
     var states = NET.sampleRemote(performance.now());
     var seen = {};
@@ -2716,7 +2826,7 @@
         }
         addNameplate(node, (s.isBot ? 'BOT ' : '') + (s.name || 'PILOT'), tint);
         e = {
-          type: 'player', name: s.name || 'PILOT', isBot: !!s.isBot, node: node,
+          type: 'player', name: s.name || 'PILOT', plateName: s.name || 'PILOT', isBot: !!s.isBot, node: node,
           pos: new THREE.Vector3(), quat: new THREE.Quaternion(),
           hp: 100, maxHp: 100, radius: 2.6, accent: tint.getHex(),
           warp: 0, dead: false, speed: 0, strobe: null
@@ -2727,14 +2837,11 @@
       e.name = s.name || e.name;
       if (e.isBot !== !!s.isBot) {
         e.isBot = !!s.isBot;
-        var oldPlate = e.node.userData.nameplate;
-        if (oldPlate) {
-          e.node.remove(oldPlate);
-          if (oldPlate.material.map) oldPlate.material.map.dispose();
-          oldPlate.material.dispose();
-          e.node.userData.nameplate = null;
-        }
-        addNameplate(e.node, (s.isBot ? 'BOT ' : '') + e.name, new THREE.Color(e.accent));
+        refreshNameplate(e);
+      } else if (s.name && s.name !== e.plateName) {
+        // The pilot renamed themselves: the nameplate has to follow.
+        e.plateName = s.name;
+        refreshNameplate(e);
       }
       e.pos.set(s.pos[0], s.pos[1], s.pos[2]);
       e.quat.set(s.quat[0], s.quat[1], s.quat[2], s.quat[3]);
@@ -2938,6 +3045,9 @@
     if (phase !== 'playing') return false;
     if (!dockReady && !force) return false;
     dockReady = false;
+    dockAutoLeft = 0;
+    dockAutoTick = -1;
+    dockBtnSpan.textContent = DOCK_PROMPT;
     dockReadyWrap.classList.remove('on');
     phase = 'dock';
     paused = false;
@@ -3010,13 +3120,23 @@
   var MENU_SERVER = (R.online && R.online.serverUrl) || 'https://starships.yourdev.net';
   var BASE_RADAR_RANGE = R.radarRange;   // the online room widens it; restore on the way back
   var SETTINGS_KEY = 'dsh-game-studio:void-lance:settings';
-  var settings = { invertPitch: false };
+  var DEFAULT_NAME = '';        // no callsign chosen yet: the room assigns one
+  var settings = { invertPitch: false, playerName: DEFAULT_NAME };
   var menuScreen = 'main';      // main | settings | multi
   var menuIndex = 0;            // highlighted row of the current screen
   var menuSuppressed = false;   // deep link (?play=multi): skip straight to the join
+  var menuOverlay = false;     // the settings stand on top of a running round
   var netWanted = false;        // the pilot asked for the multiplayer sector
   var multiNavigating = false;  // already handed the page over to the server
   var multiBlocked = false;     // the sector client is not served from this page
+
+  /* The pilot name is free text, so it is trimmed and stripped of anything the
+   * sector server would refuse (control characters and angle brackets). */
+  function sanitizeName(value) {
+    var text = String(value == null ? '' : value).replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim();
+    if (text.length > 16) text = text.slice(0, 16);
+    return text;
+  }
 
   function loadSettings() {
     try {
@@ -3024,13 +3144,52 @@
       if (!raw) return;
       var parsed = JSON.parse(raw);
       if (parsed && typeof parsed.invertPitch === 'boolean') settings.invertPitch = parsed.invertPitch;
+      if (parsed && typeof parsed.playerName === 'string') {
+        // An empty string means "no callsign chosen": the room assigns one.
+        settings.playerName = sanitizeName(parsed.playerName);
+      }
     } catch (e) { /* sandboxed hosts throw */ }
   }
   function saveSettings() {
     try { window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) { /* sandboxed */ }
   }
 
-  function menuOpen() { return phase === 'title' && !menuSuppressed; }
+  /* The pilot name is also the sector client's join name: it is written to the
+   * online storage key so the next join (and the next page load) uses it, and
+   * a live room is told about the change right away. */
+  function applyPlayerName() {
+    var name = settings.playerName;
+    try {
+      if (name) window.localStorage.setItem('vl-online-name', name);
+      else window.localStorage.removeItem('vl-online-name');
+    } catch (e) { /* sandboxed */ }
+    if (window.VL_NET) {
+      if (typeof window.VL_NET.setName === 'function') window.VL_NET.setName(name);
+      else if (window.VL_NET.name !== name) window.VL_NET.name = name;
+    }
+  }
+
+  function menuOpen() { return menuOverlay || (phase === 'title' && !menuSuppressed); }
+
+  /* The settings can also be opened over a running online round (the pilot
+   * wants to change their callsign while the sector fights on). The overlay
+   * stands on top of the game, the round keeps running, and BACK returns to
+   * it. */
+  function openSettingsOverlay() {
+    menuOverlay = true;
+    menuScreen = 'settings';
+    menuIndex = 0;
+    setOnlineOverlay(false);
+    renderMenu();
+  }
+
+  function closeMenuOverlay() {
+    menuOverlay = false;
+    menuScreen = 'main';
+    menuIndex = 0;
+    setOnlineOverlay(true);
+    renderMenu();
+  }
 
   /* The online shell draws its own status bar, refit window and ready button.
    * While the main menu is up they would sit on top of it, so they only come
@@ -3051,7 +3210,7 @@
 
   /* The rows the pilot can move through on the current screen. */
   function menuRows() {
-    if (menuScreen === 'settings') return ['pitch', 'back'];
+    if (menuScreen === 'settings') return ['pitch', 'name', 'back'];
     if (menuScreen === 'multi') return ['open-multi', 'back'];
     return ['single', 'multi', 'settings'];
   }
@@ -3080,7 +3239,9 @@
     if (optPitchEl) optPitchEl.classList.toggle('sel', menuScreen === 'settings' && active === 'pitch');
     optPitchStateEl.textContent = settings.invertPitch ? 'ON' : 'OFF';
     optPitchStateEl.classList.toggle('off', !settings.invertPitch);
-    menuFootEl.innerHTML = 'BEST <b>' + best + '</b> · ' +
+    if (optNameEl) optNameEl.classList.toggle('sel', menuScreen === 'settings' && active === 'name');
+    if (optNameStateEl) optNameStateEl.textContent = settings.playerName || 'AUTO';
+    menuFootEl.innerHTML = 'BEST <b>' + best + '</b> · ' + (settings.playerName || 'AUTO') + ' · ' +
       (settings.invertPitch ? 'PITCH FLIPPED' : 'PITCH NORMAL') + ' · M MUTE';
     if (menuScreen === 'multi') updateMultiStatus();
   }
@@ -3116,12 +3277,65 @@
     renderMenu();
   }
 
+  /* --- the pilot name editor -------------------------------------------
+   * The name is edited in a real text field, so it works with a keyboard, a
+   * phone keyboard and a mouse. The field lives outside the menu rows, so a
+   * click in it never trips the row handler. */
+  function nameEditorOpen() { return !!(nameEditEl && nameEditEl.classList.contains('on')); }
+
+  function openNameEditor() {
+    if (!nameEditEl) return;
+    nameEditEl.classList.add('on');
+    if (nameHintEl) nameHintEl.style.display = '';
+    if (nameInputEl) {
+      nameInputEl.value = settings.playerName;
+      nameInputEl.focus();
+      try { nameInputEl.setSelectionRange(0, nameInputEl.value.length); } catch (e) { /* older browsers */ }
+    }
+    blip(760, 0.1, 'triangle', 0.04, 1200);
+    renderMenu();
+  }
+
+  function closeNameEditor() {
+    if (nameEditEl) nameEditEl.classList.remove('on');
+    if (nameHintEl) nameHintEl.style.display = 'none';
+    renderMenu();
+  }
+
+  /* Commit the typed name. An empty field clears the callsign and lets the
+   * room assign the default one again. */
+  function commitName() {
+    var text = sanitizeName(nameInputEl ? nameInputEl.value : '');
+    settings.playerName = text;
+    saveSettings();
+    applyPlayerName();
+    closeNameEditor();
+    blip(940, 0.12, 'triangle', 0.05, 1500);
+  }
+
+  function randomName() {
+    var pool = ['NOVA', 'RAVEN', 'ECHO', 'VECTOR', 'ONYX', 'ZENITH', 'HALO', 'DRIFT', 'AURORA', 'QUARTZ'];
+    var pick = pool[Math.floor(Math.random() * pool.length)] + '-' +
+      String(Math.floor(Math.random() * 900) + 100);
+    if (nameInputEl) nameInputEl.value = pick;
+    blip(660, 0.1, 'triangle', 0.04, 1200);
+  }
+
   /* The bottom hint line has to tell the truth about the pitch axis. */
   function updateHintText() {
     var el = $('vl-hint');
     if (!el) return;
     el.textContent = 'W/S thrust · ' + (settings.invertPitch ? '↑/↓ pitch (flipped: ↑ noses up)' : '↑/↓ pitch (inverted, loops)') +
       ' · A/D yaw · Q/E or ←/→ roll · SHIFT boost · SPACE lasers · F missiles · P pause';
+  }
+
+  /* The lead pip only means something once the pilot has seen it move ahead
+   * of a crossing hostile, so the first sector says so out loud. */
+  var leadTipShown = false;
+  function showLeadTip() {
+    if (leadTipShown) return;
+    leadTipShown = true;
+    showToast('AMBER BOX = SHOOT AHEAD OF A CROSSING SHIP', '#ffc25c');
   }
 
   /* Single player: the offline run. In the online shell the pilot is already
@@ -3190,14 +3404,29 @@
     if (row === 'multi') { joinMultiplayer(); return; }
     if (row === 'settings') { openSettings(); return; }
     if (row === 'pitch') { toggleInvertPitch(); return; }
+    if (row === 'name') { openNameEditor(); return; }
     if (row === 'open-multi') { openSectorTab(); return; }
-    if (row === 'back') { menuScreen = 'main'; menuIndex = 0; multiNavigating = false; renderMenu(); return; }
+    if (row === 'back') {
+      if (menuOverlay) { closeMenuOverlay(); return; }
+      closeNameEditor();
+      menuScreen = 'main'; menuIndex = 0; multiNavigating = false; renderMenu();
+      return;
+    }
   }
 
   function menuKey(event) {
     var code = event.code;
+    /* While the name field has focus it owns the keyboard: typing must not
+     * navigate the menu, ENTER saves and ESC cancels. */
+    if (event.target && (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA')) {
+      if (code === 'Enter' || code === 'NumpadEnter') { commitName(); event.preventDefault(); }
+      else if (code === 'Escape') { closeNameEditor(); event.preventDefault(); }
+      return;
+    }
     if (code === 'Escape') {
-      if (menuScreen !== 'main') { menuScreen = 'main'; menuIndex = 0; renderMenu(); }
+      if (nameEditorOpen()) { closeNameEditor(); event.preventDefault(); return; }
+      if (menuOverlay) { closeMenuOverlay(); event.preventDefault(); return; }
+      if (menuScreen !== 'main') { closeNameEditor(); menuScreen = 'main'; menuIndex = 0; renderMenu(); }
       event.preventDefault();
       return;
     }
@@ -3249,6 +3478,7 @@
   /* Menu wiring: clicks and taps on the panel, plus the card buttons. */
   if (menuWrap) {
     optPitchEl = menuSettingsEl.querySelector('[data-row="pitch"]');
+    optNameEl = menuSettingsEl.querySelector('[data-row="name"]');
     menuWrap.addEventListener('click', function (event) {
       var node = event.target;
       while (node && node !== menuWrap) {
@@ -3265,6 +3495,31 @@
       }
     });
   }
+  /* The name field: SAVE commits, RANDOM fills a callsign, and a change event
+   * (the pilot tabbed away) commits too, so a phone never loses the name. */
+  if (nameSaveBtn) {
+    nameSaveBtn.addEventListener('click', function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      commitName();
+    });
+  }
+  if (nameRandomBtn) {
+    nameRandomBtn.addEventListener('click', function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      randomName();
+      if (nameInputEl) nameInputEl.focus();
+    });
+  }
+  if (nameInputEl) {
+    nameInputEl.addEventListener('change', function () {
+      if (nameEditorOpen()) commitName();
+    });
+    nameInputEl.addEventListener('blur', function () {
+      if (nameEditorOpen()) commitName();
+    });
+  }
   card.addEventListener('click', function (event) {
     var node = event.target;
     while (node && node !== card) {
@@ -3278,6 +3533,7 @@
     }
   });
   loadSettings();
+  applyPlayerName();
   updateHintText();
 
   /* ----------------------------------------------------------------- 14. INPUT */
@@ -3291,6 +3547,13 @@
     ShiftLeft: 'boost', ShiftRight: 'boost', Space: 'fire'
   };
   window.addEventListener('keydown', function (event) {
+    var tag = event.target && event.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') {
+      // A text field owns the keyboard: only the menu gets to see the keys,
+      // and it ignores everything but ENTER and ESC.
+      if (menuOpen()) menuKey(event);
+      return;
+    }
     if (event.code === 'KeyM') { muted = !muted; return; }
     if (menuOpen()) {
       // The main menu owns the keyboard while it is up: no thrust, no restart.
@@ -3497,6 +3760,10 @@
     player.quat.normalize();
   }
   function shipForward(out) { return out.copy(FORWARD).applyQuaternion(updateRenderQuat()); }
+  /* Lasers fire straight down the crosshair — no target snapping, unlike the
+   * seekers, which home. The pilot has to put the pip on the hostile; the
+   * aim-ahead pip in the HUD shows where to put it for a moving ship. */
+  var LASER_SPEED = 400;
   function fireLaser() {
     if (energy < R.energyCost) return;
     energy -= R.energyCost;
@@ -3506,20 +3773,34 @@
     player.muzzle = (player.muzzle + 1) % 2;
     var side = player.muzzle === 0 ? -1 : 1;
     var origin = tmpC.copy(player.pos).addScaledVector(right, side * 1.0).addScaledVector(fwd, 2.4);
-    var speed = 400;
-    var shotDir = fwd.clone();
+    // The crosshair *is* the camera's optical axis, so shoot along it. The
+    // bolt is converged onto that axis at the range of the hostile under the
+    // pip (100m otherwise), which keeps the muzzle offset from dragging the
+    // shot off the pip at the range that matters.
+    tmpD.set(0, 0, -1).applyQuaternion(camera.quaternion);
+    var converge = 100;
     if (aimTarget) {
-      // small convergence assist so lining up the reticle is enough
-      var toTarget = aimTarget.pos.clone().sub(origin).normalize();
-      var aimDot = shotDir.dot(toTarget);
-      if (aimDot > 0.9) shotDir.lerp(toTarget, 0.66).normalize();
+      var aimDist = aimTarget.pos.distanceTo(player.pos);
+      if (aimDist > 20 && aimDist < 400) converge = aimDist;
     }
+    var shotDir = tmpE.copy(camClean).addScaledVector(tmpD, converge).sub(origin).normalize();
     bolts.push({
-      pos: origin.clone(), vel: shotDir.multiplyScalar(speed),
+      pos: origin.clone(), vel: shotDir.clone().multiplyScalar(LASER_SPEED),
       life: 1.7, friendly: true, dmg: R.laserDamage * damageMult(), length: 9, width: 1.15, color: 0x8ef7ff
     });
     spawnParticle(origin.x, origin.y, origin.z, fwd.x * 12, fwd.y * 12, fwd.z * 12, 0.12, 0.7, C.ice, 4);
     sfxLaser();
+  }
+  /* The classic lead point: where the hostile will be when a bolt fired now
+   * arrives. Solves |target(t) - muzzle| = laserSpeed * t by iteration. */
+  function leadPointFor(target, out) {
+    var vel = target.vel || ZERO_VEL;
+    var t = target.pos.distanceTo(player.pos) / LASER_SPEED;
+    for (var i = 0; i < 4; i++) {
+      out.copy(target.pos).addScaledVector(vel, t);
+      t = out.distanceTo(player.pos) / LASER_SPEED;
+    }
+    return out.copy(target.pos).addScaledVector(vel, t);
   }
   function launchMissile() {
     if (ONLINE) return;
@@ -3628,7 +3909,7 @@
       // inverted pitch: W / ↑ pushes the nose down, S / ↓ pulls it up
       // ---- throttle: W / S dial it, Shift burns straight to max
       var thrustIn = ((keys.thrustUp ? 1 : 0) - (keys.thrustDown ? 1 : 0)) + thrustHeld;
-      if (thrustIn) throttle = clamp(throttle + clamp(thrustIn, -1, 1) * 0.85 * dt, 0, THR_MAX);
+      if (thrustIn) throttle = clamp(throttle + clamp(thrustIn, -1, 1) * R.throttleRate * dt, 0, THR_MAX);
       if (keys.boost) throttle = THR_MAX;
 
       var kp = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
@@ -3673,6 +3954,9 @@
 
       // ---- enemy AI
       for (var i = enemies.length - 1; i >= 0; i--) updateEnemy(enemies[i], dt, t);
+
+      // ---- aim-ahead pip: where to shoot to hit a moving hostile
+      updateLeadPip();
       if (waveCleared === false && enemies.length === 0 && phase === 'playing') {
         waveCleared = true;
         waveTimer = 2.6;
@@ -3692,7 +3976,25 @@
         // choosing to dock. Nothing advances until the prompt is used.
         if (waveTimer <= 0 && !dockReady) {
           dockReady = true;
+          dockAutoLeft = R.dockAutoDelay;
+          dockAutoTick = -1;
           dockReadyWrap.classList.add('on');
+        }
+      }
+      /* The dock opens itself after the countdown. The prompt still works
+       * meanwhile: pressing ENTER or tapping opens it right away and cancels
+       * the timer. */
+      if (dockReady && phase === 'playing' && !ONLINE) {
+        if (R.dockAutoDelay <= 0) {
+          openDock();
+        } else {
+          dockAutoLeft -= dt;
+          var tick = Math.ceil(dockAutoLeft);
+          if (tick !== dockAutoTick) {
+            dockAutoTick = tick;
+            dockBtnSpan.textContent = tick > 0 ? 'DOCK OPENS IN ' + tick + 's' : DOCK_PROMPT;
+          }
+          if (dockAutoLeft <= 0) openDock();
         }
       }
 
@@ -3818,16 +4120,18 @@
     var keep = Math.cos(R.lockKeepCone * Math.PI / 180);
     lockFwd.copy(FORWARD).applyQuaternion(updateRenderQuat());
 
-    // guns keep a gentle convergence assist on whatever is nearest the nose
+    // The hostile nearest the crosshair: the aim-ahead pip is drawn for it,
+    // and it sets the range the guns converge on.
     aimTarget = null;
     var bestAim = 0.9;
+    tmpD.set(0, 0, -1).applyQuaternion(camera.quaternion);
     for (var a = 0; a < enemies.length; a++) {
       var ea = enemies[a];
       if (ea.warp > 0.25) continue;
       lockTo.copy(ea.pos).sub(player.pos);
       var da = lockTo.length();
       if (da > 340) continue;
-      var dota = lockTo.divideScalar(da).dot(lockFwd);
+      var dota = lockTo.divideScalar(da).dot(tmpD);
       if (dota > bestAim) { bestAim = dota; aimTarget = ea; }
     }
 
@@ -3905,6 +4209,24 @@
       blip(1520, 0.035, 'sine', 0.012);
     }
     noLockFlash = Math.max(0, noLockFlash - dt);
+  }
+
+  /* Aim-ahead pip. The lasers fly straight down the crosshair, so a hostile
+   * that is crossing has to be led: the pip marks the spot the bolt has to
+   * pass through to meet it. It follows the hostile nearest the nose — the
+   * one the pilot is pointing at — and a dashed line ties it back to the
+   * hostile's current position. */
+  function updateLeadPip() {
+    var target = aimTarget || lockTarget;
+    if (!target || target.dead || target.warp > 0.25) {
+      leadTarget = null;
+      leadOffset = 0;
+      return;
+    }
+    leadPointFor(target, leadPoint);
+    leadTarget = target;
+    leadOffset = leadPoint.distanceTo(target.pos);
+    if (level <= 1 && leadOffset > 4) showLeadTip();
   }
 
   function updateEnemy(e, dt, t) {
@@ -3989,6 +4311,7 @@
     var desiredSpeed = e.speed * speedMul;
     if (dist > 135 && e.mode !== 'break' && e.type !== 'boss') desiredSpeed *= 1.3;
     if (e.warp > 0) desiredSpeed = 0;
+    e.vel.copy(efwd).multiplyScalar(desiredSpeed);
     e.pos.addScaledVector(efwd, desiredSpeed * dt);
 
     // keep fighters inside a sane envelope around the player
@@ -4297,6 +4620,9 @@
   var camLook = new THREE.Vector3(0, 0, -20);
   var camUp = new THREE.Vector3(0, 1, 0);
   var camFov = 64;
+  /* Camera position without the hit shake: the guns aim down the optical axis
+   * of this pose, so a shaking camera must not shake the aim. */
+  var camClean = new THREE.Vector3(0, 6, 18);
 
   function placeCamera(dt, now) {
     var q = updateRenderQuat();
@@ -4323,6 +4649,7 @@
 
     var sh = shake + (phase === 'lost' ? 0.4 : 0);
     camera.position.copy(camPos);
+    camClean.copy(camPos);
     if (sh > 0.001) {
       camera.position.x += (Math.random() - 0.5) * sh * 1.6;
       camera.position.y += (Math.random() - 0.5) * sh * 1.6;
@@ -4379,6 +4706,12 @@
     setText(hostilesEl, 'hostiles', ONLINE ? String(NET.alive || 0) : String(enemies.length));
     setText(scoreEl, 'score', String(score));
     setText(creditsEl, 'credits', '$' + dollars);
+    if (pilotNameEl) {
+      // Without a callsign of their own the room assigns one, so fall back to
+      // the name the sector knows us by.
+      var pilotLabel = settings.playerName || (ONLINE && NET ? NET.name : '') || 'PILOT';
+      setText(pilotNameEl, 'pilotName', String(pilotLabel).toUpperCase());
+    }
     // horizontal heading — makes yaw input readable in empty space
     var sf = shipForward(tmpHdg);
     if (Math.hypot(sf.x, sf.z) > 0.15) {
@@ -4437,6 +4770,42 @@
       }
     } else {
       bracket.style.opacity = '0';
+    }
+    // aim-ahead pip: the spot the crosshair has to cover to hit a moving
+    // hostile, with a dashed line back to where that hostile is right now
+    if (leadTarget) {
+      projV.copy(leadPoint).project(camera);
+      if (projV.z < 1) {
+        var lx = (projV.x * 0.5 + 0.5) * window.innerWidth;
+        var ly = (-projV.y * 0.5 + 0.5) * window.innerHeight;
+        leadEl.style.opacity = '1';
+        leadEl.style.transform = 'translate(' + lx.toFixed(0) + 'px,' + ly.toFixed(0) + 'px)';
+        var llabel = 'LEAD ' + Math.round(leadOffset) + 'm';
+        if (leadText.__t !== llabel) { leadText.__t = llabel; leadText.textContent = llabel; }
+        projV.copy(leadTarget.pos).project(camera);
+        if (projV.z < 1) {
+          var tx = (projV.x * 0.5 + 0.5) * window.innerWidth;
+          var ty = (-projV.y * 0.5 + 0.5) * window.innerHeight;
+          var ldx = lx - tx, ldy = ly - ty;
+          var llen = Math.sqrt(ldx * ldx + ldy * ldy);
+          if (llen > 6) {
+            leadLineEl.style.opacity = '1';
+            leadLineEl.style.width = llen.toFixed(0) + 'px';
+            leadLineEl.style.transform = 'translate(' + tx.toFixed(0) + 'px,' + ty.toFixed(0) + 'px) rotate(' +
+              (Math.atan2(ldy, ldx) * 180 / Math.PI).toFixed(1) + 'deg)';
+          } else {
+            leadLineEl.style.opacity = '0';
+          }
+        } else {
+          leadLineEl.style.opacity = '0';
+        }
+      } else {
+        leadEl.style.opacity = '0';
+        leadLineEl.style.opacity = '0';
+      }
+    } else {
+      leadEl.style.opacity = '0';
+      leadLineEl.style.opacity = '0';
     }
     // hostile target markers
     var used = 0;
@@ -4546,6 +4915,26 @@
       thrVal.__t = label;
       thrVal.textContent = label;
       thrVal.style.color = throttle > 1.01 ? '#ff6a4d' : '#9ff4ff';
+    }
+    // The centre-screen column repeats the same numbers vertically so the
+    // pilot can read the acceleration without looking away from the reticle.
+    var midBase = Math.min(throttle, 1) / THR_MAX * 100;
+    if (thrMidBase.__h !== midBase) { thrMidBase.__h = midBase; thrMidBase.style.height = midBase.toFixed(1) + '%'; }
+    var midRed = Math.max(0, throttle - 1) / THR_MAX * 100;
+    if (thrMidRed.__h !== midRed) { thrMidRed.__h = midRed; thrMidRed.style.height = midRed.toFixed(1) + '%'; }
+    if (thrMidVal.__t !== label) {
+      thrMidVal.__t = label;
+      thrMidVal.textContent = label;
+      thrMidVal.style.color = throttle > 1.01 ? '#ff6a4d' : '#9ff4ff';
+    }
+    // W / S lights the matching arrow so the pilot sees which way the
+    // throttle is being pushed (keyboard or the touch THR+ / THR- buttons).
+    var dir = ((keys.thrustUp ? 1 : 0) - (keys.thrustDown ? 1 : 0)) + thrustHeld;
+    if (thrMid.__d !== dir) {
+      thrMid.__d = dir;
+      thrMidUp.classList.toggle('on', dir > 0);
+      thrMidDn.classList.toggle('on', dir < 0);
+      thrMid.classList.toggle('accel', dir !== 0);
     }
   }
 
@@ -4749,6 +5138,7 @@
           var sp = re.pos.clone().project(camera);
           out.push({
             id: Number(rid), visible: re.node.visible, parent: !!re.node.parent,
+            name: re.name || '',
             pos: [re.pos.x, re.pos.y, re.pos.z],
             node: [re.node.position.x, re.node.position.y, re.node.position.z],
             screen: [sp.x, sp.y, sp.z]
@@ -4776,6 +5166,10 @@
 
   // Small QA hook: jump straight to a sector (handy for checking bosses).
   window.__vl = {
+    /* The online shell opens the settings panel with these two, so a pilot can
+     * change their callsign while the sector is running. */
+    openSettings: openSettingsOverlay,
+    closeSettings: closeMenuOverlay,
     /* Online QA: watch a specific ship or cycle the spectate camera without a
      * keyboard, so the camera and label can be checked deterministically. */
     cycleSpectate: function (dir) {
@@ -4838,6 +5232,7 @@
   };
 
   // Studio autopilot hook: steer at the nearest hostile, hold fire when lined up.
+  var tmpLead = new THREE.Vector3();
   window.__autoplay = function (state) {
     if (!state || ONLINE) return;
     if (phase === 'title') {
@@ -4872,7 +5267,9 @@
       autoInput.yaw = 0; autoInput.pitch = 0; autoInput.fire = false;
       return;
     }
-    var dir = target.pos.clone().sub(player.pos).normalize();
+    // Lead the shot the way a gunner does: aim at the spot the hostile will
+    // be when the bolt gets there, not at where it is now.
+    var dir = leadPointFor(target, tmpLead).sub(player.pos).normalize();
     var inv = player.quat.clone().invert();
     dir.applyQuaternion(inv);
     var aligned = dir.z < 0 ? Math.hypot(dir.x, dir.y) : 2;
@@ -4882,7 +5279,8 @@
     throttle = range > 95 ? 1.15 : (range < 32 ? 0.78 : 1);
     // target behind the tail: pick a side and swing around instead of stalling
     if (dir.z > 0 && Math.hypot(dir.x, dir.y) < 0.35) autoInput.yaw = dir.x >= 0 ? -0.9 : 0.9;
-    autoInput.fire = aligned < 0.42;
+    // the guns fly straight now, so only shoot when the pip really is on
+    autoInput.fire = aligned < 0.16;
     if (aligned < 0.15 && missiles > 0 && lockState === 'locked' && Math.random() < 0.3) launchMissile();
   };
 

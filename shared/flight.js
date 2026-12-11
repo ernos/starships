@@ -76,7 +76,10 @@
 
     var thrustIn = clamp(input.thrust || 0, -1, 1);
     if (thrustIn) {
-      state.throttle = clamp(state.throttle + thrustIn * 0.85 * dt, 0, stats.maxThrottle);
+      /* Throttle sweep rate (units per second). W / S move it both ways at the
+       * same speed; the game ships 1.275, 50% faster than the old 0.85. */
+      var rate = typeof stats.throttleRate === 'number' ? stats.throttleRate : 1.275;
+      state.throttle = clamp(state.throttle + thrustIn * rate * dt, 0, stats.maxThrottle);
     }
     if (input.boost) state.throttle = stats.maxThrottle;
 
@@ -117,6 +120,7 @@
       cruise: rules.playerSpeed,
       boost: rules.boostSpeed,
       maxThrottle: 1.25,
+      throttleRate: rules.throttleRate || 1.275,
       yawRate: rules.yawRate,
       pitchRate: rules.pitchRate
     };
